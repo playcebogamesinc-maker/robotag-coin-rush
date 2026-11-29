@@ -59,6 +59,10 @@ const char* phase_name(Phase phase) {
 }
 
 constexpr int64_t kCountdownTicks = 3 * 60;  // 3-2-1, one second each.
+// Coins farther than this from the player aren't drawn while a run is on: the fog has swallowed
+// them (Look fog_end 34 m from the camera, which rides a few metres behind), and each coin is a
+// draw call of its own. The menu's view from above shows them all.
+constexpr float kCoinDrawDistance = 30.0f;
 
 // The way of the player's queued premove ("left early" -> "left"; "" = none).
 std::string plan_way(const std::string& plan) {
@@ -131,6 +135,7 @@ public:
     void tick(scene::Scene& scene, float /*dt*/) override {
         ++clock_;
         if (!board_ || player_.empty()) return;
+        if (clock_ % 6 == 0) draw_near_coins(scene);
         if (phase_ == Phase::Countdown) {
             if (--countdown_ <= 0) go();
             publish();
@@ -233,6 +238,24 @@ private:
     void set_hunter_speed() {
         const float speed = hunter_speed(board_ ? board_->level() : 1, player_speed_);
         for (const HunterBot& h : hunters_) robots::set_top_speed(h.id, speed);
+    }
+
+    // The coins still out near the player get their mesh, the far ones lose it (fewer draws);
+    // on the start screen every coin still out shows.
+    void draw_near_coins(scene::Scene& scene) {
+        const scene::Entity* player = scene.find(player_);
+        if (!player) return;
+        const glm::vec3 at = player->transform.position;
+        for (size_t i = 0; i < coins_.size(); ++i) {
+            scene::Entity* coin = scene.find(coins_[i]);
+            if (!coin) continue;
+            const bool show =
+                board_->out(static_cast<int>(i)) &&
+                (phase_ == Phase::Menu ||
+                 glm::length(coin->transform.position - at) < kCoinDrawDistance);
+            if (show && !coin->mesh) show_coin(*coin, board_->level_info());
+            if (!show && coin->mesh) coin->mesh.reset();
+        }
     }
 
     // Coins turn on the menu, in play and on the results; they stop while paused.

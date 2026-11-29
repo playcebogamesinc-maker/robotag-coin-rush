@@ -161,9 +161,18 @@ void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& con
             session.tick();
             model = run_model(session, model);
         }
+        // Coins far from the player aren't drawn (fog), so count only the ones nearby: a 4 s
+        // drive stays well inside that distance.
+        glm::vec3 player{0.0f};
+        for (const scene::Entity& e : session.scene().entities) {
+            if (e.name == "Player") player = e.transform.position;
+        }
         int hidden = 0;
         for (const scene::Entity& e : session.scene().entities) {
-            if (e.name.starts_with("Coin ") && !e.mesh) ++hidden;
+            if (e.name.starts_with("Coin ") && !e.mesh &&
+                glm::length(e.transform.position - player) < 25.0f) {
+                ++hidden;
+            }
         }
         session.stop();
         int score = 0;

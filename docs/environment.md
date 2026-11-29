@@ -49,7 +49,7 @@ scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 /
   ready but off: `HAZE` in the tool, 0.12 looks right, it cost about 10% of the frame.
   Torch flicker: the engine's `LightAnimation` (M21) turns a baked lamp into a live one
   (direct light drawn every frame, 16 at most, 4 per mesh), which doesn't fit 128 lamps over
-  region-sized meshes, so the lamps stay baked and steady.
+  maze-sized meshes, so the lamps stay baked and steady.
 
 Clearance: nothing comes closer than 1.05 m to a rail's centre line (torch cups; pillars
 1.4 m, props 1.3 m), the junction squares are empty, beams and lintels start at 4.45 m (the
@@ -61,22 +61,21 @@ follow camera rides about 3.9 m up).
 
 | File / entity | What | Lighting |
 |---|---|---|
-| `models/env/architecture/*.glb` (Env Architecture 1-1 .. 3-3) | wall faces, pillars, beams, lintels, floors, ceilings | bake (Static) |
-| `models/env/trim/*.glb` (Env Trim 1-1 .. 3-3) | wall courses, gate inlays | bake (Static) |
-| `models/env/props/*.glb` (Env Props 1-1 .. 3-3) | blocks, steps, statues, glyph panels | bake (Static) |
-| `models/env/details/*.glb` (Env Details 1-1 .. 3-3) | small things: iron, pots, gold, small blocks | bake (Static, `lightmap_scale` 0.4) |
-| `models/env/flames/*.glb` (Env Flames 1-1 .. 3-3) | torch and fire-bowl flames | emissive (glows) |
+| `models/env/architecture/*.glb` (Env Architecture 1-1) | wall faces, pillars, beams, lintels, floors, ceilings | bake (Static) |
+| `models/env/trim/*.glb` (Env Trim 1-1) | wall courses, gate inlays | bake (Static) |
+| `models/env/props/*.glb` (Env Props 1-1) | blocks, steps, statues, glyph panels | bake (Static) |
+| `models/env/details/*.glb` (Env Details 1-1) | small things: iron, pots, gold, small blocks | bake (Static, `lightmap_scale` 0.4) |
+| `models/env/flames/*.glb` (Env Flames 1-1) | torch and fire-bowl flames | emissive (glows) |
 | Env Lights (128 `PointLight`s) | the torch light | baked |
 | `materials/env/*.material.json` | one per slot (the `.glb.import.json` maps them) | |
 | Atmosphere, Ambient Light, Floor | scene entities / settings | |
 
-Everything is merged into five kinds of mesh, each split into 3 x 3 regions of 18 m
-(`REGION`; 36 meshes, files `models/env/<kind>/<kind>_<column><row>.glb`, entities
-"Env <Kind> <column>-<row>" placed at the region's centre): 36 draws instead of thousands,
-about 25k triangles in all. The renderer draws nearer draws first, so the region you are in
-hides the ones behind it before they are shaded (one maze-sized mesh was drawn in whatever order
-its triangles came, shading hidden walls), and regions off screen can be skipped once the engine
-culls draws (engine request #12, [performance.md](engine-requests/performance.md)). Every face of a Static mesh is a
+Everything is merged into five meshes (`models/env/<kind>/<kind>_11.glb`, entities
+"Env <Kind> 1-1"): five kinds instead of thousands of draws, about 25k triangles in all. The
+tool can split them into regions (`REGIONS`): 3 x 3 was tried on Nov 29 2026 and dropped,
+because 9x the draw calls cost far more in the editor (a Debug build) than the overdraw it
+saved. Worth another try once the engine culls draws off screen (engine request #12,
+[performance.md](engine-requests/performance.md)). Every face of a Static mesh is a
 lightmap chart, so hidden faces (against walls, floor, ceiling) are left out and the small
 details get a lower lightmap density. The bake fits 1400 x 1400 (about 6.8 texels per metre,
 3.5 MB on a phone with ASTC, inside the 4 MB budget). Lightmap UVs are made by the engine
