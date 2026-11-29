@@ -1,0 +1,297 @@
+{
+  "type": "layer",
+  "version": 1,
+  "scene": "s_c014a001",
+  "entities": [
+    {
+      "id": "e_f32f8975",
+      "name": "Floor",
+      "components": {
+        "Transform": {
+          "scale": [32.0, 1.0, 32.0]
+        },
+        "Mesh": {
+          "mesh": "plane",
+          "material": "materials/floor.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0fc0a69",
+      "name": "Railway",
+      "components": {
+        "RailNetwork": {
+          "rails": "scenes/main.rails.json",
+          "material": "materials/rail.material.json",
+          "radius": 0.08,
+          "profile": "grooved",
+          "groove_material": "materials/rail_groove.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1000",
+      "name": "Wall 01",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 2.8, -15.0],
+          "scale": [7.0, 2.8, 10.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1001",
+      "name": "Wall 02",
+      "components": {
+        "Transform": {
+          "position": [0.0, 2.8, -15.0],
+          "scale": [7.0, 2.8, 10.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1002",
+      "name": "Wall 03",
+      "components": {
+        "Transform": {
+          "position": [18.0, 2.8, -15.0],
+          "scale": [7.0, 2.8, 10.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1003",
+      "name": "Wall 04",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 2.8, 3.0],
+          "scale": [7.0, 2.8, 4.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1004",
+      "name": "Wall 05",
+      "components": {
+        "Transform": {
+          "position": [0.0, 2.8, 12.0],
+          "scale": [7.0, 2.8, 13.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1005",
+      "name": "Wall 06",
+      "components": {
+        "Transform": {
+          "position": [18.0, 2.8, 3.0],
+          "scale": [7.0, 2.8, 4.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1006",
+      "name": "Wall 07",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 2.8, 18.0],
+          "scale": [7.0, 2.8, 7.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1007",
+      "name": "Wall 08",
+      "components": {
+        "Transform": {
+          "position": [18.0, 2.8, 18.0],
+          "scale": [7.0, 2.8, 7.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1008",
+      "name": "Wall 09",
+      "components": {
+        "Transform": {
+          "position": [0.0, 2.8, -29.5],
+          "scale": [30.0, 2.8, 0.5]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e1009",
+      "name": "Wall 10",
+      "components": {
+        "Transform": {
+          "position": [0.0, 2.8, 29.5],
+          "scale": [30.0, 2.8, 0.5]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e100a",
+      "name": "Wall 11",
+      "components": {
+        "Transform": {
+          "position": [-29.5, 2.8, 0.0],
+          "scale": [0.5, 2.8, 29.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e100b",
+      "name": "Wall 12",
+      "components": {
+        "Transform": {
+          "position": [29.5, 2.8, 0.0],
+          "scale": [0.5, 2.8, 29.0]
+        },
+        "Mesh": {
+          "material": "materials/wall.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2000",
+      "name": "Home Pinky",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.02, -27.0],
+          "scale": [2.0, 0.02, 2.0]
+        },
+        "MazeSpot": {
+          "role": "pinky",
+          "node": "n_3a2e0001"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2001",
+      "name": "Home Blinky",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.02, -27.0],
+          "scale": [2.0, 0.02, 2.0]
+        },
+        "MazeSpot": {
+          "role": "blinky",
+          "node": "n_3a2e0004"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2002",
+      "name": "Home Clyde",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.02, 27.0],
+          "scale": [2.0, 0.02, 2.0]
+        },
+        "MazeSpot": {
+          "role": "clyde",
+          "node": "n_3a2e000d"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2003",
+      "name": "Home Inky",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.02, 27.0],
+          "scale": [2.0, 0.02, 2.0]
+        },
+        "MazeSpot": {
+          "role": "inky",
+          "node": "n_3a2e0010"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2004",
+      "name": "Spawn 1",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.02, -3.0],
+          "scale": [1.2, 0.02, 1.2]
+        },
+        "MazeSpot": {
+          "node": "n_3a2e0006"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2005",
+      "name": "Spawn 2",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.02, -3.0],
+          "scale": [1.2, 0.02, 1.2]
+        },
+        "MazeSpot": {
+          "node": "n_3a2e0007"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2006",
+      "name": "Spawn 3",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.02, 9.0],
+          "scale": [1.2, 0.02, 1.2]
+        },
+        "MazeSpot": {
+          "node": "n_3a2e000a"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2007",
+      "name": "Spawn 4",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.02, 9.0],
+          "scale": [1.2, 0.02, 1.2]
+        },
+        "MazeSpot": {
+          "node": "n_3a2e000b"
+        }
+      }
+    }
+  ]
+}

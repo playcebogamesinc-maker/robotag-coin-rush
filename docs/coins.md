@@ -32,8 +32,10 @@ A perfect run is worth 31 x 138 = 4,278 points.
 
 - `code/core/coins.hpp/.cpp`: `coin_spots()` (where coins go) and `CoinBoard` (pickup, levels,
   score). No scene or graphics, so tests drive it directly.
-- `code/core/coin_rush.cpp`: the run puts one `Coin N` entity per spot into the running scene
-  (the coin model `models/coin/coin.glb`, 0.42 m across, 0.5 m above the track (`rails::ride_height` + `kCoinHeight`), turning with `Spin`),
+- `code/core/coin_rush.cpp`: the run spawns one `Coin N` per spot into the running scene, an
+  instance of `content/prefabs/coin.prefab.json` (`runtime::spawn_prefab`, preloaded with the
+  scene; the prefab holds the look: the coin model `models/coin/coin.glb`, 0.42 m across,
+  turning with `Spin`; [scene.md](scene.md)), 0.5 m above the track (`rails::ride_height` + `kCoinHeight`),
   hides a coin's mesh when it's taken and shows them all again in the next level's material.
   Coins exist only while playing; they aren't in the scene file.
 - Tuning: `kCoinSpacing`, `kCoinHeight`, `kPickupRadius` and the `kLevels` table in

@@ -3,6 +3,12 @@
 Requested Nov 29 2026. All general engine features (any game with a big level gains), nothing
 Coin Rush specific.
 
+**State (Nov 29 2026, later the same day):** B (frustum culling) and D (frame timing: engine
+M23 overlay, GPU pass timers, `rt render --perf`, `rt perf` budgets, steady frame pacing) are
+done, and Coin Rush uses them (`docs/scene.md`). Still open: **A** (the Hub still builds
+`build.cmd debug`), **C** (grooved rail triangles, postponed by the engine) and the new **E**
+below.
+
 ## Why
 
 Vlad's PC showed 140 fps before the pro level look and 70-80 after. The player and editor
@@ -69,3 +75,11 @@ not as "half as fast".
   mailbox / immediate on desktop for measuring.
 - A depth pre-pass option for scenes with expensive surfaces and overdraw (High only), if the
   timings from D show overdraw is still large after B.
+
+## E. Measure from the follow camera (added Nov 29 2026)
+
+`rt render --game` and `rt perf` draw the scene's `Camera` entity even with `--play`, so a game
+whose play view is the robots' follow camera can only budget its menu view (Coin Rush: the
+top-down camera over the whole maze). Ask: when the robots module's follow camera is active
+after `--play`, `--game` uses it (or a `--camera follow` flag), so `rt perf --play 3 --request
+play@0.5` checks the view players actually see.

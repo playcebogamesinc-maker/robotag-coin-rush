@@ -11,6 +11,8 @@ Layout: one character = 3 m. '+' = rail node (a junction, or a two-port corner r
 through), '-' and '|' = rails, anything else = wall. Must be mirrored left to right."""
 import json, sys
 
+from scene_file import load_scene
+
 LAYOUT = """
 +-----+-----+-----+
 |     |     |     |
@@ -136,7 +138,7 @@ def r3(v):
 
 
 scene_path, out_dir = sys.argv[1], sys.argv[2]
-scene = json.load(open(scene_path))
+scene = load_scene(scene_path)  # With its layer files.
 scene_cmds = []
 # Delete what an earlier run made (walls, spots), then make it again with the same ids.
 for e in scene["entities"]:
@@ -144,7 +146,8 @@ for e in scene["entities"]:
         scene_cmds.append({"cmd": "entity.delete", "id": e["id"]})
 for i, (x0, z0, x1, z1) in enumerate(blocks):
     scene_cmds.append({"cmd": "entity.create", "entity": {
-        "id": f"e_3a2e{0x1000 + i:04x}", "name": f"Wall {i + 1:02d}", "components": {
+        "id": f"e_3a2e{0x1000 + i:04x}", "name": f"Wall {i + 1:02d}", "layer": "maze",
+        "components": {
             "Transform": {"position": [r3((x0 + x1) / 2), WALL_HEIGHT / 2, r3((z0 + z1) / 2)],
                           "scale": [r3((x1 - x0) / 2), WALL_HEIGHT / 2, r3((z1 - z0) / 2)]},
             "Mesh": {"mesh": "cube", "material": "materials/wall.material.json"},
@@ -155,7 +158,7 @@ for i, (name, role, (c, r)) in enumerate(spots):
     assert (c, r) in nodes, f"{name}: no node at column {c}, row {r}"
     x, _, z = world(c, r)
     scene_cmds.append({"cmd": "entity.create", "entity": {
-        "id": f"e_3a2e{0x2000 + i:04x}", "name": name, "components": {
+        "id": f"e_3a2e{0x2000 + i:04x}", "name": name, "layer": "maze", "components": {
             # Data only (no mesh): the run reads where homes and spawns are.
             "Transform": {"position": [x, 0.02, z]},
             "MazeSpot": {"role": role, "node": nodes[(c, r)]["id"]}}}})

@@ -20,9 +20,9 @@
 #include "core/hunters.hpp"
 #include "core/map.hpp"
 #include "core/maze.hpp"
-#include "rails/core/rail_bake.hpp"
 #include "document/game.hpp"
 #include "project/project.hpp"
+#include "rails/core/rail_bake.hpp"
 #include "robots/core/robot_motion.hpp"
 #include "robots/core/robots_module.hpp"
 #include "runtime/session.hpp"
@@ -79,13 +79,19 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     session.start(scene, content);
     for (int i = 0; i < 120; ++i) session.tick();
     const std::string model = run_model(session);
-    int coins = 0;
+    int coins = 0, drawn = 0, instances = 0;
     for (const scene::Entity& e : session.scene().entities) {
-        if (e.name.starts_with("Coin ") && e.mesh) ++coins;
+        if (!e.name.starts_with("Coin ")) continue;
+        ++coins;
+        drawn += e.mesh ? 1 : 0;
+        instances += e.prefab == "prefabs/coin.prefab.json" ? 1 : 0;
     }
     session.stop();
     CHECK(model.starts_with("{\"score\":0,\"level\":1,"), "run model: %s", model.c_str());
     CHECK(coins > 100, "only %d coins in the running scene", coins);
+    // Coin prefab instances (content/prefabs/coin.prefab.json); only the near ones drawn.
+    CHECK(instances == coins, "%d of %d coins are coin prefab instances", instances, coins);
+    CHECK(drawn > 0 && drawn < coins, "%d of %d coins drawn on the start screen", drawn, coins);
 }
 
 // Coins line every rail at even spacing, off the nodes, one rail's coins in a row.
@@ -95,8 +101,8 @@ void test_coin_spots(const coin_rush::Maze& maze) {
     bakes.update(maze.graph);
     std::map<std::string, std::vector<float>> per_rail;
     for (const coin_rush::CoinSpot& c : spots) per_rail[c.rail].push_back(c.s);
-    CHECK(per_rail.size() == maze.graph.edges.size(), "coins on %zu of %zu rails",
-          per_rail.size(), maze.graph.edges.size());
+    CHECK(per_rail.size() == maze.graph.edges.size(), "coins on %zu of %zu rails", per_rail.size(),
+          maze.graph.edges.size());
     for (const auto& [rail, s] : per_rail) {
         const rails::EdgeBake* bake = bakes.find(rail);
         if (!bake) continue;
@@ -109,8 +115,8 @@ void test_coin_spots(const coin_rush::Maze& maze) {
     for (const rails::Node& n : maze.graph.nodes) {  // Nothing sits on a node (spawns).
         for (const coin_rush::CoinSpot& c : spots) {
             const glm::vec2 d(c.position.x - n.data.position.x, c.position.z - n.data.position.z);
-            CHECK(glm::length(d) > coin_rush::kPickupRadius, "coin on rail %s within reach of node %s",
-                  c.rail.c_str(), n.id.c_str());
+            CHECK(glm::length(d) > coin_rush::kPickupRadius,
+                  "coin on rail %s within reach of node %s", c.rail.c_str(), n.id.c_str());
         }
     }
     std::printf("coin_rush_test: %zu coins on %zu rails\n", spots.size(), per_rail.size());
@@ -133,12 +139,15 @@ void test_levels(const coin_rush::Maze& maze) {
         expected += n << (level - 1);
         bool cleared = false;
         for (int i = 0; i < n; ++i) {
-            if (board.out(i)) cleared |= board.collect(board.spots()[static_cast<size_t>(i)].position).level_cleared;
+            if (board.out(i))
+                cleared |=
+                    board.collect(board.spots()[static_cast<size_t>(i)].position).level_cleared;
         }
         CHECK(cleared, "level %d didn't clear", level);
         CHECK(board.score() == expected, "score %d after level %d, expected %d", board.score(),
               level, expected);
-        if (level < 5) CHECK(board.left() == n, "level %d: %d coins back of %d", level + 1, board.left(), n);
+        if (level < 5)
+            CHECK(board.left() == n, "level %d: %d coins back of %d", level + 1, board.left(), n);
     }
     CHECK(board.won(), "clearing level 5 didn't win the run");
     CHECK(board.collect(first).points == 0, "a coin was picked up after the win");
@@ -374,10 +383,11 @@ void test_choose_swipe(const coin_rush::Maze& maze) {
             // Aim at each exit's next intersection in turn: that exit must win.
             for (int exit : info.turns[static_cast<size_t>(entry)]) {
                 const coin_rush::Stop stop = coin_rush::next_stop(map, node, exit);
-                CHECK(stop.node >= 0 && stop.node != node, "node %d port %d leads nowhere",
-                      node, exit);
+                CHECK(stop.node >= 0 && stop.node != node, "node %d port %d leads nowhere", node,
+                      exit);
                 if (stop.node < 0) continue;
-                const glm::vec3 target = map.nodes()[static_cast<size_t>(stop.node)].node->data.position;
+                const glm::vec3 target =
+                    map.nodes()[static_cast<size_t>(stop.node)].node->data.position;
                 const std::optional<robots::Swipe> s =
                     coin_rush::choose_swipe(map, node, entry, target);
                 CHECK(s && *s != robots::Swipe::Down, "node %d entry %d: no exit", node, entry);
@@ -385,8 +395,8 @@ void test_choose_swipe(const coin_rush::Maze& maze) {
                 const int chosen = map.resolve(node, entry, *s);
                 CHECK(chosen != entry, "node %d entry %d: turned back", node, entry);
                 const coin_rush::Stop got = coin_rush::next_stop(map, node, chosen);
-                CHECK(got.node == stop.node, "node %d entry %d: aimed at node %d, went to %d",
-                      node, entry, stop.node, got.node);
+                CHECK(got.node == stop.node, "node %d entry %d: aimed at node %d, went to %d", node,
+                      entry, stop.node, got.node);
                 ++checked;
             }
         }
@@ -411,8 +421,7 @@ void test_hunters_catch(const coin_rush::Maze& maze) {
         CHECK(home >= 0, "%s has no home", coin_rush::hunter_name(hunter));
         if (home < 0) continue;
         const glm::vec3 home_pos = map.nodes()[static_cast<size_t>(home)].node->data.position;
-        robots::Rider rider =
-            robots::park_rider(map, home, 0, coin_rush::hunter_speed(3, 9.8f));
+        robots::Rider rider = robots::park_rider(map, home, 0, coin_rush::hunter_speed(3, 9.8f));
         int caught_at = -1, stops = 0, reverses = 0;
         float closest = 1e9f;
         bool left_home = false;
@@ -420,9 +429,8 @@ void test_hunters_catch(const coin_rush::Maze& maze) {
             const coin_rush::HunterMode mode = coin_rush::hunter_mode(hunter, t, rules);
             if (mode != coin_rush::HunterMode::Home) {
                 const bool deciding =
-                    rider.parked ||
-                    (!rider.plan && rider.brake == robots::Rider::Brake::None &&
-                     !map.tracks()[static_cast<size_t>(rider.track)].junction);
+                    rider.parked || (!rider.plan && rider.brake == robots::Rider::Brake::None &&
+                                     !map.tracks()[static_cast<size_t>(rider.track)].junction);
                 if (deciding) {
                     coin_rush::Sighting seen;
                     seen.player = player_pose.position;
@@ -586,8 +594,7 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     run_for(60, model);
     CHECK(field(model, "countdown") == "2", "1 s into the countdown: %s", model.c_str());
     const glm::vec3 counting_at = player();
-    CHECK(flat(counting_at, node_at(spawn)) < 0.5f, "the player isn't on spawn %s",
-          spawn.c_str());
+    CHECK(flat(counting_at, node_at(spawn)) < 0.5f, "the player isn't on spawn %s", spawn.c_str());
     run_for(120, model);
     CHECK(field(model, "phase") == "playing", "after 3 s: %s", model.c_str());
     CHECK(glm::distance(player(), counting_at) < 0.01f, "the player moved in the countdown");
@@ -609,8 +616,8 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     for (int run = 0; run < 8; ++run) {
         session.ui_request("play", "{}");
         run_for(3 * 60 + 1 + run * 7, model);
-        CHECK(field(model, "phase") == "playing" && field(model, "score") == "0",
-              "run %d: %s", run, model.c_str());
+        CHECK(field(model, "phase") == "playing" && field(model, "score") == "0", "run %d: %s", run,
+              model.c_str());
         spawns.insert(field(model, "spawn"));
         session.ui_request("pause", "{}");
         run_for(1, model);

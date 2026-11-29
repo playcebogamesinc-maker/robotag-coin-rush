@@ -20,6 +20,10 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 
 - `coin_rush.rtproject`: name, start scene, `"game": "coin_rush"`, app id `com.playcebo.coinrush`, launcher icon `content/app/icon.png`.
 - `content/`: scenes, materials, robots, settings, `ui/` (paths in documents are relative to it).
+- `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots>.layer.json`;
+  `content/prefabs/`: coin, robot, hunter, torch / fire-bowl lights (`docs/scene.md`).
+  Python tools read the scene with its layers via `tools/scene_file.py`.
+- `content/settings/quality.json`: quality profiles and perf budgets (`rt perf`, CI).
 - `code/`: the game's C++ (`rt_add_game(coin_rush ...)`), built with the engine; tests run in
   ctest (`-L game:coin_rush`).
 - `code/core/coins.hpp`: coins along the rails, pickup, levels and score (`docs/coins.md`).
@@ -44,6 +48,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 5 | Run flow and HUD: start screen, countdown, pause, results, best score, premove arrow | done: `docs/run-flow.md`, `Run` phases in `code/core/coin_rush.cpp`, screens in `content/ui/` (`hud.tsx`, `screens.tsx`), random spawn with `place_robot`; best score saved across launches waits for engine request #6 (`docs/engine-requests/save-data.md`) |
 | 6 | Hold-to-view map | done: `docs/map.md`, `code/core/map.hpp` (walls, rails, coins as boxes), `content/ui/map.tsx`, MAP button in `hud.tsx`; the player takes no input while it's open (a silent driver); no engine change |
 | 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery UV-mapped (not triplanar) for speed, far coins not drawn (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
+| 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 7 | Playtest and tune on a phone | |
 
 ## Checks (from the engine root, `cd ../..`)
@@ -55,6 +60,7 @@ build/linux/bin/Debug/rt validate games/coin-rush
 build/linux/bin/Debug/rt ui build games/coin-rush --check
 build/linux/bin/Debug/rt render games/coin-rush/content/scenes/main.scene.json out.png \
     --game --ui --size 540x1170 --play 2
+build/linux/bin/Debug/rt perf games/coin-rush/content/scenes/main.scene.json --play 1
 ```
 
 ## Pull requests and CI

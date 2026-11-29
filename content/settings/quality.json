@@ -42,5 +42,10 @@
       "texture_pool_mb": 48
     },
     "high": {}
+  },
+  "budgets": {
+    "low": { "draws": 300, "triangles": 140000, "gpu_mb": 100, "texture_mb": 32 },
+    "medium": { "draws": 600, "triangles": 260000, "gpu_mb": 200, "texture_mb": 48 },
+    "high": { "draws": 600, "triangles": 260000, "gpu_mb": 260, "texture_mb": 128 }
   }
 }

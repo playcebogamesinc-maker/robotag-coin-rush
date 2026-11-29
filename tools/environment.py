@@ -18,6 +18,8 @@ corridor's theme (THEMES), so neighbouring corridors look different. Nothing com
 than 1.05 m to a rail (torch cups), the junction squares stay empty."""
 import json, math, os, random, struct, sys
 
+from scene_file import load_scene
+
 WALL_H = 5.6         # Walls reach the ceiling.
 CEIL_Y = 5.6
 WALL_SKIN = 0.02     # The lit wall faces sit this far in front of the "Wall NN" boxes.
@@ -29,7 +31,9 @@ SEED = 7
 MAZE_MIN = -27.0     # The maze spans -27..27 m on x and z (tools/maze_layout.py).
 # Scenery split into REGIONS x REGIONS squares of REGION m (Mesh.regions). 1 = one mesh per
 # kind: 3 x 3 cut overdraw a little but cost 9x the draw calls, which the Debug editor pays for
-# dearly (Nov 29 2026). Worth trying again once the engine culls draws off screen.
+# dearly (Nov 29 2026). The engine culls off-screen draws now, but from a corridor 2-3 regions
+# per kind stay in view, so 3 x 3 still means more draws than 1: keep 1 while the editor is a
+# Debug build (engine request #12 A).
 REGION = 54.0
 REGIONS = 1
 AMBIENT = 0.1        # Cool dim fill everywhere (the scene has no sun); the torches are warm.
@@ -101,6 +105,10 @@ TORCH_LIGHT = {"color": [1.0, 0.52, 0.2], "intensity": 1.6, "range": 7.5, "radiu
                "haze": HAZE}
 BOWL_LIGHT = {"color": [1.0, 0.48, 0.16], "intensity": 1.0, "range": 7.0, "radius": 0.3,
               "haze": HAZE}
+# The lamps are instances of these prefabs (content/prefabs/), which hold TORCH_LIGHT /
+# BOWL_LIGHT; the tool writes a prefab only when it is missing (edits in the editor stay).
+LAMP_PREFABS = {"Torch": "prefabs/torch_light.prefab.json",
+                "Fire Bowl": "prefabs/bowl_light.prefab.json"}
 FOG = {"fog": 1.0, "fog_start": 7.0, "fog_end": 34.0, "fog_color": [0.016, 0.009, 0.005],
        "fog_from_sky": False}
 
@@ -285,7 +293,7 @@ def write_glb(path, mesh, origin=(0.0, 0.0, 0.0)):
 project, out_dir = sys.argv[1], sys.argv[2]
 content = os.path.join(project, "content")
 scene_path = os.path.join(content, "scenes/main.scene.json")
-scene = json.load(open(scene_path))
+scene = load_scene(scene_path)  # With its layer files.
 rails = json.load(open(os.path.join(content, "scenes/main.rails.json")))
 nodes = {n["id"]: n for n in rails["nodes"]}
 # Port angles (unrotated nodes): 0 north (-z), 90 west (-x), 180 south (+z), 270 east (+x).
@@ -561,6 +569,15 @@ for name, fields in RESTYLE.items():
     json.dump({"type": "material", "version": 2, **fields},
               open(os.path.join(content, f"materials/{name}.material.json"), "w"), indent=2)
 
+# The lamp prefabs, written only when missing (Vlad may tune them in the editor).
+for k, (name, light) in enumerate([("Torch", TORCH_LIGHT), ("Fire Bowl", BOWL_LIGHT)]):
+    path = os.path.join(content, LAMP_PREFABS[name])
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        root = {"id": f"e_c01400{3 + k}0", "name": name,
+                "components": {"PointLight": {f: v for f, v in light.items() if f != "haze"}}}
+        json.dump({"type": "prefab", "version": 1, "entities": [root]}, open(path, "w"), indent=2)
+
 # --- scene commands -------------------------------------------------------------------------
 ids = {e["name"]: e["id"] for e in scene["entities"]}
 scene_floor = next(e for e in scene["entities"] if e["name"] == "Floor")
@@ -578,9 +595,9 @@ for e in scene["entities"]:
             cmds.append({"cmd": "component.remove", "id": e["id"], "component": "Static"})
 
 
-def entity(n, name, comps):
-    cmds.append({"cmd": "entity.create",
-                 "entity": {"id": f"e_e9a7{n:04x}", "name": name, "components": comps}})
+def entity(n, name, comps, layer=""):
+    cmds.append({"cmd": "entity.create", "entity": {
+        "id": f"e_e9a7{n:04x}", "name": name, "layer": layer, "components": comps}})
 
 
 names = list(MESHES)
@@ -589,7 +606,7 @@ for name, key, path in PIECES:
     if name != "flames":
         comps["Static"] = {"lightmap_scale": DETAIL_SCALE} if name == "details" else {}
     entity(0x200 + names.index(name) * 0x10 + key[0] * REGIONS + key[1],
-           f"Env {name.capitalize()} {key[0] + 1}-{key[1] + 1}", comps)
+           f"Env {name.capitalize()} {key[0] + 1}-{key[1] + 1}", comps, "scenery")
 # Dark, warm tomb air: no sun (a dungeon), a dim warm fill, fog swallowing the far end of each
 # corridor; the torch lamps light it (in the bake).
 entity(10, "Atmosphere", {
@@ -598,12 +615,16 @@ entity(10, "Atmosphere", {
     "BakedLighting": {"texels_per_meter": 8, "max_size": 1400, "samples": 128, "bounces": 2, "sun_samples": 16,
                       "denoise": True, "ao_strength": 0.7, "ao_distance": 0.8}})
 # The lamps, grouped under "Env Lights" (the Lighting window lists them).
-entity(11, "Env Lights", {"Transform": {}})
+# Each lamp is an instance of its prefab (LAMP_PREFABS): change a prefab's light in the
+# editor and all its lamps follow. Only HAZE, when on, is set per lamp.
+entity(11, "Env Lights", {"Transform": {}}, "lights")
 for k, (name, p, light) in enumerate(lamps):
+    comps = {"Transform": {"position": [round(v, 3) for v in p]}}
+    if HAZE:
+        comps["PointLight"] = {"haze": HAZE}
     cmds.append({"cmd": "entity.create", "entity": {
         "id": f"e_e9a7{0x100 + k:04x}", "name": f"{name} {k + 1:03d}", "parent": "e_e9a7000b",
-        "components": {"Transform": {"position": [round(v, 3) for v in p]},
-                       "PointLight": dict(light)}}})
+        "layer": "lights", "prefab": LAMP_PREFABS[name], "components": comps}})
 light = next(e for e in scene["entities"] if "AmbientLight" in e["components"])
 cmds.append({"cmd": "component.set", "id": light["id"], "component": "AmbientLight",
              "value": {"color": AMBIENT_COLOR, "intensity": AMBIENT}})
