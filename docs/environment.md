@@ -10,7 +10,9 @@ scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 /
 - **Tunnel:** the maze walls ("Wall NN", [maze.md](maze.md)) are 5.6 m tall and a ceiling
   closes the tunnel at 5.6 m. The ceiling faces down only, so the top-down menu view still
   looks into the maze. The lit wall faces are part of Env Architecture, 2 cm in front of the
-  "Wall NN" boxes (which stay for the map and the menu view, not Static).
+  "Wall NN" boxes (which stay for the map and the menu view, not Static). While playing the
+  boxes are hidden behind those faces but still drawn, so their `wall` material is cheap: the
+  stone projected from above (their tops in the menu), no normal map.
 - **Every corridor:** pillar pairs every ~3 m (base, shaft, capital) with a ceiling beam, heavy
   lintels where it opens into a junction, stone courses along the walls (skirting, two bands,
   cornice), a floor of 1 m slabs (the rails sit on the slab seams).
@@ -22,9 +24,12 @@ scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 /
   probe-lit, not Static, so the lightmap is unchanged.
 - **Stone:** three tileable textures with normal maps in `content/textures/env/` (made by
   `tools/textures.py`): `sandstone` (ashlar blocks in 0.5 m courses: walls, pillars, trim,
-  props, ceiling; triplanar), `slabs` (floor; projected from above, seams on whole metres) and
+  props, ceiling), `slabs` (floor; projected from above, seams on whole metres) and
   `glyphs` (carved hieroglyph columns on the glyph panels). Each image covers 2 x 2 m
   (`tiling` 0.5). Normal maps show on Medium / High (phones run Medium), not on Low.
+  The meshes carry UVs: each face projected along its main axis in world metres
+  (`face_uv` in the tool), the same picture triplanar mapping gave on these boxes, with 2
+  texture reads per pixel instead of 6 (materials `mapping` "uv"; the floor slabs "world").
 - **Torches:** iron bracket, cup and flame on every other pillar pair, fire bowls in the glyph
   corridors. Each flame has a baked `PointLight` (warm, range 7.5 m; fire bowls 7 m), 128 in
   all, grouped under "Env Lights". The flames themselves are emissive (they glow and bloom,
@@ -40,7 +45,11 @@ scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 /
   (contrast, vignette, bloom on the flames, **fog**: the far end of every corridor fades into
   warm darkness from 7 m to 34 m) and `BakedLighting` (denoiser, corner darkening `ao_*`,
   `max_size` 1400).
-  Not yet: torch flicker (lamps are baked only; engine request #10 part B).
+  Torch haze (engine M22 `PointLight.haze`, a glow in the air around the nearest torches) is
+  ready but off: `HAZE` in the tool, 0.12 looks right, it cost about 10% of the frame.
+  Torch flicker: the engine's `LightAnimation` (M21) turns a baked lamp into a live one
+  (direct light drawn every frame, 16 at most, 4 per mesh), which doesn't fit 128 lamps over
+  region-sized meshes, so the lamps stay baked and steady.
 
 Clearance: nothing comes closer than 1.05 m to a rail's centre line (torch cups; pillars
 1.4 m, props 1.3 m), the junction squares are empty, beams and lintels start at 4.45 m (the
@@ -52,17 +61,22 @@ follow camera rides about 3.9 m up).
 
 | File / entity | What | Lighting |
 |---|---|---|
-| `models/env/architecture.glb` (Env Architecture) | wall faces, pillars, beams, lintels, floors, ceilings | bake (Static) |
-| `models/env/trim.glb` (Env Trim) | wall courses, gate inlays | bake (Static) |
-| `models/env/props.glb` (Env Props) | blocks, steps, statues, glyph panels | bake (Static) |
-| `models/env/details.glb` (Env Details) | small things: iron, pots, gold, small blocks | bake (Static, `lightmap_scale` 0.4) |
-| `models/env/flames.glb` (Env Flames) | torch and fire-bowl flames | emissive (glows) |
+| `models/env/architecture/*.glb` (Env Architecture 1-1 .. 3-3) | wall faces, pillars, beams, lintels, floors, ceilings | bake (Static) |
+| `models/env/trim/*.glb` (Env Trim 1-1 .. 3-3) | wall courses, gate inlays | bake (Static) |
+| `models/env/props/*.glb` (Env Props 1-1 .. 3-3) | blocks, steps, statues, glyph panels | bake (Static) |
+| `models/env/details/*.glb` (Env Details 1-1 .. 3-3) | small things: iron, pots, gold, small blocks | bake (Static, `lightmap_scale` 0.4) |
+| `models/env/flames/*.glb` (Env Flames 1-1 .. 3-3) | torch and fire-bowl flames | emissive (glows) |
 | Env Lights (128 `PointLight`s) | the torch light | baked |
 | `materials/env/*.material.json` | one per slot (the `.glb.import.json` maps them) | |
 | Atmosphere, Ambient Light, Floor | scene entities / settings | |
 
-Everything is merged into five meshes: five draws instead of thousands (the renderer has no
-instancing or culling yet), about 25k triangles in all. Every face of a Static mesh is a
+Everything is merged into five kinds of mesh, each split into 3 x 3 regions of 18 m
+(`REGION`; 36 meshes, files `models/env/<kind>/<kind>_<column><row>.glb`, entities
+"Env <Kind> <column>-<row>" placed at the region's centre): 36 draws instead of thousands,
+about 25k triangles in all. The renderer draws nearer draws first, so the region you are in
+hides the ones behind it before they are shaded (one maze-sized mesh was drawn in whatever order
+its triangles came, shading hidden walls), and regions off screen can be skipped once the engine
+culls draws (engine request #12, [performance.md](engine-requests/performance.md)). Every face of a Static mesh is a
 lightmap chart, so hidden faces (against walls, floor, ceiling) are left out and the small
 details get a lower lightmap density. The bake fits 1400 x 1400 (about 6.8 texels per metre,
 3.5 MB on a phone with ASTC, inside the 4 MB budget). Lightmap UVs are made by the engine

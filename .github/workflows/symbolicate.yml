@@ -1,0 +1,30 @@
+# Crash issues filed by the Robotag crash relay get function names and file:line (engine
+# tools/crash_relay/README.md). Written by the Robotag Hub's "Add CI workflow".
+# The symbols live in the engine repo's `symbols` release: if the engine repo is private, add a
+# repository secret SYMBOLS_TOKEN (fine-grained token: Contents read on the engine repo, Issues
+# read and write on this repo).
+name: symbolicate
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  symbolicate:
+    if: contains(github.event.issue.labels.*.name, 'crash')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: playcebogamesinc-maker/robotag-game-engine
+          token: ${{ secrets.SYMBOLS_TOKEN || github.token }}
+          sparse-checkout: tools/crash_relay
+      - name: Symbolicate the stack
+        env:
+          GH_TOKEN: ${{ secrets.SYMBOLS_TOKEN || github.token }}
+          SYMBOLS_REPO: playcebogamesinc-maker/robotag-game-engine
+        run: python3 tools/crash_relay/symbolicate.py issue

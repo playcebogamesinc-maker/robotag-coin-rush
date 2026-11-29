@@ -2,8 +2,7 @@
   "type": "material",
   "version": 2,
   "base_map": "textures/env/sandstone.png",
-  "normal_map": "textures/env/sandstone_n.png",
-  "mapping": "triplanar",
+  "mapping": "world",
   "tiling": [
     0.5,
     0.5

@@ -3,5 +3,7 @@
   "version": 1,
   "name": "Coin Rush",
   "start_scene": "scenes/main.scene.json",
-  "game": "coin_rush"
+  "game": "coin_rush",
+  "app_id": "com.playcebo.coinrush",
+  "icon": "app/icon.png"
 }
