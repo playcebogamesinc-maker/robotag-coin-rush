@@ -14,13 +14,13 @@ page is how the game does them and where to change them.
   colour, worth double. Clearing level 5 wins the run (`won` in the model); after that nothing
   more is picked up.
 
-| Level | Points per coin | Colour | Material |
-|---|---|---|---|
-| 1 | 1 | Yellow | `materials/coin_yellow.material.json` |
-| 2 | 2 | Green | `materials/coin_green.material.json` |
-| 3 | 4 | Blue | `materials/coin_blue.material.json` |
-| 4 | 8 | Red | `materials/coin_red.material.json` |
-| 5 | 16 | Violet | `materials/coin_violet.material.json` |
+| Level | Points per coin | Colour | Look | Material |
+|---|---|---|---|---|
+| 1 | 1 | Yellow | gold | `materials/coin_yellow.material.json` |
+| 2 | 2 | Green | malachite | `materials/coin_green.material.json` |
+| 3 | 4 | Blue | lapis | `materials/coin_blue.material.json` |
+| 4 | 8 | Red | carnelian | `materials/coin_red.material.json` |
+| 5 | 16 | Violet | amethyst | `materials/coin_violet.material.json` |
 
 A perfect run is worth 31 x 138 = 4,278 points.
 
@@ -33,13 +33,30 @@ A perfect run is worth 31 x 138 = 4,278 points.
 - `code/core/coins.hpp/.cpp`: `coin_spots()` (where coins go) and `CoinBoard` (pickup, levels,
   score). No scene or graphics, so tests drive it directly.
 - `code/core/coin_rush.cpp`: the run puts one `Coin N` entity per spot into the running scene
-  (a flattened built-in sphere, 0.6 m across, 0.5 m above the track (`rails::ride_height` + `kCoinHeight`), turning with `Spin`),
+  (the coin model `models/coin/coin.glb`, 0.42 m across, 0.5 m above the track (`rails::ride_height` + `kCoinHeight`), turning with `Spin`),
   hides a coin's mesh when it's taken and shows them all again in the next level's material.
   Coins exist only while playing; they aren't in the scene file.
 - Tuning: `kCoinSpacing`, `kCoinHeight`, `kPickupRadius` and the `kLevels` table in
-  `coins.hpp`. Coin colours: the five materials (emissive, so they glow in the dark maze).
+  `coins.hpp`. Coin colours: the five materials.
 - Tests (`coin_rush_test`): coins on every rail at even spacing and off the nodes; levels double
   and level 5 wins; a coin counts once; a real drive from the spawn picks coins up and the score
   matches the coins gone.
 
-Later (polish, after the gameplay is confirmed): a pickup effect and sound, a real coin model.
+## The coin model (Nov 29 2026)
+
+`tools/coin.py` makes the model and its textures (rerun it to change them; numpy + Pillow):
+
+- `content/models/coin/coin.glb`: a minted coin 0.42 m across and 0.04 m thick, a lathe of
+  32 sides (512 triangles, one material slot): sunken field, raised rim, bevel, milled edge.
+  One shared mesh for all 138 coins; still one draw per coin (the engine has no instancing),
+  and only coins within 30 m of the player are drawn.
+- `content/textures/coin/coin_<look>.png` (256 x 320, about 75 KB each): the face on top (a
+  beaded rim, a ring, an ankh struck in relief) and the milled edge strip under it. Each level
+  is an Egyptian precious material: gold, malachite, lapis, carnelian, amethyst.
+- The materials are `unlit` with the texture (`base_color` 0.8 to sit right under the scene's
+  Look). The tunnels have no sun and coins move, so the bake and the rail probes can't light
+  them; the light is painted into the texture instead, from above and in front in the coin's
+  own space. Coins turn on their upright axis, so "above" stays above while they spin. No glow
+  (the old emissive coins bloomed): nothing goes over 1.
+
+Later (polish): a pickup effect and sound.
