@@ -35,7 +35,7 @@ const T* find_component(const scene::Entity& e) {
 // A coin as drawn: a flat disc turning on its upright axis.
 void show_coin(scene::Entity& e, const Level& level) {
     e.mesh = scene::Mesh{};
-    e.mesh->mesh = "sphere";
+    e.mesh->mesh = "models/coin/coin.glb";
     e.mesh->material = level.material;
 }
 
@@ -118,7 +118,7 @@ public:
             for (size_t i = 0; i < board_->spots().size(); ++i) {
                 scene::Entity& coin = scene.add_entity("Coin " + std::to_string(i + 1));
                 coin.transform.position = board_->spots()[i].position;
-                coin.transform.scale = {0.3f, 0.3f, 0.08f};  // 0.6 m across (sphere: 2 m).
+                // The model is the coin as is (tools/coin.py: 0.42 m across).
                 show_coin(coin, board_->level_info());
                 coins_.push_back(coin.id);
             }
