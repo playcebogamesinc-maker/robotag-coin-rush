@@ -431,50 +431,578 @@
       }
     },
     {
-      "id": "e_e9a70002",
-      "name": "Env Architecture",
+      "id": "e_e9a70200",
+      "name": "Env Architecture 1-1",
       "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, -18.0]
+        },
         "Mesh": {
-          "mesh": "models/env/architecture.glb"
+          "mesh": "models/env/architecture/architecture_11.glb"
         },
         "Static": {}
       }
     },
     {
-      "id": "e_e9a70003",
-      "name": "Env Props",
+      "id": "e_e9a70201",
+      "name": "Env Architecture 1-2",
       "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 0.0]
+        },
         "Mesh": {
-          "mesh": "models/env/props.glb"
+          "mesh": "models/env/architecture/architecture_12.glb"
         },
         "Static": {}
       }
     },
     {
-      "id": "e_e9a70004",
-      "name": "Env Flames",
+      "id": "e_e9a70202",
+      "name": "Env Architecture 1-3",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/architecture/architecture_13.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70203",
+      "name": "Env Architecture 2-1",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/architecture/architecture_21.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70204",
+      "name": "Env Architecture 2-2",
       "components": {
         "Mesh": {
-          "mesh": "models/env/flames.glb"
+          "mesh": "models/env/architecture/architecture_22.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70205",
+      "name": "Env Architecture 2-3",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/architecture/architecture_23.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70206",
+      "name": "Env Architecture 3-1",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/architecture/architecture_31.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70207",
+      "name": "Env Architecture 3-2",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/architecture/architecture_32.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70208",
+      "name": "Env Architecture 3-3",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/architecture/architecture_33.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70210",
+      "name": "Env Props 1-1",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_11.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70211",
+      "name": "Env Props 1-2",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_12.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70212",
+      "name": "Env Props 1-3",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_13.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70213",
+      "name": "Env Props 2-1",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_21.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70214",
+      "name": "Env Props 2-2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/env/props/props_22.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70215",
+      "name": "Env Props 2-3",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_23.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70216",
+      "name": "Env Props 3-1",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_31.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70217",
+      "name": "Env Props 3-2",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_32.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70218",
+      "name": "Env Props 3-3",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/props/props_33.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70220",
+      "name": "Env Flames 1-1",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_11.glb"
         }
       }
     },
     {
-      "id": "e_e9a70005",
-      "name": "Env Trim",
+      "id": "e_e9a70221",
+      "name": "Env Flames 1-2",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_12.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70222",
+      "name": "Env Flames 1-3",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_13.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70223",
+      "name": "Env Flames 2-1",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_21.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70224",
+      "name": "Env Flames 2-2",
       "components": {
         "Mesh": {
-          "mesh": "models/env/trim.glb"
+          "mesh": "models/env/flames/flames_22.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70225",
+      "name": "Env Flames 2-3",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_23.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70226",
+      "name": "Env Flames 3-1",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_31.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70227",
+      "name": "Env Flames 3-2",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_32.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70228",
+      "name": "Env Flames 3-3",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/flames/flames_33.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70230",
+      "name": "Env Trim 1-1",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_11.glb"
         },
         "Static": {}
       }
     },
     {
-      "id": "e_e9a70006",
-      "name": "Env Details",
+      "id": "e_e9a70231",
+      "name": "Env Trim 1-2",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_12.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70232",
+      "name": "Env Trim 1-3",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_13.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70233",
+      "name": "Env Trim 2-1",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_21.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70234",
+      "name": "Env Trim 2-2",
       "components": {
         "Mesh": {
-          "mesh": "models/env/details.glb"
+          "mesh": "models/env/trim/trim_22.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70235",
+      "name": "Env Trim 2-3",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_23.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70236",
+      "name": "Env Trim 3-1",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_31.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70237",
+      "name": "Env Trim 3-2",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_32.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70238",
+      "name": "Env Trim 3-3",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/trim/trim_33.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_e9a70240",
+      "name": "Env Details 1-1",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_11.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70241",
+      "name": "Env Details 1-2",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_12.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70242",
+      "name": "Env Details 1-3",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_13.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70243",
+      "name": "Env Details 2-1",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_21.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70244",
+      "name": "Env Details 2-2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/env/details/details_22.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70245",
+      "name": "Env Details 2-3",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_23.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70246",
+      "name": "Env Details 3-1",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, -18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_31.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70247",
+      "name": "Env Details 3-2",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 0.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_32.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70248",
+      "name": "Env Details 3-3",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.0, 18.0]
+        },
+        "Mesh": {
+          "mesh": "models/env/details/details_33.glb"
         },
         "Static": {
           "lightmap_scale": 0.4

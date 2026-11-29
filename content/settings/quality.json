@@ -16,14 +16,30 @@
       "max_particles": 400,
       "max_effects": 8,
       "max_overdraw": 1.5,
-      "target_fps": 30
+      "target_fps": 30,
+      "normal_maps": false,
+      "max_lights": 4,
+      "lights_per_object": 2,
+      "reflection_probes": 1,
+      "max_decals": 12,
+      "light_shadows": 0,
+      "haze_lights": 0,
+      "refraction": false,
+      "lod_bias": 0.5,
+      "texture_pool_mb": 32
     },
     "medium": {
       "render_scale": 0.8,
       "shadow_map_size": 1024,
       "max_particles": 1000,
       "max_effects": 16,
-      "max_overdraw": 3
+      "max_overdraw": 3,
+      "max_lights": 8,
+      "max_decals": 24,
+      "light_shadows": 1,
+      "haze_lights": 1,
+      "lod_bias": 0.75,
+      "texture_pool_mb": 48
     },
     "high": {}
   }

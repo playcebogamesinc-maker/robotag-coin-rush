@@ -2,8 +2,8 @@
 """Coin Rush's level look: Egyptian pyramid tunnels built from basic shapes (docs/environment.md).
 
 Reads the maze (the "Wall NN" boxes in the scene and the rails) and writes:
-  - content/models/env/{architecture,floor,props,flames}.glb: every pillar, beam, tile, prop
-    and torch flame merged into four meshes (four draws on the phone instead of thousands);
+  - content/models/env/<kind>/<kind>_<column><row>.glb: every pillar, beam, tile, prop
+    and torch flame merged into five kinds of mesh, split into 3 x 3 regions (models/env/<kind>/);
   - OUT/scene.json: rt commands that raise the walls into a tunnel, add the ceiling, the four
     environment entities, the light and the look (ids e_e9a7...; a rerun replaces them).
 Only static scenery: rails, coins, robots and UI are never touched.
@@ -26,6 +26,9 @@ STATION = 3.0        # Pillar spacing along a corridor.
 END = 3.0            # First / last pillar this far from a junction node.
 TILE = 1.0           # Floor tile size (rails sit on tile seams).
 SEED = 7
+MAZE_MIN = -27.0     # The maze spans -27..27 m on x and z (tools/maze_layout.py).
+REGION = 18.0        # Scenery meshes are split into 3 x 3 regions of 18 m (Mesh.regions).
+REGIONS = 3
 AMBIENT = 0.1        # Cool dim fill everywhere (the scene has no sun); the torches are warm.
 AMBIENT_COLOR = [0.5, 0.6, 0.85]
 
@@ -33,10 +36,12 @@ AMBIENT_COLOR = [0.5, 0.6, 0.85]
 THEMES = ["hall", "gallery", "storage", "glyphs", "steps", "hall", "storage", "glyphs"]
 
 # Material slot -> material file (content/materials/env/); the files are made by the tool too.
-# Stone is textured (tools/textures.py, 2 m per image: tiling 0.5): triplanar on walls and
-# props, projected from above on the floor. base_color tints the image.
+# Stone is textured (tools/textures.py, 2 m per image: tiling 0.5). The meshes carry UVs that
+# project each face along its main axis in world metres (write_glb: the same picture triplanar
+# mapping gave on these boxes, but 2 texture reads per pixel instead of 6), projected from
+# above on the floor. base_color tints the image.
 SAND = {"base_map": "textures/env/sandstone.png", "normal_map": "textures/env/sandstone_n.png",
-        "mapping": "triplanar", "tiling": [0.5, 0.5], "roughness": 0.9, "rim": False,
+        "mapping": "uv", "tiling": [0.5, 0.5], "roughness": 0.9, "rim": False,
         "shadow_tint": [0.42, 0.3, 0.3], "band_softness": 0.25}
 OUTLINE = {"outline": 1.2, "outline_color": [0.03, 0.017, 0.01]}
 MATERIALS = {
@@ -63,8 +68,13 @@ MATERIALS = {
                 "hot_core": False},
 }
 # Existing materials restyled (the maze wall boxes seen from above in the menu, the ground).
+# The wall boxes hide behind the lit wall faces while playing (drawn, then covered), so they
+# are as cheap as possible: the stone projected from above (their tops in the menu), no normal
+# map.
 RESTYLE = {
-    "wall":  {**SAND, "base_color": [0.6, 0.52, 0.45]},
+    "wall":  {"base_map": SAND["base_map"], "mapping": "world", "tiling": [0.5, 0.5],
+              "roughness": 0.9, "rim": False, "shadow_tint": [0.42, 0.3, 0.3],
+              "band_softness": 0.25, "base_color": [0.6, 0.52, 0.45]},
     "floor": {"base_color": [0.06, 0.04, 0.03], "roughness": 0.9, "rim": False},
     # The grooved track (engine RailNetwork profile "grooved"): worn dark iron with a
     # highlight on the lips, the groove darker.
@@ -80,8 +90,14 @@ RAILWAY = {"profile": "grooved", "material": "materials/rail.material.json",
            "groove_width": 0.26, "lip_width": 0.07, "lip_height": 0.06,
            "foot_width": 0.06, "foot_height": 0.06}
 # Torch / fire-bowl light (baked PointLights at every flame).
-TORCH_LIGHT = {"color": [1.0, 0.52, 0.2], "intensity": 1.6, "range": 7.5, "radius": 0.2}
-BOWL_LIGHT = {"color": [1.0, 0.48, 0.16], "intensity": 1.0, "range": 7.0, "radius": 0.3}
+# HAZE: a faint warm glow in the air around the torches nearest the camera (engine M22; the
+# quality profile caps how many: High 4, Medium 1, Low none). Off: it cost about 10% of the
+# frame in tests; 0.12 is a subtle value to try.
+HAZE = 0.0
+TORCH_LIGHT = {"color": [1.0, 0.52, 0.2], "intensity": 1.6, "range": 7.5, "radius": 0.2,
+               "haze": HAZE}
+BOWL_LIGHT = {"color": [1.0, 0.48, 0.16], "intensity": 1.0, "range": 7.0, "radius": 0.3,
+              "haze": HAZE}
 FOG = {"fog": 1.0, "fog_start": 7.0, "fog_end": 34.0, "fog_color": [0.016, 0.009, 0.005],
        "fog_from_sky": False}
 
@@ -147,6 +163,27 @@ class Mesh:
     def tris(self):
         return sum(len(p[2]) for p in self.parts.values()) // 3
 
+    def regions(self):
+        """The triangles split into REGION x REGION m squares of the maze (by their centre):
+        {(column, row): Mesh}. The renderer draws nearer draws first, so a region in front
+        hides the ones behind it before they are shaded (a single maze-sized mesh is drawn in
+        whatever order its triangles come), and each region can be skipped when the engine
+        culls draws that are off screen."""
+        out = {}
+        for mat, (pos, nor, idx) in self.parts.items():
+            for k in range(0, len(idx), 3):
+                tri = idx[k:k + 3]
+                cx = sum(pos[i][0] for i in tri) / 3
+                cz = sum(pos[i][2] for i in tri) / 3
+                key = (min(max(int((cx - MAZE_MIN) // REGION), 0), REGIONS - 1),
+                       min(max(int((cz - MAZE_MIN) // REGION), 0), REGIONS - 1))
+                dst = out.setdefault(key, Mesh()).parts.setdefault(mat, ([], [], []))
+                for i in tri:
+                    dst[2].append(len(dst[0]))
+                    dst[0].append(pos[i])
+                    dst[1].append(nor[i])
+        return out
+
 
 def add(a, b):
     return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
@@ -179,8 +216,20 @@ def dedupe(pts):
     return out
 
 
-def write_glb(path, mesh):
-    """One mesh, a primitive per material slot (named like the slot, for import mapping)."""
+def face_uv(p, n):
+    """World metres projected along the face's main axis, like the engine's triplanar
+    mapping (mesh_common.slang): X faces (z, -y), Y faces (x, z), Z faces (x, -y)."""
+    ax = max(range(3), key=lambda k: abs(n[k]))
+    if ax == 0:
+        return (p[2], -p[1])
+    if ax == 1:
+        return (p[0], p[2])
+    return (p[0], -p[1])
+
+
+def write_glb(path, mesh, origin=(0.0, 0.0, 0.0)):
+    """One mesh, a primitive per material slot (named like the slot, for import mapping).
+    Positions are relative to `origin` (the entity's position); UVs stay in world metres."""
     blob, views, accessors, prims, mats = bytearray(), [], [], [], []
 
     def view(data, target):
@@ -193,20 +242,23 @@ def write_glb(path, mesh):
 
     for i, (name, (pos, nor, idx)) in enumerate(sorted(mesh.parts.items())):
         r = lambda v: round(v, 4)
-        pos = [tuple(map(r, p)) for p in pos]
+        uvs = [tuple(map(r, face_uv(p, n))) for p, n in zip(pos, nor)]
+        pos = [tuple(r(p[k] - origin[k]) for k in range(3)) for p in pos]
         nor = [tuple(map(r, n)) for n in nor]
         pv = view(b"".join(struct.pack("<3f", *p) for p in pos), 34962)
         nv = view(b"".join(struct.pack("<3f", *n) for n in nor), 34962)
+        tv = view(b"".join(struct.pack("<2f", *t) for t in uvs), 34962)
         iv = view(struct.pack(f"<{len(idx)}I", *idx), 34963)
         accessors += [
             {"bufferView": pv, "componentType": 5126, "count": len(pos), "type": "VEC3",
              "min": [min(p[k] for p in pos) for k in range(3)],
              "max": [max(p[k] for p in pos) for k in range(3)]},
             {"bufferView": nv, "componentType": 5126, "count": len(nor), "type": "VEC3"},
+            {"bufferView": tv, "componentType": 5126, "count": len(uvs), "type": "VEC2"},
             {"bufferView": iv, "componentType": 5125, "count": len(idx), "type": "SCALAR"}]
-        a = len(accessors) - 3
-        prims.append({"attributes": {"POSITION": a, "NORMAL": a + 1}, "indices": a + 2,
-                      "material": i})
+        a = len(accessors) - 4
+        prims.append({"attributes": {"POSITION": a, "NORMAL": a + 1, "TEXCOORD_0": a + 2},
+                      "indices": a + 3, "material": i})
         c = MATERIALS[name]["base_color"]
         mats.append({"name": name, "pbrMetallicRoughness": {
             "baseColorFactor": c + [1.0], "metallicFactor": 0.0, "roughnessFactor": 0.9}})
@@ -473,12 +525,31 @@ for old in ("grout.glb", "grout.glb.import.json"):     # Made by an earlier vers
         os.remove(os.path.join(models, old))
 if os.path.exists(os.path.join(content, "materials/env/grout.material.json")):
     os.remove(os.path.join(content, "materials/env/grout.material.json"))
+for name in MESHES:                                     # One maze-sized mesh each before.
+    for old in (name + ".glb", name + ".glb.import.json"):
+        if os.path.exists(os.path.join(models, old)):
+            os.remove(os.path.join(models, old))
+
+
+def region_centre(key):
+    return (MAZE_MIN + (key[0] + 0.5) * REGION, 0.0, MAZE_MIN + (key[1] + 0.5) * REGION)
+
+
+PIECES = []  # (mesh name, region key, model path) for the scene entities.
 for name, mesh in MESHES.items():
-    write_glb(os.path.join(models, name + ".glb"), mesh)
-    imp = {"type": "model_import", "version": 1,
-           "materials": {m: f"materials/env/{m}.material.json" for m in sorted(mesh.parts)}}
-    json.dump(imp, open(os.path.join(models, name + ".glb.import.json"), "w"), indent=2)
-    print(f"{name}: {mesh.tris()} triangles, slots {sorted(mesh.parts)}")
+    folder = os.path.join(models, name)
+    os.makedirs(folder, exist_ok=True)
+    for f in os.listdir(folder):
+        os.remove(os.path.join(folder, f))
+    for key, part in sorted(mesh.regions().items()):
+        file = f"{name}_{key[0] + 1}{key[1] + 1}.glb"
+        write_glb(os.path.join(folder, file), part, region_centre(key))
+        imp = {"type": "model_import", "version": 1,
+               "materials": {m: f"materials/env/{m}.material.json" for m in sorted(part.parts)}}
+        json.dump(imp, open(os.path.join(folder, file + ".import.json"), "w"), indent=2)
+        PIECES.append((name, key, f"models/env/{name}/{file}"))
+    print(f"{name}: {mesh.tris()} triangles in {len(mesh.regions())} regions, "
+          f"slots {sorted(mesh.parts)}")
 for name, fields in MATERIALS.items():
     m = {"type": "material", "version": 2, **fields}
     json.dump(m, open(os.path.join(content, f"materials/env/{name}.material.json"), "w"),
@@ -509,11 +580,13 @@ def entity(n, name, comps):
                  "entity": {"id": f"e_e9a7{n:04x}", "name": name, "components": comps}})
 
 
-for i, name in enumerate(MESHES):
-    comps = {"Transform": {}, "Mesh": {"mesh": f"models/env/{name}.glb"}}
+names = list(MESHES)
+for name, key, path in PIECES:
+    comps = {"Transform": {"position": list(region_centre(key))}, "Mesh": {"mesh": path}}
     if name != "flames":
         comps["Static"] = {"lightmap_scale": DETAIL_SCALE} if name == "details" else {}
-    entity(2 + i, f"Env {name.capitalize()}", comps)
+    entity(0x200 + names.index(name) * 0x10 + key[0] * REGIONS + key[1],
+           f"Env {name.capitalize()} {key[0] + 1}-{key[1] + 1}", comps)
 # Dark, warm tomb air: no sun (a dungeon), a dim warm fill, fog swallowing the far end of each
 # corridor; the torch lamps light it (in the bake).
 entity(10, "Atmosphere", {

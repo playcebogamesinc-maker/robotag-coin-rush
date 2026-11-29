@@ -3,7 +3,7 @@
   "version": 2,
   "base_map": "textures/env/sandstone.png",
   "normal_map": "textures/env/sandstone_n.png",
-  "mapping": "triplanar",
+  "mapping": "uv",
   "tiling": [
     0.8,
     0.8

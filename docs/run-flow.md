@@ -58,3 +58,8 @@ Requests: `play` (menu, results, pause menu), `pause` (playing), `resume` (pause
 - "Back to Menu" goes to the start screen; the real main menu with the Events tab belongs to the
   full Robotag app later.
 - The premove arrow is an arrow glyph that changes direction; the rotating animation is polish.
+
+Crash reports (engine): the run leaves breadcrumbs (run started at which spawn, each level,
+caught by whom / cleared) and the `level` context, so a crash issue says what the player was
+doing (`crash::breadcrumb` / `set_context` in `coin_rush.cpp`; never every tick). Issues go to
+the engine repo until engine request #13 routes `coin_rush` here.

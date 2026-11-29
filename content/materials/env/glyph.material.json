@@ -3,7 +3,7 @@
   "version": 2,
   "base_map": "textures/env/glyphs.png",
   "normal_map": "textures/env/glyphs_n.png",
-  "mapping": "triplanar",
+  "mapping": "uv",
   "tiling": [
     0.5,
     0.5

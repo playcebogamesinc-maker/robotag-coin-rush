@@ -14,6 +14,7 @@
 #include "core/hunters.hpp"
 #include "core/map.hpp"
 #include "core/maze.hpp"
+#include "crash/crash.hpp"
 #include "robots/core/robots_module.hpp"
 #include "runtime/session.hpp"
 #include "scene/module_component.hpp"
@@ -158,6 +159,8 @@ public:
             return;
         }
         if (pickup.level_cleared) {  // Every coin back, next colour.
+            crash::breadcrumb("level " + std::to_string(board_->level()) + " started");
+            crash::set_context("level", std::to_string(board_->level()));
             for (const std::string& id : coins_) {
                 if (scene::Entity* coin = scene.find(id)) show_coin(*coin, board_->level_info());
             }
@@ -300,6 +303,9 @@ private:
         player_forward_ = {0.0f, 0.0f, -1.0f};
         countdown_ = kCountdownTicks;
         phase_ = Phase::Countdown;
+        // Crash reports (engine crash/): what the player was doing before a crash.
+        crash::breadcrumb("run " + std::to_string(runs_) + " started at " + spawn_);
+        crash::set_context("level", "1");
         publish();
     }
 
@@ -336,6 +342,8 @@ private:
             robots::set_driver(player_, {});
         }
         phase_ = Phase::Over;
+        crash::breadcrumb(cleared ? std::string("run cleared")
+                                  : "run over: caught by " + caught_by_);
         robots::set_held("", true);
         if (cleared) robots::trigger_robot_anim("victory", player_);
         const int score = board_->score();
