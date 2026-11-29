@@ -42,7 +42,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 4 | Hunters: Blinky, Pinky, Inky, Clyde | done: `docs/hunters.md`, brains in `code/core/hunters.hpp`, driven with the engine's `set_driver` / `set_held` / `set_top_speed`, contact group "hunters", a catch ends the run |
 | 5 | Run flow and HUD: start screen, countdown, pause, results, best score, premove arrow | done: `docs/run-flow.md`, `Run` phases in `code/core/coin_rush.cpp`, screens in `content/ui/` (`hud.tsx`, `screens.tsx`), random spawn with `place_robot`; best score saved across launches waits for engine request #6 (`docs/engine-requests/save-data.md`) |
 | 6 | Hold-to-view map | done: `docs/map.md`, `code/core/map.hpp` (walls, rails, coins as boxes), `content/ui/map.tsx`, MAP button in `hud.tsx`; the player takes no input while it's open (a silent driver); no engine change |
-| 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery split into 3 x 3 regions with UVs for speed (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
+| 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery UV-mapped (not triplanar) for speed, far coins not drawn (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
 | 7 | Playtest and tune on a phone | |
 
 ## Checks (from the engine root, `cd ../..`)

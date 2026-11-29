@@ -3,7 +3,7 @@
 
 Reads the maze (the "Wall NN" boxes in the scene and the rails) and writes:
   - content/models/env/<kind>/<kind>_<column><row>.glb: every pillar, beam, tile, prop
-    and torch flame merged into five kinds of mesh, split into 3 x 3 regions (models/env/<kind>/);
+    and torch flame merged into five kinds of mesh (models/env/<kind>/, REGIONS);
   - OUT/scene.json: rt commands that raise the walls into a tunnel, add the ceiling, the four
     environment entities, the light and the look (ids e_e9a7...; a rerun replaces them).
 Only static scenery: rails, coins, robots and UI are never touched.
@@ -27,8 +27,11 @@ END = 3.0            # First / last pillar this far from a junction node.
 TILE = 1.0           # Floor tile size (rails sit on tile seams).
 SEED = 7
 MAZE_MIN = -27.0     # The maze spans -27..27 m on x and z (tools/maze_layout.py).
-REGION = 18.0        # Scenery meshes are split into 3 x 3 regions of 18 m (Mesh.regions).
-REGIONS = 3
+# Scenery split into REGIONS x REGIONS squares of REGION m (Mesh.regions). 1 = one mesh per
+# kind: 3 x 3 cut overdraw a little but cost 9x the draw calls, which the Debug editor pays for
+# dearly (Nov 29 2026). Worth trying again once the engine culls draws off screen.
+REGION = 54.0
+REGIONS = 1
 AMBIENT = 0.1        # Cool dim fill everywhere (the scene has no sun); the torches are warm.
 AMBIENT_COLOR = [0.5, 0.6, 0.85]
 
