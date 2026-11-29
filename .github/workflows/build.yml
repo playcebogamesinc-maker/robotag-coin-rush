@@ -16,10 +16,13 @@ on:
   pull_request:
   workflow_dispatch:
 
-# A new push to a PR cancels that PR's older, still-running build.
+# A new push to a PR cancels that PR's older build (queued or running). Pushes to main share
+# one line: a newer one replaces an older one still waiting (the running one finishes), so a
+# single build runner on the dev PC doesn't work through every merge in turn. Manual runs
+# never cancel anything.
 concurrency:
-  group: build-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: true
+  group: build-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows:
@@ -105,6 +108,15 @@ jobs:
         shell: cmd
         working-directory: 'R:\'
         run: rt.cmd validate games\coin-rush
+
+      # The level inside its budgets (content/settings/quality.json "budgets"): the start
+      # screen's view over the whole maze (every coin out: the most draws) at phone size on
+      # every profile. Draws, triangles and memory over budget fail; milliseconds only warn
+      # (this PC is not a phone).
+      - name: Performance budgets
+        shell: cmd
+        working-directory: 'R:\'
+        run: rt.cmd perf games\coin-rush\content\scenes\main.scene.json --play 1
 
       - name: Unmap drive R
         if: always()

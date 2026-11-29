@@ -1,0 +1,22 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "entities": [
+    {
+      "id": "e_c0140040",
+      "name": "Fire Bowl",
+      "components": {
+        "PointLight": {
+          "color": [
+            1.0,
+            0.48,
+            0.16
+          ],
+          "intensity": 1.0,
+          "range": 7.0,
+          "radius": 0.3
+        }
+      }
+    }
+  ]
+}

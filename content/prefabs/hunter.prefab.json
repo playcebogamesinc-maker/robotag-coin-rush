@@ -1,0 +1,21 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "entities": [
+    {
+      "id": "e_c0140020",
+      "name": "Hunter",
+      "prefab": "prefabs/robot.prefab.json",
+      "components": {
+        "Robot": {
+          "top_speed": 5.9,
+          "player": false,
+          "contact_group": "hunters",
+          "bounce": false,
+          "body_material": "materials/hunter_blinky.material.json",
+          "accent_material": "materials/home_blinky.material.json"
+        }
+      }
+    }
+  ]
+}

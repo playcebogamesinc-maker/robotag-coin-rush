@@ -1,0 +1,21 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "entities": [
+    {
+      "id": "e_c0140010",
+      "name": "Olly",
+      "components": {
+        "Robot": {
+          "rig": "robots/olly.rig.json",
+          "anim_graph": "robots/olly.animgraph.json",
+          "body_material": "materials/olly_white.material.json",
+          "accent_material": "materials/olly_blue.material.json",
+          "visor_material": "materials/olly_visor.material.json",
+          "eye_material": "materials/olly_eye.material.json",
+          "wheel_material": "materials/olly_tyre.material.json"
+        }
+      }
+    }
+  ]
+}

@@ -32,7 +32,9 @@ scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 /
   texture reads per pixel instead of 6 (materials `mapping` "uv"; the floor slabs "world").
 - **Torches:** iron bracket, cup and flame on every other pillar pair, fire bowls in the glyph
   corridors. Each flame has a baked `PointLight` (warm, range 7.5 m; fire bowls 7 m), 128 in
-  all, grouped under "Env Lights". The flames themselves are emissive (they glow and bloom,
+  all, grouped under "Env Lights" (layer `lights`), each an instance of
+  `prefabs/torch_light.prefab.json` or `prefabs/bowl_light.prefab.json`: change the prefab to
+  change every lamp of that kind, then re-bake ([scene.md](scene.md)). The flames themselves are emissive (they glow and bloom,
   but don't light the bake). No real-time lights: the lamps light the lightmaps (with soft
   shadows, directions for toon light steps) and the rail probes (robots and rails).
 - **Themes** (each corridor gets one, so neighbours differ, like the second reference):
