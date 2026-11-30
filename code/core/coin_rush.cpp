@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <memory>
@@ -38,9 +37,6 @@ const T* find_component(const scene::Entity& e) {
 // Mesh and Spin are the coin's look; the level only changes the material. Spawned with
 // runtime::spawn_prefab when a run starts.
 constexpr const char* kCoinPrefab = "prefabs/coin.prefab.json";
-// Never spawned: holds the coin's fade materials (coins.hpp fade_material) so the renderer
-// loads them, and the see-through pipeline, with the scene instead of on the first pickup.
-constexpr const char* kCoinFadePrefab = "prefabs/coin_fade.prefab.json";
 
 // The coin's look as the prefab has it (read from the first spawned coin); the built-in look
 // when the prefab can't be loaded (a scene made in a test, with no content folder).
@@ -168,7 +164,6 @@ public:
             publish();
             return;
         }
-        if (phase_ == Phase::Playing || phase_ == Phase::Over) advance_pops(scene);
         if (phase_ != Phase::Playing) return;
         if (check_catch()) {
             end_run(false);
@@ -184,7 +179,11 @@ public:
         plan_ = std::move(plan);
         const CoinBoard::Pickup pickup = board_->collect(player->transform.position);
         for (int i : pickup.taken) {
-            start_pop(scene, static_cast<size_t>(i));
+            if (scene::Entity* coin = scene.find(coins_[static_cast<size_t>(i)])) {
+                coin->mesh.reset();  // Gone at once (Vlad, Nov 30 2026: no pickup animation).
+                // The pickup sound (content/fx/coin_pickup.fx.json, docs/coins.md "Pickup").
+                runtime::play_effect("coin_pickup", "", coin->transform.position);
+            }
             changed = true;
         }
         if (pickup.level_cleared && board_->won()) {
@@ -194,7 +193,6 @@ public:
         if (pickup.level_cleared) {  // Every coin back, next colour.
             crash::breadcrumb("level " + std::to_string(board_->level()) + " started");
             crash::set_context("level", std::to_string(board_->level()));
-            finish_pops(scene);  // The last coin comes back at once, in the new colour.
             for (const std::string& id : coins_) {
                 if (scene::Entity* coin = scene.find(id))
                     show_coin(*coin, coin_look_, board_->level_info());
@@ -218,7 +216,6 @@ public:
             resume(scene);
         } else if (name == "menu" && (phase_ == Phase::Over || phase_ == Phase::Paused)) {
             phase_ = Phase::Menu;
-            finish_pops(scene);
             robots::set_held("", true);
             spin_coins(scene, true);
             publish();
@@ -275,7 +272,6 @@ private:
     // folder) plain entities with the built-in look stand in.
     void spawn_coins(scene::Scene& scene) {
         const bool prefab = runtime::preload_prefab(scene, kCoinPrefab);
-        runtime::preload_prefab(scene, kCoinFadePrefab);
         for (size_t i = 0; i < board_->spots().size(); ++i) {
             const glm::vec3 at = board_->spots()[i].position;
             std::string id = prefab ? runtime::spawn_prefab(scene, kCoinPrefab, at) : "";
@@ -305,7 +301,7 @@ private:
         int drawn = 0;
         for (size_t i = 0; i < coins_.size(); ++i) {
             scene::Entity* coin = scene.find(coins_[i]);
-            if (!coin || popping(i)) continue;
+            if (!coin) continue;
             const bool show = board_->out(static_cast<int>(i)) &&
                               glm::length(coin->transform.position - at) < kCoinDrawDistance;
             if (show && !coin->mesh) show_coin(*coin, coin_look_, board_->level_info());
@@ -313,65 +309,6 @@ private:
             drawn += show ? 1 : 0;
         }
         coins_drawn_ = drawn;
-    }
-
-    // A coin popping after its pickup.
-    struct Pop {
-        size_t coin;          // Index into coins_.
-        int tick;             // Ticks since it was taken.
-        glm::vec3 position;   // Its spot and size before the pop.
-        glm::vec3 scale;
-        int fade;             // Fade step shown (0 = the solid material).
-    };
-
-    // A coin was just taken: the sound, and it rises and fades out (coins.hpp coin_pop)
-    // instead of vanishing. A coin that wasn't drawn just plays the sound.
-    void start_pop(scene::Scene& scene, size_t i) {
-        scene::Entity* coin = scene.find(coins_[i]);
-        if (!coin) return;
-        runtime::play_effect("coin_pickup", "", coin->transform.position);
-        if (!coin->mesh) return;
-        pops_.push_back({i, 0, coin->transform.position, coin->transform.scale, 0});
-    }
-
-    void advance_pops(scene::Scene& scene) {
-        constexpr int kPopTicks = static_cast<int>(kPopSeconds * 60.0f + 0.5f);
-        for (size_t p = 0; p < pops_.size();) {
-            Pop& pop = pops_[p];
-            scene::Entity* coin = scene.find(coins_[pop.coin]);
-            if (++pop.tick >= kPopTicks || !coin) {
-                if (coin) end_pop(*coin, pop);
-                pops_.erase(pops_.begin() + static_cast<std::ptrdiff_t>(p));
-                continue;
-            }
-            const CoinPop at = coin_pop(static_cast<float>(pop.tick) / kPopTicks);
-            coin->transform.position = pop.position + glm::vec3(0.0f, at.rise, 0.0f);
-            coin->transform.scale = pop.scale * at.scale;
-            if (at.fade != pop.fade && coin->mesh) {
-                pop.fade = at.fade;
-                coin->mesh->material = fade_material(board_->level_info(), at.fade);
-            }
-            ++p;
-        }
-    }
-
-    // The coin is gone: back on its spot at its size, without a mesh until the next level
-    // brings it back (show_coin sets the solid material again).
-    void end_pop(scene::Entity& coin, const Pop& pop) {
-        coin.transform.position = pop.position;
-        coin.transform.scale = pop.scale;
-        coin.mesh.reset();
-    }
-
-    void finish_pops(scene::Scene& scene) {
-        for (const Pop& pop : pops_) {
-            if (scene::Entity* coin = scene.find(coins_[pop.coin])) end_pop(*coin, pop);
-        }
-        pops_.clear();
-    }
-
-    bool popping(size_t i) const {
-        return std::any_of(pops_.begin(), pops_.end(), [i](const Pop& p) { return p.coin == i; });
     }
 
     // Coins turn on the menu, in play and on the results; they stop while paused.
@@ -410,7 +347,6 @@ private:
     void new_run(scene::Scene& scene) {
         if (!board_) return;
         open_map(scene, false);
-        finish_pops(scene);
         board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
         for (const std::string& id : coins_) {
             if (scene::Entity* coin = scene.find(id))
@@ -459,7 +395,6 @@ private:
     void pause(scene::Scene& scene) {
         open_map(scene, false);
         phase_ = Phase::Paused;
-        finish_pops(scene);  // Nothing hangs in the air on the pause screen.
         robots::set_held("", true);
         spin_coins(scene, false);
         publish();
@@ -611,7 +546,6 @@ private:
     std::optional<MapLayout> map_;    // The hold-to-view map's drawing (docs/map.md).
     bool map_open_ = false;           // The map button is held: the player takes no input.
     std::vector<std::string> coins_;  // Coin entity per board spot.
-    std::vector<Pop> pops_;  // Coins popping after a pickup (a few at most).
     CoinLook coin_look_;              // The coin prefab's mesh and spin.
     int coins_drawn_ = 0;             // Coins drawn after the last draw_near_coins.
     std::string player_;              // The player robot's entity.

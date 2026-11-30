@@ -24,31 +24,11 @@ inline constexpr float kCoinHeight = 0.5f;
 // A coin is picked up when the player robot is this close to it (on the ground plane).
 inline constexpr float kPickupRadius = 1.0f;
 
-// Pickup (docs/coins.md "Pickup"): the effect "coin_pickup" (content/fx/coin_pickup.fx.json,
-// the sound) plays and the taken coin rises and fades out: its own Transform moves, and for
-// the fade its material steps through kFadeSteps see-through copies of the level's material
-// (materials/coin_<colour>_fade<1..3>.material.json). No new entity, no extra draw.
-inline constexpr float kPopSeconds = 0.4f;  // How long a taken coin stays visible.
-inline constexpr float kPopHeight = 0.8f;   // How far it rises (metres).
-inline constexpr int kFadeSteps = 3;        // Opacity 0.75, 0.5, 0.25.
-
-// The pop at `k` (0 = taken, 1 = gone): metres above its spot, size (1 = as placed) and fade
-// step (0 = solid, 1..kFadeSteps = the fade materials).
-struct CoinPop {
-    float rise = 0.0f;
-    float scale = 1.0f;
-    int fade = 0;
-};
-CoinPop coin_pop(float k);
-
 struct Level {
     int points;            // Per coin.
     const char* colour;    // As the design names it.
     const char* material;  // The coins' material (content/).
 };
-
-// A level's coin material at fade step 1..kFadeSteps ("materials/coin_yellow_fade2...").
-std::string fade_material(const Level& level, int step);
 
 // The five levels of a run, in order.
 inline constexpr std::array<Level, 5> kLevels = {{

@@ -170,9 +170,6 @@ void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& con
             session.tick();
             model = run_model(session, model);
         }
-        // Pausing ends the pops (coins taken in the last 0.4 s are still up in the air).
-        session.ui_request("pause", "{}");
-        model = run_model(session, model);
         // Coins far from the player aren't drawn (fog), so count only the ones nearby: a 4 s
         // drive stays well inside that distance.
         glm::vec3 player{0.0f};
@@ -749,78 +746,6 @@ void test_map_hold(const scene::Scene& scene, const std::string& content) {
     session.stop();
 }
 
-// A taken coin rises and fades out (coins.hpp coin_pop); while a run plays, popping coins rise
-// above their spot with their mesh and reach the fade materials, and once done are back on it
-// at their size, without a mesh.
-void test_coin_pop(const scene::Scene& scene, const std::string& content) {
-    const coin_rush::CoinPop start = coin_rush::coin_pop(0.0f), end = coin_rush::coin_pop(1.0f);
-    CHECK(start.rise == 0.0f && start.scale == 1.0f, "pop starts at %g m, x%g", start.rise,
-          start.scale);
-    CHECK(std::abs(end.rise - coin_rush::kPopHeight) < 1e-4f && end.fade == coin_rush::kFadeSteps,
-          "pop ends at %g m, fade %d", end.rise, end.fade);
-    CHECK(start.fade == 0, "pop starts faded (%d)", start.fade);
-    float last_rise = 0.0f;
-    int last_fade = 0;
-    for (int i = 1; i <= 20; ++i) {
-        const coin_rush::CoinPop p = coin_rush::coin_pop(static_cast<float>(i) / 20.0f);
-        CHECK(p.rise >= last_rise, "pop goes down at %d/20", i);
-        CHECK(p.fade >= last_fade && p.fade <= last_fade + 1, "fade jumps at %d/20", i);
-        CHECK(p.scale > 0.8f && p.scale <= 1.0f, "pop size x%g at %d/20", p.scale, i);
-        last_rise = p.rise;
-        last_fade = p.fade;
-    }
-    CHECK(coin_rush::fade_material(coin_rush::kLevels[1], 2) ==
-              "materials/coin_green_fade2.material.json",
-          "fade material %s", coin_rush::fade_material(coin_rush::kLevels[1], 2).c_str());
-
-    int popped = 0;
-    for (const float dy : {-300.0f, 300.0f}) {
-        runtime::Session session;
-        session.start(scene, content);
-        start_playing(session);
-        const float w = 540.0f, h = 1170.0f;
-        session.pointer({runtime::PointerEvent::Type::Down, 270.0f, 600.0f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Move, 270.0f, 600.0f + dy * 0.5f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Up, 270.0f, 600.0f + dy, w, h});
-        std::map<std::string, float> spot;  // Coin -> its height on its spot.
-        std::set<std::string> taken;
-        bool faded = false;
-        for (const scene::Entity& e : session.scene().entities) {
-            if (e.name.starts_with("Coin ")) spot[e.name] = e.transform.position.y;
-        }
-        for (int i = 0; i < 4 * 60; ++i) {
-            session.tick();
-            for (const scene::Entity& e : session.scene().entities) {
-                auto it = spot.find(e.name);
-                if (it == spot.end() || taken.count(e.name) ||
-                    e.transform.position.y <= it->second + 0.05f) {
-                    continue;
-                }
-                taken.insert(e.name);
-                CHECK(e.mesh.has_value(), "%s pops without a mesh", e.name.c_str());
-            }
-            for (const scene::Entity& e : session.scene().entities) {
-                if (e.name.starts_with("Coin ") && e.mesh &&
-                    e.mesh->material == "materials/coin_yellow_fade3.material.json") {
-                    faded = true;
-                }
-            }
-        }
-        session.ui_request("pause", "{}");  // Ends the pops still in the air.
-        for (const scene::Entity& e : session.scene().entities) {
-            if (!taken.count(e.name)) continue;
-            CHECK(!e.mesh && e.transform.scale == glm::vec3(1.0f) &&
-                      std::abs(e.transform.position.y - spot[e.name]) < 1e-4f,
-                  "%s not back on its spot after the pop", e.name.c_str());
-        }
-        session.stop();
-        if (!taken.empty()) CHECK(faded, "no popping coin reached the last fade step");
-        popped = std::max(popped, static_cast<int>(taken.size()));
-    }
-    std::printf("coin_rush_test: %d coins popped in a 4 s drive\n", popped);
-    CHECK(popped >= 3, "only %d coins popped when taken", popped);
-}
-
 }  // namespace
 
 int main() {
@@ -853,7 +778,6 @@ int main() {
         test_coin_spots(*maze);
         test_levels(*maze);
         test_drive_picks_up_coins(*scene, project->content);
-        test_coin_pop(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
         test_map_layout(*maze, *scene);
         test_map_hold(*scene, project->content);
