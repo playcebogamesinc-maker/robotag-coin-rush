@@ -119,6 +119,9 @@ std::optional<robots::Swipe> choose_swipe(const robots::RailMap& map, int node, 
                                           const glm::vec3& target) {
     static constexpr robots::Swipe kWays[] = {robots::Swipe::Up, robots::Swipe::Left,
                                               robots::Swipe::Right};
+    // A dead end (or an entry with no way on): turn around there.
+    if (node >= 0 && map.no_exit(node, entry)) return robots::Swipe::Up;
+    const glm::vec2 here = flat(node_position(map, node));
     std::optional<robots::Swipe> best;
     int best_exit = -1;
     float best_distance = 0.0f;
@@ -127,7 +130,10 @@ std::optional<robots::Swipe> choose_swipe(const robots::RailMap& map, int node, 
         if (exit < 0 || exit == entry || exit == best_exit) continue;
         const Stop stop = next_stop(map, node, exit);
         if (stop.node < 0) continue;
-        const float d = glm::distance(flat(node_position(map, stop.node)), flat(target));
+        const glm::vec2 end = flat(node_position(map, stop.node));
+        const float d = glm::distance(end, flat(target));
+        // Into a dead end only when the target is in there: closer to its end than its way in is.
+        if (map.dead_end(stop.node) && d >= glm::distance(end, here)) continue;
         if (!best || d < best_distance - 1e-3f) {
             best = way;
             best_exit = exit;

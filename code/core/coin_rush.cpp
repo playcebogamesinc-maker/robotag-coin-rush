@@ -96,12 +96,13 @@ std::string plan_way(const std::string& plan) {
     return space == std::string::npos ? plan : plan.substr(0, space);
 }
 
-// The wall boxes of the maze (tools/maze_layout.py: "Wall NN" cubes, not rotated), on the
-// ground plane: what hides a hunter from the camera.
+// The wall boxes of the maze (tools/maze_layout.py: "Wall NNN" entities, a Transform only: the
+// rock between corridors as boxes, not rotated), on the ground plane: what hides a hunter from
+// the camera.
 std::vector<WallRect> wall_rects(const scene::Scene& scene) {
     std::vector<WallRect> walls;
     for (const scene::Entity& e : scene.entities) {
-        if (e.name.rfind("Wall ", 0) != 0 || !e.mesh || e.mesh->mesh != "cube") continue;
+        if (e.name.rfind("Wall ", 0) != 0) continue;
         const glm::vec3 c = e.transform.position, h = glm::abs(e.transform.scale);
         walls.push_back({c.x - h.x, c.z - h.z, c.x + h.x, c.z + h.z});
     }
@@ -328,8 +329,8 @@ private:
         }
     }
 
-    // Play / Play Again: a fresh board on level 1, score 0, the hunters back home, the player on
-    // a random central spawn, then the countdown. Everything is held until "go".
+    // Play / Play Again: a fresh board on level 1, score 0, the hunters back home, the player at
+    // the entrance (or on a random spawn), then the countdown. Everything is held until "go".
     void new_run(scene::Scene& scene) {
         if (!board_) return;
         board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
@@ -348,8 +349,11 @@ private:
         // The spawn's seed: ticks since the session started (how long the player waited on a
         // screen), so it differs between runs but stays the same for the same inputs.
         const auto seed = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++runs_ * 40503u);
-        spawn_ = pick_spawn(*maze_, seed);
-        if (!spawn_.empty()) {
+        // The expedition starts at the entrance, facing into the maze; older mazes use spawns.
+        if (const std::optional<Start> start = entrance_start(*maze_)) {
+            spawn_ = start->node;
+            robots::place_robot(player_, start->node, start->port);
+        } else if (spawn_ = pick_spawn(*maze_, seed); !spawn_.empty()) {
             int ports = 1;
             for (const rails::Node& n : maze_->graph.nodes) {
                 if (n.id == spawn_) ports = std::max(1, static_cast<int>(n.ports.size()));

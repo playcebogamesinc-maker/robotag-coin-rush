@@ -1,67 +1,63 @@
 # The maze
 
-Milestone 2. The rules come from [gameplay.md](gameplay.md) ("The arena"); this page is how the
-current layout meets them and how to change it.
+The expedition's pyramid labyrinth (milestone E1 of [expedition.md](expedition.md)), approved
+by Vlad on Nov 30 2026 as "draft 3". The old 54 m coin-chase grid (milestone 2) is gone.
 
 ## Layout
 
-54 x 54 m, north (-z) at the top. 16 rail nodes (12 intersections + 4 corners), 23 rails,
-414 m of rail, low blue walls 2 m from every rail.
+About 81 x 81 m, north (-z) at the top, entrance at the bottom. 42 rail nodes, 48 rails,
+868 m of rail. The outline is irregular on purpose (lobes and spurs, no square), and the floor
+has small height changes.
 
-```
-+-----+-----+-----+     one character = 3 m
-|     |     |     |     + = rail node, - | = rail, blank = wall
-|     |     |     |
-|     |     |     |     corners: hunter homes (pink Pinky, red Blinky,
-|     |     |     |              orange Clyde, cyan Inky)
-|     |     |     |
-|     |     |     |
-|     |     |     |
-+-----+-----+-----+     the four intersections around the
-|     |     |     |     central block: player spawns
-|     |     |     |
-|     |     |     |
-+-----+     +-----+
-|     |     |     |
-|     |     |     |
-|     |     |     |
-|     |     |     |
-|     |     |     |
-+-----+-----+-----+
-```
-
-| Rule | How |
+| What | How |
 |---|---|
-| Loops, no dead ends | Every port has a rail; every way into a node has a way out. |
-| Corridors 12 / 18 / 24 m | 15 rails of 18 m, 4 of 24 m (top band), 4 of 12 m (middle connectors). |
-| Four corners, four homes | Two-port corner nodes; robots drive through them without stopping. The corner run between intersections is 42 m (24 + 18), the longest in the maze, near each hunter's home. |
-| Central start | Four spawn intersections around the central block, 9-13 m from the centre. |
-| Readable shape | Mirrored left to right; the bands are 24, 12 and 18 m tall, so top and bottom differ. |
-| About a minute per level | Driving every rail from the start without a single premove (stopping at every intersection) takes 69 s in the test; premoves make it faster. |
+| Grid | Main nodes on a 13.5 m grid (`MAIN_NODES` in `tools/maze_layout.py`, `(x, y_south, h)` in layout metres). |
+| Turns | Every node has `junction_radius` 5 m: every corner and junction turn is a 5 m curve, never a sharp bend. Rails leave at least 2.5x the curve's cut straight (the tool asserts it). |
+| Corridors | 5 m wide (2.5 m each side of the rail), curving with the rail at turns. Rock at least 1 m thick between rails that don't meet. |
+| Height | Raised gallery +2 m (the north row `T1`-`T3`, three ramps of 27 m, about 7%), sunken hall -1.5 m (east, two ramps). Ramps only on straight rails; junctions on flat ground. Rails are cubic curves with flat ends, so a ramp is a smooth S. |
+| Dead ends | 12, every one a place: the **entrance** (south), two **exits** (west and east) and nine **pedestals** (five artifacts, four fakes, see [expedition.md](expedition.md) "Artifacts"). Pedestal branches split a main rail at its middle. |
+| Hunter homes | Pinky `T1` (north-west), Blinky `T3` (north-east), Inky `C1` (west), Clyde `C4` (sunken hall). |
+| Start | The junction just inside the entrance, facing into the maze (the Player's `start_node` / `start_port`, and every run). |
 
-Places are `MazeSpot` components (`schemas/coin_rush.schema`) on entities named `Home Blinky`
-... `Spawn 4`: a role (`blinky`, `pinky`, `inky`, `clyde`, `spawn`) and the rail node they're
-on. They are data only (no mesh: nothing shows in the game). Game code reads the maze with
-`load_maze()` / `check_maze()` (`code/core/maze.hpp`); `coin_rush_test` fails when a rule
-breaks, and a run prints any broken rule at start.
+Places are `MazeSpot` components (`schemas/coin_rush.schema`): `role` (`entrance`, `exit`,
+`pedestal`, `blinky` ... `clyde`, or the old `spawn`), the rail `node`, and for pedestals the
+`item` (`vase`, `scarab`, `mask`, `crown`, `anubis`, or `fake_<rarity>`). They are data only
+(no mesh). Game code reads them with `load_maze()` and checks them with `check_maze()`
+(`code/core/maze.hpp`): every dead end is the entrance, an exit or a pedestal (and those are
+dead ends), every port has a rail and every way in a way out, rails are 5 m or longer, homes
+are distinct and not dead ends, everything is reachable from the entrance.
+`entrance_start()` gives the run's start. `coin_rush_test` fails when a rule breaks, and a run
+prints any broken rule at start.
 
-Not yet: a run picking a random spawn. Today the player starts on `Spawn 3`; the engine can now place
-a robot on a node (`robots::place_robot`); the run flow (milestone 5) picks the spawn.
+Hunters and dead ends (`choose_swipe`, `code/core/hunters.cpp`): a hunter drives into a dead
+end only when its target is in there (closer to the dead end than the branch's way in is),
+and turns around at the end (`Swipe::Up` there; the engine's "turn at end").
+
+## The look (for now)
+
+Plain: `models/maze/walls.glb` (the rock, extruded from the corridor outline to 6.5 m, one
+mesh) and `models/maze/floor.glb` (the corridor floor, following the ramps), both Static, the
+`wall` / `floor` materials, a low sun, ambient 0.4 and far fog (35-110 m). The Egyptian tunnel
+look (`tools/environment.py`, torches) was made for the old flat grid and comes back later,
+redone for curves and ramps. Line of sight for the hunter badges uses the `Wall NNN` entities:
+the rock as 1 m-rasterized boxes (Transform only, no mesh).
 
 ## Change it
 
-Edit `LAYOUT` (and `HOMES`, `SPAWNS`, `START`) in `tools/maze_layout.py`, then from the engine
-root (Windows: `rt.cmd`, `python`):
+Edit `MAIN_NODES`, `MAIN`, `BRANCHES` or `HOMES` in `tools/maze_layout.py` (needs `shapely`
+2: `pip install shapely`), then from the engine root (Windows: `rt.cmd`, `python`):
 
 ```
-python3 games/coin-rush/tools/maze_layout.py games/coin-rush/content/scenes/main.scene.json /tmp
+python3 games/coin-rush/tools/maze_layout.py games/coin-rush /tmp/maze
 echo '{"type": "rails", "version": 1}' > games/coin-rush/content/scenes/main.rails.json
-build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.rails.json /tmp/rails.json
-build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/scene.json
+build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.rails.json /tmp/maze/rails.json
+build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/maze/scene.json
 build/linux/bin/Debug/rt validate games/coin-rush
 ctest --test-dir build/linux -C Debug -L game:coin_rush --output-on-failure
-build/linux/bin/Debug/rt render games/coin-rush/content/scenes/main.scene.json maze.png --game --size 800x800
 ```
 
-The script rewrites the walls and spots it made before (ids `e_3a2e...`) and leaves the rest
-of the scene alone. Nodes keep their ids only while the layout keeps its node order.
+The script writes the two meshes and the commands; the scene commands delete what it made
+before (ids `e_e1a7...`, and the old maze's `e_3a2e...`) and recreate it, and leave the rest of
+the scene alone. Nodes keep their ids only while the layout keeps its node order. For a
+top-down picture, `rt render ... --game` uses the menu camera (205 m up); set the Look's `fog`
+to 0 for the shot (the far fog hides the maze from that height).

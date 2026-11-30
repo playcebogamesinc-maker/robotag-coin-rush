@@ -33,7 +33,8 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, player spawns).
 - `code/core/markers.hpp`: the hunter markers' maths: rail distances, walls hiding hunters, directions, danger (`docs/markers.md`); badges in `content/ui/markers.tsx`.
 - `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.
-- `tools/maze_layout.py`: the maze layout as ASCII -> rt commands (`docs/maze.md`).
+- `tools/maze_layout.py`: the expedition labyrinth (nodes, branches, homes) -> rail + scene commands and the wall / floor meshes `content/models/maze/*.glb` (`docs/maze.md`).
+- `code/core/maze.hpp`: the maze's places (entrance, exits, pedestals, homes) and rules (`check_maze`, `entrance_start`).
 - `tools/environment.py`: the level look (Egyptian tunnels from basic shapes) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
@@ -53,7 +54,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 7 | Playtest and tune on a phone | replaced by the expedition prototype (E0-E6, `docs/expedition.md`) |
 
-Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules done; E1 labyrinth with dead ends next).
+Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules, E1 labyrinth with dead ends done: `docs/maze.md`; E2 artifacts next).
 
 ## Checks (from the engine root, `cd ../..`)
 

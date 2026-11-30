@@ -18,11 +18,11 @@ results -> collection.
 
 | Topic | Rule (0.1) |
 |---|---|
-| Location | One small pyramid labyrinth, about 42 x 42 m, handcrafted with `tools/maze_layout.py`. Same layout and artifact spots every run, so learning the map pays off. |
-| Rails | T and X junctions, main routes and optional branches, 5 to 7 **dead ends** (engine request #15, done: robots turn around at the end). Every node is reachable from the entrance. Every dead end holds something on purpose (an artifact, resources, or nothing). |
+| Location | One pyramid labyrinth, about 81 x 81 m with an irregular outline and small height changes (a raised gallery, a sunken hall), handcrafted with `tools/maze_layout.py` ([maze.md](maze.md), approved by Vlad Nov 30 2026 as draft 3). Same layout and artifact spots every run, so learning the map pays off. |
+| Rails | T and X junctions, main routes and branches, 12 **dead ends** (engine request #15, done: robots turn around at the end): the entrance, the two exits and nine pedestals. Every turn is a 5 m curve (no sharp turns). Every node is reachable from the entrance. |
 | Start | The player starts on the entrance spot, facing into the maze. |
 | Exits | Two exits, open from the start, at opposite edges. Reaching one ends the run as **Escaped**, with or without an artifact. |
-| Artifacts | Five in the level, visible in the world on a pedestal with a rarity glow, never marked on the HUD. |
+| Artifacts | Only at the end of dead ends, on pedestals: five real ones and four **fakes** (revealed as fakes when you stop on them), visible in the world with a rarity glow, never marked on the HUD. |
 | Taking one | Stop on the artifact's node: a **Take** button shows its name and rarity. Driving past takes nothing. Once taken it is locked in for the run (no swapping). |
 | Resources | The coins stay as the expedition's resource, on the main routes and some branches, banked only when you escape. No levels, no doubling. |
 | Caught | **Lost**: the carried artifact and the run's resources are gone. The saved collection is never touched. |
@@ -36,20 +36,22 @@ results -> collection.
 
 | Slot | Artifact | Rarity | Points | Where |
 |---|---|---|---|---|
-| 1 | Golden Scarab | Common | 1 | On a main route |
-| 2 | Ancient Vase | Common | 1 | A short dead end near a main route |
-| 3 | Golden Mask | Uncommon | 2 | A longer branch |
-| 4 | Pharaoh's Crown | Rare | 4 | A deep dead end, far from the exits |
-| 5 | Anubis Relic | Legendary | 8 | The deepest dead end, next to a hunter home |
+| 1 | Ancient Vase | Common | 1 | Short dead end just inside the entrance (32 m from it) |
+| 2 | Golden Scarab | Common | 1 | Dead end in the middle (86 m) |
+| 3 | Golden Mask | Uncommon | 2 | East branch (184 m, 76 m to an exit) |
+| 4 | Pharaoh's Crown | Rare | 4 | North-east, off the raised gallery (194 m) |
+| 5 | Anubis Relic | Legendary | 8 | Deepest dead end, north, next to Pinky's home (220 m) |
 
-Rarity glow: Common white, Uncommon green, Rare blue, Legendary gold.
+Fakes (one per rarity, they glow like the real thing): Common, Uncommon, Rare, Legendary.
+Rarity glow: Common white, Uncommon green, Rare blue, Legendary gold. Distances are along the
+rails from the entrance.
 
 ## Milestones
 
 | # | Milestone | State |
 |---|---|---|
 | E0 | Lock the rules (this page) | done |
-| E1 | Pyramid labyrinth with dead ends, entrance and exits | next |
+| E1 | Pyramid labyrinth with dead ends, entrance and exits | done: [maze.md](maze.md); plain walls and daylight until the tunnel look is redone for the new shape; hunters already turn at dead ends |
 | E2 | Artifacts: meshes, Take rule, carried artifact, HUD slot | |
 | E3 | Escape and the expedition run, results screen | |
 | E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | |

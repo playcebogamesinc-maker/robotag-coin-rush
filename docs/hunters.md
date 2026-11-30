@@ -38,8 +38,10 @@ shows "Caught!". The results screen and Play Again come with milestone 5.
 | Hunters ignore each other | `contact_group: "hunters"` on their Robots. |
 
 All numbers live in `HunterRules` and `kHunterSpeed`, to tune in milestone 7. The test drives
-each hunter with its brain on the real maze against a player waiting on a spawn: all four get
-there without a single stop or reverse.
+each hunter with its brain on the real maze against a player waiting at the start: none stops,
+none turns back except at the end of a dead end its target is in, and Blinky catches within
+45 s. Dead ends: a hunter drives into one only when its target is in there, and turns around at
+the end (`choose_swipe`, [maze.md](maze.md)).
 
 ## Tuning
 
