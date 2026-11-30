@@ -1,79 +1,142 @@
 #!/usr/bin/env python3
-"""Coin Rush's coin pickup sound (docs/coins.md "Pickup"): a short, bright two-note chime.
+"""Coin Rush's coin pickup sound (docs/coins.md "Pickup"), synthesised (no samples).
 
-  content/sounds/coin.wav: 44.1 kHz, 16-bit mono, about 0.45 s
+  content/sounds/coin.wav: 44.1 kHz, 16-bit mono, under half a second
 
-Two quick notes a fifth apart (E6 then B6), each a small bell: the fundamental, soft 2nd and
-3rd harmonics and one inharmonic partial (2.76x, like a struck metal disc) that dies fast, so
-it rings like a coin and not like a beep. A 2 ms attack and a tiny filtered-noise tick at the
-start give it a "pick" without a click. The second note rings out; the whole sound stays short
-because coins come every 3 m (two or three a second at full speed).
+Several recipes; CHOSEN is the one the game uses. Each is short because coins come every 3 m
+(two or three a second at full speed), starts with a 2 ms attack (no click) and ends with a
+fade. Deterministic (fixed noise seed): rerunning gives the same file.
 
-Synthesised, no samples: deterministic (fixed noise seed), so rerunning gives the same file.
-The wav is committed (content); rerun only to change it:
-  python3 games/coin-rush/tools/coin_sound.py games/coin-rush
+  chime    two quick bell notes a fifth apart (E6, B6), a metallic partial that dies fast
+  ping     one bright bell (B6), very short: the lightest
+  arcade   retro square-wave pair (B5, E6), softened: classic coin box
+  clink    two small metal discs touching: inharmonic partials, a second quieter clink
+  blip     a soft round pop whose pitch sweeps up (600 -> 1500 Hz)
+  sparkle  quick rising arpeggio (C7, E7, G7), soft sine bells
+
+The wav is committed (content); rerun to change it:
+  python3 games/coin-rush/tools/coin_sound.py games/coin-rush            # CHOSEN -> coin.wav
+  python3 games/coin-rush/tools/coin_sound.py games/coin-rush --all DIR  # every recipe -> DIR
 Needs numpy."""
 import os, sys, wave
 
 import numpy as np
 
+CHOSEN = "chime"
 RATE = 44100
-LENGTH = 0.45       # Seconds.
 PEAK = 0.7          # Peak level (0..1): headroom for several coins at once.
-
-# (start s, frequency Hz, decay time constant s, level)
-NOTES = [
-    (0.000, 1318.5, 0.045, 0.75),   # E6: the short pick-up note.
-    (0.060, 1975.5, 0.130, 1.00),   # B6: rings out.
-]
-# Partials of each note: (frequency ratio, level, decay factor: 1 = the note's own decay).
-PARTIALS = [(1.0, 1.0, 1.0), (2.0, 0.30, 0.7), (3.0, 0.10, 0.5), (2.76, 0.14, 0.35)]
 ATTACK = 0.002
 
 
-def note(t, start, freq, tau, level):
+def timeline(length):
+    return np.arange(int(RATE * length)) / RATE
+
+
+def envelope(t, start, tau):
+    """0 before `start`, a 2 ms rise, then an exponential decay with time constant `tau`."""
     local = t - start
     on = local >= 0.0
     local = np.where(on, local, 0.0)
-    attack = np.clip(local / ATTACK, 0.0, 1.0)
+    return np.where(on, np.clip(local / ATTACK, 0.0, 1.0) * np.exp(-local / tau), 0.0), local
+
+
+def bell(t, start, freq, tau, partials):
+    """A struck tone: (ratio, level, decay factor) partials, each decaying at tau * factor."""
     out = np.zeros_like(t)
-    for ratio, amp, decay in PARTIALS:
-        out += amp * np.sin(2.0 * np.pi * freq * ratio * local) * np.exp(-local / (tau * decay))
-    return np.where(on, out * attack * level, 0.0)
+    for ratio, level, decay in partials:
+        env, local = envelope(t, start, tau * decay)
+        out += level * env * np.sin(2.0 * np.pi * freq * ratio * local)
+    return out
 
 
-def tick(t):
-    # A 6 ms burst of noise, high-passed by a first difference and faded out: the "pick".
-    rng = np.random.default_rng(7)
-    noise = rng.standard_normal(t.shape)
-    noise = np.diff(noise, prepend=0.0)
-    return noise * np.exp(-t / 0.0015) * 0.08
+BELL = [(1.0, 1.0, 1.0), (2.0, 0.30, 0.7), (3.0, 0.10, 0.5), (2.76, 0.14, 0.35)]
 
 
-def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..")
-    t = np.arange(int(RATE * LENGTH)) / RATE
-    signal = tick(t)
-    for start, freq, tau, level in NOTES:
-        signal += note(t, start, freq, tau, level)
-    # The first note stops ringing under the second (a hand-off, no smear of two pitches).
-    first_end = NOTES[1][0]
-    duck = np.where(t < first_end, 1.0, np.exp(-(t - first_end) / 0.012))
-    signal -= note(t, *NOTES[0]) * (1.0 - duck)
-    # A 20 ms fade at the end: no click when the clip stops.
-    fade = np.clip((LENGTH - t) / 0.02, 0.0, 1.0)
-    signal *= fade
-    signal *= PEAK / np.max(np.abs(signal))
+def tick(t, level=0.08):
+    """A 6 ms burst of high noise: the "pick" at the start."""
+    noise = np.diff(np.random.default_rng(7).standard_normal(t.shape), prepend=0.0)
+    return noise * np.exp(-t / 0.0015) * level
+
+
+def chime():
+    t = timeline(0.45)
+    first = bell(t, 0.0, 1318.5, 0.045, BELL) * 0.75
+    hand_off = np.where(t < 0.06, 1.0, np.exp(-(t - 0.06) / 0.012))  # E6 stops under B6.
+    return t, tick(t) + first * hand_off + bell(t, 0.06, 1975.5, 0.13, BELL)
+
+
+def ping():
+    t = timeline(0.3)
+    return t, tick(t, 0.06) + bell(t, 0.0, 1975.5, 0.07, BELL)
+
+
+def arcade():
+    t = timeline(0.4)
+    out = np.zeros_like(t)
+    for start, freq, tau, length in [(0.0, 987.8, 0.5, 0.07), (0.07, 1318.5, 0.11, 1.0)]:
+        env, local = envelope(t, start, tau)
+        env = env * (local < length)
+        # A square wave from its first five odd harmonics: retro but not harsh.
+        wave_ = sum(np.sin(2 * np.pi * freq * k * local) / k for k in (1, 3, 5, 7, 9))
+        out += env * wave_
+    return t, out
+
+
+def clink():
+    t = timeline(0.35)
+    disc = [(1.0, 1.0, 1.0), (2.32, 0.6, 0.6), (4.25, 0.35, 0.4), (6.63, 0.2, 0.3)]
+    return t, (tick(t, 0.12) + bell(t, 0.0, 2350.0, 0.06, disc) +
+               0.45 * bell(t, 0.055, 2620.0, 0.05, disc))
+
+
+def blip():
+    t = timeline(0.2)
+    env, _ = envelope(t, 0.0, 0.045)
+    freq = 600.0 + 900.0 * (1.0 - np.exp(-t / 0.03))  # Sweeps up fast, then settles.
+    phase = 2.0 * np.pi * np.cumsum(freq) / RATE
+    return t, env * (np.sin(phase) + 0.15 * np.sin(2.0 * phase))
+
+
+def sparkle():
+    t = timeline(0.45)
+    soft = [(1.0, 1.0, 1.0), (2.0, 0.15, 0.6)]
+    out = np.zeros_like(t)
+    for i, freq in enumerate([2093.0, 2637.0, 3136.0]):
+        out += bell(t, 0.045 * i, freq, 0.08 + 0.03 * i, soft) * (0.8 + 0.1 * i)
+    return t, out
+
+
+# Loudness trims after peak normalising (a square wave sounds much louder at the same peak).
+GAIN = {"arcade": 0.5}
+
+RECIPES = {"chime": chime, "ping": ping, "arcade": arcade, "clink": clink, "blip": blip,
+           "sparkle": sparkle}
+
+
+def render(name, path):
+    t, signal = RECIPES[name]()
+    length = t[-1] + 1.0 / RATE
+    signal = signal * np.clip((length - t) / 0.02, 0.0, 1.0)  # 20 ms fade: no click at the end.
+    signal = signal * PEAK * GAIN.get(name, 1.0) / np.max(np.abs(signal))
     pcm = (signal * 32767.0).astype("<i2")
-
-    path = os.path.join(root, "content", "sounds", "coin.wav")
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
         w.setframerate(RATE)
         w.writeframes(pcm.tobytes())
-    print(f"wrote {path} ({len(pcm) / RATE:.2f} s, {os.path.getsize(path) // 1024} KB)")
+    print(f"{name}: wrote {path} ({len(pcm) / RATE:.2f} s, {os.path.getsize(path) // 1024} KB)")
+
+
+def main():
+    args = sys.argv[1:]
+    root = args[0] if args else os.path.join(os.path.dirname(__file__), "..")
+    if "--all" in args:
+        out = args[args.index("--all") + 1]
+        for i, name in enumerate(RECIPES):
+            render(name, os.path.join(out, f"{i + 1}_{name}.wav"))
+        return
+    render(CHOSEN, os.path.join(root, "content", "sounds", "coin.wav"))
 
 
 if __name__ == "__main__":

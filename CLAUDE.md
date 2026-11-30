@@ -36,7 +36,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `tools/environment.py`: the level look (Egyptian tunnels from basic shapes) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
-- `tools/coin_sound.py`: the coin pickup chime -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` with the pop in `coins.hpp` (`docs/coins.md` "Pickup").
+- `tools/coin_sound.py`: the coin pickup sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` with the rise-and-fade in `coins.hpp` (`docs/coins.md` "Pickup").
 
 ## Milestones
 

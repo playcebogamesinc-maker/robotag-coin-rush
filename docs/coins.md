@@ -63,23 +63,25 @@ A perfect run is worth 31 x 138 = 4,278 points.
 
 ## Pickup (Nov 30 2026)
 
-Taking a coin plays the effect `coin_pickup` where the coin was and pops the coin instead of
-hiding it at once:
+Taking a coin plays the effect `coin_pickup` where the coin was (the sound only, no
+particles: Vlad, Nov 30 2026) and the coin rises and fades out instead of vanishing at once:
 
-- **The pop** (`coin_pop` in `code/core/coins.hpp`, run by the `Run` system): for 0.25 s the
-  coin rises 0.6 m (fast, easing out), swells to 1.3x in the first quarter, then shrinks to
-  nothing, spinning 4x faster. Only the coin's own Transform moves, so it costs no new entity
-  and no extra draw. Pause, Menu, Play Again and a level change end the pops at once (the coin
-  goes back to its spot, at its size, without a mesh). A pop started on the last coin of a run
-  plays out on the results screen.
-- **The effect** `content/fx/coin_pickup.fx.json`: the sound `sounds/coin.sound.json` at once
-  and, at 0.12 s, 10 star sparkles (`fx/coin_sparkle.emitter.json`, 0.45 s, warm gold,
-  additive, priority 1 so budgets drop them first) 0.5 m up, where the coin fades out. One
-  particle batch per frame for all sparkles on screen.
-- **The sound** `content/sounds/coin.wav` (0.45 s, 38 KB): a two-note chime (E6 then B6), each
-  a small bell with a fast-dying metallic partial and a tiny "pick" at the start, made by
-  `tools/coin_sound.py` (numpy, deterministic; rerun to change it:
-  `python3 games/coin-rush/tools/coin_sound.py games/coin-rush`). The sound document plays it
+- **The pop** (`coin_pop` in `code/core/coins.hpp`, run by the `Run` system): for 0.4 s the
+  coin rises 0.8 m (fast, easing out) and gets a touch smaller (to 0.85x), still spinning.
+  Solid for the first 40 %, then it fades in three steps: its material switches to the level's
+  see-through copies `materials/coin_<colour>_fade<1|2|3>.material.json` (transparent,
+  additive, opacity 0.75 / 0.5 / 0.25; additive because a lit see-through coin would go dark
+  under the tunnels' dim ambient light). The engine has no per-entity opacity, hence steps.
+  `prefabs/coin_fade.prefab.json` is never spawned: it holds the 15 fade materials so they
+  (and the see-through pipeline) load with the scene, not on the first pickup.
+  Only the coin's own Transform and material change: no new entity, no extra draw. Pause,
+  Menu, Play Again and a level change end the pops at once (the coin goes back to its spot,
+  at its size, without a mesh). A pop started on the last coin of a run plays out on the
+  results screen.
+- **The sound** `content/sounds/coin.wav`, made by `tools/coin_sound.py` (numpy,
+  deterministic). The tool has six recipes (chime, ping, arcade, clink, blip, sparkle);
+  `CHOSEN` is the game's. `--all DIR` writes every recipe to compare. Rerun to change it:
+  `python3 games/coin-rush/tools/coin_sound.py games/coin-rush`. The sound document plays it
   on the `sfx` bus at 0.8, +-3% pitch so a run of coins doesn't sound mechanical, not 3D (it's
   always the player's own coin, and the listener is the scene camera).
 

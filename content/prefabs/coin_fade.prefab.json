@@ -1,0 +1,170 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "entities": [
+    {
+      "id": "e_c0f4de00",
+      "name": "Coin fade yellow 1",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_yellow_fade1.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de01",
+      "name": "Coin fade yellow 2",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_yellow_fade2.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de02",
+      "name": "Coin fade yellow 3",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_yellow_fade3.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de03",
+      "name": "Coin fade green 1",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_green_fade1.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de04",
+      "name": "Coin fade green 2",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_green_fade2.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de05",
+      "name": "Coin fade green 3",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_green_fade3.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de06",
+      "name": "Coin fade blue 1",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_blue_fade1.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de07",
+      "name": "Coin fade blue 2",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_blue_fade2.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de08",
+      "name": "Coin fade blue 3",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_blue_fade3.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de09",
+      "name": "Coin fade red 1",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_red_fade1.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de0a",
+      "name": "Coin fade red 2",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_red_fade2.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de0b",
+      "name": "Coin fade red 3",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_red_fade3.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de0c",
+      "name": "Coin fade violet 1",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_violet_fade1.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de0d",
+      "name": "Coin fade violet 2",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_violet_fade2.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0f4de0e",
+      "name": "Coin fade violet 3",
+      "parent": "e_c0f4de00",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_violet_fade3.material.json"
+        }
+      }
+    }
+  ]
+}
