@@ -11,7 +11,7 @@ namespace coin_rush {
 
 namespace {
 
-constexpr float kSampleStep = 0.5f;  // Metres between rail samples.
+constexpr float kSampleStep = 0.25f;  // Metres between rail samples (curve dots overlap).
 
 MapRect around(glm::vec2 a, glm::vec2 b, float half, bool round) {
     return {std::min(a.x, b.x) - half, std::min(a.y, b.y) - half, std::max(a.x, b.x) + half,

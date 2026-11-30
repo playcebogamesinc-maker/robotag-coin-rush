@@ -6,27 +6,43 @@ the `Run` system in `code/core/coin_rush.cpp` (open / shut, models), `content/ui
 
 ## How it plays
 
-- A **MAP** button sits at the bottom middle of the HUD, under the premove arrow. Holding it
-  shows the full-screen map over a dark see-through backdrop; letting go shuts it.
+- A big round **MAP** button sits at the bottom middle of the HUD, raised above the bottom edge
+  so a thumb finds it. Holding it shows the map over a dark backdrop (about 80 % dark); letting
+  go shuts it. The HUD stays where it is, dimmed under the backdrop.
 - While it is open the robot **keeps driving but takes no input**: swipes do nothing. A premove
   queued before opening is still taken; without one the robot stops at the next intersection,
   as it would with no swipe. That is the risk of checking the map.
-- The pause button hides while the map is open. Pausing (Escape / P), a catch or the end of the
-  run shuts the map. It only opens in play.
+- Pausing (Escape / P, or the pause button under the backdrop), a catch or the end of the run
+  shuts the map. It only opens in play.
 
 ## What it shows
 
 North up, 7 dp per metre (the maze with its walls is about 62 m: a bit wider than a phone, so
 the map pans). It pans so the player's marker stays in the centre.
 
+The look (Nov 30 2026, Vlad): a bare overlay map like Path of Exile's, in the tunnels' colours,
+with no frame, title or legend. Style concept and mockups: project files
+`coin-rush/map-style/` (`hud_gameplay.png`, `map_open.png`).
+
 | Thing | Drawn as |
 |---|---|
-| Floor | faint sand fill over the whole map |
-| Walls | sandstone outlines with a faint fill |
-| Rails | teal, 0.8 m wide; straight runs are one box, curves a row of dots |
-| Coins still out | small dots in the level's colour (yellow, green, blue, red, violet) |
-| Hunters | dots in their colours (Blinky red, Pinky pink, Inky cyan, Clyde orange) |
-| Player | white dot in the centre, with a small dot in front of it showing the way it faces |
+| Backdrop | `#0a0704` at ~82 % over the whole screen, game and HUD |
+| Floor | a faint sand wash inside the outer wall |
+| Walls | dark fill, gold outline (2 dp), a soft gold glow outside and a dark edge inside |
+| Rails | one turquoise line, 0.4 m wide; straight runs are one box, curves a row of overlapping dots |
+| Coins still out | dots in the level's colour (yellow, green, blue, red, violet) with a dark rim |
+| Hunters | arrowheads in their colours (Blinky red, Pinky pink, Inky cyan, Clyde orange) pointing the way they drive, over a soft glow |
+| Player | a white arrowhead in the centre with a ring, pointing the way it faces |
+
+Arrowheads are images (`content/ui/icons/marker_<k>.png`, 8 directions, tinted with
+`tintColor`) because the UI can't rotate elements; `tools/map_icons.py` makes them and the HUD's
+next-turn arrows (`turn_<up|right|down|left>.png`).
+
+## The HUD around it
+
+`content/ui/hud.tsx`, same style (dark bronze plates, gold rims): the score in a pill at the top
+centre with a coin, the next turn (queued premove) in a round plate under it labelled NEXT TURN,
+a round pause button top right, the big round MAP button at the bottom.
 
 ## Models
 
@@ -34,7 +50,7 @@ the map pans). It pans so the player's marker stays in the centre.
 |---|---|---|
 | `map` | once, at session start | `width`, `depth` (m), `walls` `[x0, z0, x1, z1]`, `rails` `[x0, z0, x1, z1, round]`, `coins` `[x, z]` |
 | `map_coins` | on start, pickups, level change, new run | `level`, `out` (one character per coin: `1` = still there) |
-| `map_live` | every other tick, only while the map is open | player `x`, `z`, heading `hx`, `hz`; `hunters` `[{name, x, z}]` |
+| `map_live` | every other tick, only while the map is open | player `x`, `z`, heading `hx`, `hz`; `hunters` `[{name, x, z, hx, hz}]` |
 | `run.map_open` | with the run model | the map is open |
 
 Coordinates are metres from the map's north-west corner (x east, z south). Requests:
@@ -48,9 +64,6 @@ is enough. Engine request #7 (map drawing) isn't needed for now.
 
 ## Not yet (polish)
 
-- The heading shows as a dot in front of the marker, not a rotated arrow: the UI can't rotate
-  elements yet (`engine/ui` README "Limits"). Ask for rotation in the UI when the map gets its
-  art.
 - Opening / closing has no fade; the tuning of scale, colours and the backdrop's darkness waits
   for the phone playtest (milestone 7).
 - Desktop has no key for the map: hold the button with the mouse.

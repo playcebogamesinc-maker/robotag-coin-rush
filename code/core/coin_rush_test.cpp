@@ -721,6 +721,13 @@ void test_map_hold(const scene::Scene& scene, const std::string& content) {
     CHECK(field(run, "map_open") == "true", "map not open: %s", run.c_str());
     CHECK(!field(live, "x").empty() && live.find("\"name\":\"Blinky\"") != std::string::npos,
           "map_live: %s", live.c_str());
+    {  // Every robot has a heading: the player and the four hunters.
+        int headings = 0;
+        for (size_t at = live.find("\"hx\":"); at != std::string::npos;
+             at = live.find("\"hx\":", at + 1))
+            ++headings;
+        CHECK(headings == 5, "map_live headings: %s", live.c_str());
+    }
     const glm::vec3 parked = player();
     swipe_up();
     run_for(60);

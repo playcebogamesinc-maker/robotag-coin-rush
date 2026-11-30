@@ -16,7 +16,7 @@
 namespace coin_rush {
 
 // Rails are drawn this wide on the map (metres; the real rail is much thinner, this reads).
-inline constexpr float kMapRailWidth = 0.8f;
+inline constexpr float kMapRailWidth = 0.4f;
 
 // A rectangle on the ground: x0 < x1 (west to east), z0 < z1 (north to south).
 struct MapRect {

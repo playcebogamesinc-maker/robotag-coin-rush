@@ -514,16 +514,20 @@ private:
                                                ",\"out\":\"" + out + "\"}");
     }
 
-    // What moves on the open map: the player (where, heading) and the hunters, in map
-    // coordinates. Sent every other tick while the map is open, never while it is shut.
+    // The way a robot faces on the map: its local -z turned by its yaw (the maze is flat).
+    static glm::vec2 map_heading(const scene::Entity& robot) {
+        const float yaw = glm::radians(robot.transform.rotation.y);
+        return glm::vec2(-std::sin(yaw), -std::cos(yaw));
+    }
+
+    // What moves on the open map: the player (where, heading) and the hunters (where, heading), in
+    // map coordinates. Sent every other tick while the map is open, never while it is shut.
     void publish_map_live(const scene::Scene& scene) const {
         if (!map_) return;
         const scene::Entity* player = scene.find(player_);
         if (!player) return;
         const glm::vec2 at = to_map(*map_, player->transform.position);
-        // The way the robot faces: its local -z turned by its yaw (the maze is flat).
-        const float yaw = glm::radians(player->transform.rotation.y);
-        const glm::vec2 heading(-std::sin(yaw), -std::cos(yaw));
+        const glm::vec2 heading = map_heading(*player);
         std::string out = "{\"x\":" + number(at.x) + ",\"z\":" + number(at.y) +
                           ",\"hx\":" + number(heading.x) + ",\"hz\":" + number(heading.y) +
                           ",\"hunters\":[";
@@ -534,8 +538,9 @@ private:
             const glm::vec2 p = to_map(*map_, e->transform.position);
             if (!first) out += ',';
             first = false;
+            const glm::vec2 dir = map_heading(*e);
             out += "{\"name\":\"" + e->name + "\",\"x\":" + number(p.x) + ",\"z\":" + number(p.y) +
-                   "}";
+                   ",\"hx\":" + number(dir.x) + ",\"hz\":" + number(dir.y) + "}";
         }
         out += "]}";
         runtime::set_ui_model("map_live", out);
