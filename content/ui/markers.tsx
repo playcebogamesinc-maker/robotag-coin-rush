@@ -5,6 +5,9 @@
 //     the bottom edge). Its pointer shows the way to the hunter.
 //   - Size = how close it is along the rails (Vlad, Nov 30 2026: no distance numbers): big when
 //     close, small when far, between kMinSize and kMaxSize.
+//   - Only hunters within kRadius metres along the rails show a badge (Vlad, Nov 30 2026: the
+//     player watches the dangerous ones); a badge fades out when its hunter leaves the radius and
+//     back in when it comes back.
 //   - On screen: the badge rides over the robot (WorldUI view "hunter_tag" on the hunter
 //     prefab, placed by the engine every frame); hollow with a dashed rim when a wall hides it.
 //   - Close and coming: its screen edge glows in its colour, pulsing.
@@ -50,7 +53,13 @@ const kGap = 0.75; // Badges on one edge keep this share of their sizes apart.
 const kMinSize = 0.65;
 const kMaxSize = 1.3;
 const kNear = 5;
-const kFar = 45;
+// Hunters farther than this along the rails show no badge (edge or over the robot).
+const kRadius = 30;
+const kFar = kRadius;
+const kFade = "opacity:0.25"; // Fade in / out when a hunter crosses the radius.
+function inRange(metres: number): boolean {
+    return metres <= kRadius;
+}
 
 function sizeFor(metres: number): number {
     const t = Math.min(1, Math.max(0, (metres - kNear) / (kFar - kNear)));
@@ -107,7 +116,9 @@ export function HunterTag(props: Record<string, unknown>) {
     const color = () => kHunterColors[String(props.name)] ?? "#ffffff";
     return (
         <Show when={mark()}>
-            <Badge color={color()} point="ui/icons/edge_8.png" ghost={!mark()!.seen} size={sizeFor(mark()!.d)} />
+            <view style={{ opacity: inRange(mark()!.d) ? 1 : 0, transition: kFade, pointerEvents: "none" }}>
+                <Badge color={color()} point="ui/icons/edge_8.png" ghost={!mark()!.seen} size={sizeFor(mark()!.d)} />
+            </view>
         </Show>
     );
 }
@@ -117,6 +128,7 @@ interface EdgeSpot {
     color: string;
     size: number;
     danger: boolean;
+    shown: boolean; // Within the radius (otherwise kept, faded out).
     side: "left" | "right" | "bottom";
     x: number;
     y: number;
@@ -138,7 +150,7 @@ function edgeSpots(
         const a = Math.abs(m.b);
         if (a <= halfFov) continue; // On screen: the tag over the robot shows it.
         const size = sizeFor(m.d);
-        const base = { name: m.name, color: kHunterColors[m.name] ?? "#ffffff", size, danger: m.danger, point: pointer(m.b) };
+        const base = { name: m.name, color: kHunterColors[m.name] ?? "#ffffff", size, danger: m.danger, shown: inRange(m.d), point: pointer(m.b) };
         if (a < kBehind) {
             const t = (a - halfFov) / (kBehind - halfFov);
             spots.push({ ...base, side: m.b > 0 ? "right" : "left", x: m.b > 0 ? w - safe.right - inset(size) : safe.left + inset(size), y: top + t * (bottom - top) });
@@ -150,7 +162,7 @@ function edgeSpots(
     }
     // Keep badges on one edge apart: walk them in order and push the next one along.
     for (const side of ["left", "right", "bottom"] as const) {
-        const row = spots.filter((s) => s.side === side);
+        const row = spots.filter((s) => s.side === side && s.shown); // Hidden ones take no room.
         const key = side === "bottom" ? "x" : "y";
         row.sort((p, q) => p[key] - q[key]);
         for (let i = 1; i < row.length; ++i) {
@@ -183,7 +195,7 @@ export function EdgeMarkers() {
                     const box = () => kBox * sp().size;
                     return (
                         <view style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
-                            <Show when={sp().danger}>
+                            <Show when={sp().danger && sp().shown}>
                                 <image
                                     src="ui/icons/glow.png"
                                     style={{
@@ -198,7 +210,7 @@ export function EdgeMarkers() {
                                     }}
                                 />
                             </Show>
-                            <view style={{ position: "absolute", left: sp().x - box() / 2, top: sp().y - box() / 2, width: box(), height: box() }}>
+                            <view style={{ position: "absolute", left: sp().x - box() / 2, top: sp().y - box() / 2, width: box(), height: box(), opacity: sp().shown ? 1 : 0, transition: kFade }}>
                                 <Badge color={sp().color} point={sp().point} size={sp().size} />
                             </view>
                         </view>
