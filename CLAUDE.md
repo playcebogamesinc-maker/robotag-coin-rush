@@ -14,7 +14,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
   `docs/engine-requests/` and tell Vlad; he builds it in the engine project.
 - **Milestones.** Gameplay first, with simple meshes and no environment art. Polish only after
   the gameplay is confirmed. Status below.
-- The design: `docs/gameplay.md`; the maze: `docs/maze.md`. Units are metres.
+- The design: **new direction (Nov 30 2026): the expedition prototype, `docs/expedition.md`** (milestones E0-E6); the old coin chase: `docs/gameplay.md`; the maze: `docs/maze.md`. Units are metres.
 
 ## Layout
 
@@ -51,7 +51,9 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6 | Hold-to-view map, then hunter markers | the map (and a minimap) failed playtests (Nov 30 2026) and is gone; replaced by hunter badges on the screen edges / over the robots, `docs/markers.md`; no engine change |
 | 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery UV-mapped (not triplanar) for speed, far coins not drawn (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
-| 7 | Playtest and tune on a phone | |
+| 7 | Playtest and tune on a phone | replaced by the expedition prototype (E0-E6, `docs/expedition.md`) |
+
+Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules done; E1 labyrinth with dead ends next).
 
 ## Checks (from the engine root, `cd ../..`)
 
