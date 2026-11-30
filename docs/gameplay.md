@@ -95,17 +95,14 @@ The map is a single hand-built labyrinth of rails and walls. Its layout decides 
 
 Pausing freezes the player and the hunters. Closing the pause menu never revives a caught player.
 
-## HUD and map
+## HUD and hunter markers
 
 The HUD is kept minimal so the maze stays the focus.
 
 - **Score.** The only running number on screen.
 - **Premove arrow.** Shows your queued turn.
-- **Hold-to-view map.** A button at the bottom middle opens a full-screen map over a dark, semi-transparent background, Diablo / Path of Exile style. It stays open only while you hold it, and your robot keeps moving but takes no input while it's open, so checking the map is a risk.
-    - North-up. The map pans so your marker stays in the centre, and the marker rotates to show your heading.
-    - It draws wall outlines in a warm sandstone tone and rails in teal, over a faint floor fill.
-    - It shows the remaining coins as dots in the current level's colour, and the four hunters as dots in their own colours.
-- **No corner minimap.** The full map replaces it.
+- **Hunter markers** (Nov 30 2026, replacing a hold-to-view map that failed playtests; [markers.md](markers.md)). Every hunter always has one badge in its colour. Off screen it sticks to the screen edge on the hunter's side (behind you = the bottom edge) with a pointer and the distance along the rails. On screen it floats over the robot, hollow when a wall hides it. A hunter that is close and coming makes its edge of the screen glow.
+- **No map or minimap.** Players watched the minimap instead of the game; the markers replace both.
 
 ## Look and feel
 

@@ -12,7 +12,7 @@
 
 #include "core/coins.hpp"
 #include "core/hunters.hpp"
-#include "core/map.hpp"
+#include "core/markers.hpp"
 #include "core/maze.hpp"
 #include "crash/crash.hpp"
 #include "perf/perf.hpp"
@@ -97,9 +97,9 @@ std::string plan_way(const std::string& plan) {
 }
 
 // The wall boxes of the maze (tools/maze_layout.py: "Wall NN" cubes, not rotated), on the
-// ground plane.
-std::vector<MapRect> wall_rects(const scene::Scene& scene) {
-    std::vector<MapRect> walls;
+// ground plane: what hides a hunter from the camera.
+std::vector<WallRect> wall_rects(const scene::Scene& scene) {
+    std::vector<WallRect> walls;
     for (const scene::Entity& e : scene.entities) {
         if (e.name.rfind("Wall ", 0) != 0 || !e.mesh || e.mesh->mesh != "cube") continue;
         const glm::vec3 c = e.transform.position, h = glm::abs(e.transform.scale);
@@ -108,15 +108,26 @@ std::vector<MapRect> wall_rects(const scene::Scene& scene) {
     return walls;
 }
 
-std::string number(float v) {
+std::string number(float v, int decimals = 1) {
     char buf[32];
-    std::snprintf(buf, sizeof(buf), "%.2f", static_cast<double>(v));
+    std::snprintf(buf, sizeof(buf), "%.*f", decimals, static_cast<double>(v));
     return buf;
 }
 
+// The way a robot faces on the ground (x, z): its local -z turned by its yaw (the maze is flat).
+glm::vec2 ground_heading(const scene::Entity& robot) {
+    const float yaw = glm::radians(robot.transform.rotation.y);
+    return glm::vec2(-std::sin(yaw), -std::cos(yaw));
+}
+
+// Hunter markers are sent every this many ticks (30 a second).
+constexpr int64_t kMarkTicks = 2;
+// The danger glow pulses: on / off every this many ticks.
+constexpr int64_t kPulseTicks = 20;
+
 // Coin Rush: the maze (milestone 2), its coins, the level and the score the HUD shows
 // (milestone 3), the hunters (milestone 4, docs/hunters.md), the run flow (milestone 5,
-// docs/run-flow.md) and the hold-to-view map (milestone 6, docs/map.md). The session opens on the
+// docs/run-flow.md) and the hunter markers (docs/markers.md). The session opens on the
 // start screen with everything held. Play (or Play Again) resets the board and the hunters, parks
 // the player on a random central spawn and counts 3-2-1; then each hunter waits at home until its
 // release, scatters to its corner and hunts with its own brain, faster on each level. A touch from
@@ -143,9 +154,8 @@ public:
             board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
             spawn_coins(scene);
             start_hunters();
-            map_ = build_map(maze_->graph, wall_rects(scene), board_->spots());
-            runtime::set_ui_model("map", map_layout_json(*map_));
-            publish_coins();
+            paths_.emplace(maze_->graph);
+            walls_ = wall_rects(scene);
         }
         robots::set_held("", true);  // The start screen: nothing moves until Play.
         spin_coins(scene, true);
@@ -172,7 +182,7 @@ public:
         const scene::Entity* player = scene.find(player_);
         if (!player) return;
         steer_hunters(scene, player->transform.position);
-        if (map_open_ && ticks_ % 2 == 0) publish_map_live(scene);
+        if (ticks_ % kMarkTicks == 0) publish_marks(scene, *player);
         const robots::RailRider* rider = find_component<robots::RailRider>(*player);
         std::string plan = rider ? plan_way(rider->plan) : "";
         bool changed = plan != plan_;
@@ -199,12 +209,10 @@ public:
             }
             set_hunter_speed();
         }
-        if (!pickup.taken.empty() || pickup.level_cleared) publish_coins();
         if (changed) publish();
     }
 
-    // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu", and the map
-    // button held down ("map_open") and let go ("map_close").
+    // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu".
     void ui_request(scene::Scene& scene, const std::string& name,
                     const std::string& /*json*/) override {
         if (name == "play" &&
@@ -219,10 +227,6 @@ public:
             robots::set_held("", true);
             spin_coins(scene, true);
             publish();
-        } else if (name == "map_open" && phase_ == Phase::Playing) {
-            open_map(scene, true);
-        } else if (name == "map_close") {
-            open_map(scene, false);
         }
     }
 
@@ -324,29 +328,10 @@ private:
         }
     }
 
-    // The hold-to-view map (docs/map.md): while it is open the player's robot takes no input.
-    // A driver that never answers does that: swipes are ignored (a driven robot ignores them),
-    // a premove queued before opening is still taken, and without one the robot stops at the
-    // next intersection, as it would with no swipe. Letting go gives the swipes back.
-    void open_map(scene::Scene& scene, bool open) {
-        if (open == map_open_ || player_.empty()) return;
-        map_open_ = open;
-        if (open) {
-            robots::set_driver(player_, [](const robots::DriveRequest&) {
-                return std::optional<robots::Swipe>{};
-            });
-            publish_map_live(scene);
-        } else {
-            robots::set_driver(player_, {});
-        }
-        publish();
-    }
-
     // Play / Play Again: a fresh board on level 1, score 0, the hunters back home, the player on
     // a random central spawn, then the countdown. Everything is held until "go".
     void new_run(scene::Scene& scene) {
         if (!board_) return;
-        open_map(scene, false);
         board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
         for (const std::string& id : coins_) {
             if (scene::Entity* coin = scene.find(id))
@@ -359,7 +344,7 @@ private:
             robots::place_robot(h.id, "", h.home_port);
         }
         set_hunter_speed();
-        publish_coins();
+        for (float& d : last_distance_) d = -1.0f;
         // The spawn's seed: ticks since the session started (how long the player waited on a
         // screen), so it differs between runs but stays the same for the same inputs.
         const auto seed = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++runs_ * 40503u);
@@ -393,7 +378,6 @@ private:
     }
 
     void pause(scene::Scene& scene) {
-        open_map(scene, false);
         phase_ = Phase::Paused;
         robots::set_held("", true);
         spin_coins(scene, false);
@@ -413,10 +397,6 @@ private:
 
     // Caught! or Cleared!: everything stands still, the score stays, the best is updated.
     void end_run(bool cleared) {
-        if (map_open_) {
-            map_open_ = false;
-            robots::set_driver(player_, {});
-        }
         phase_ = Phase::Over;
         crash::breadcrumb(cleared ? std::string("run cleared")
                                   : "run over: caught by " + caught_by_);
@@ -499,57 +479,42 @@ private:
                        phase_name(phase_) + "\",\"countdown\":" + std::to_string(count) +
                        ",\"best\":" + std::to_string(g_best_score) +
                        ",\"new_best\":" + flag(new_best_) + ",\"plan\":\"" + plan_ + "\"" +
-                       ",\"spawn\":\"" + spawn_ + "\"" + ",\"map_open\":" + flag(map_open_) + "}");
+                       ",\"spawn\":\"" + spawn_ + "\"" + "}");
     }
 
-    // The map's coins: which spots are still out ("1") or taken ("0"), and the level (colour).
-    void publish_coins() const {
-        if (!board_) return;
-        std::string out;
-        out.reserve(board_->spots().size());
-        for (size_t i = 0; i < board_->spots().size(); ++i) {
-            out += board_->out(static_cast<int>(i)) ? '1' : '0';
-        }
-        runtime::set_ui_model("map_coins", "{\"level\":" + std::to_string(board_->level()) +
-                                               ",\"out\":\"" + out + "\"}");
-    }
-
-    // The way a robot faces on the map: its local -z turned by its yaw (the maze is flat).
-    static glm::vec2 map_heading(const scene::Entity& robot) {
-        const float yaw = glm::radians(robot.transform.rotation.y);
-        return glm::vec2(-std::sin(yaw), -std::cos(yaw));
-    }
-
-    // What moves on the open map: the player (where, heading) and the hunters (where, heading), in
-    // map coordinates. Sent every other tick while the map is open, never while it is shut.
-    void publish_map_live(const scene::Scene& scene) const {
-        if (!map_) return;
-        const scene::Entity* player = scene.find(player_);
-        if (!player) return;
-        const glm::vec2 at = to_map(*map_, player->transform.position);
-        const glm::vec2 heading = map_heading(*player);
-        std::string out = "{\"x\":" + number(at.x) + ",\"z\":" + number(at.y) +
-                          ",\"hx\":" + number(heading.x) + ",\"hz\":" + number(heading.y) +
-                          ",\"hunters\":[";
+    // The hunter markers (docs/markers.md, content/ui/markers.tsx): for each hunter its
+    // direction from the camera (degrees, + right), how far it is along the rails (metres),
+    // whether a wall hides it and whether it's close and coming; `pulse` flips for the danger
+    // glow. Sent every kMarkTicks ticks in play.
+    void publish_marks(const scene::Scene& scene, const scene::Entity& player) {
+        if (!paths_) return;
+        const glm::vec2 at(player.transform.position.x, player.transform.position.z);
+        const glm::vec2 forward = ground_heading(player);
+        last_distance_.resize(hunters_.size(), -1.0f);
+        std::string out = "{\"pulse\":" + std::string((ticks_ / kPulseTicks) % 2 ? "true" : "false") +
+                          ",\"list\":[";
         bool first = true;
-        for (const HunterBot& h : hunters_) {
-            const scene::Entity* e = scene.find(h.id);
+        for (size_t i = 0; i < hunters_.size(); ++i) {
+            const scene::Entity* e = scene.find(hunters_[i].id);
             if (!e) continue;
-            const glm::vec2 p = to_map(*map_, e->transform.position);
+            const glm::vec2 h(e->transform.position.x, e->transform.position.z);
+            const HunterMark m = mark_hunter(*paths_, walls_, at, forward, h, last_distance_[i]);
+            last_distance_[i] = m.distance;
             if (!first) out += ',';
             first = false;
-            const glm::vec2 dir = map_heading(*e);
-            out += "{\"name\":\"" + e->name + "\",\"x\":" + number(p.x) + ",\"z\":" + number(p.y) +
-                   ",\"hx\":" + number(dir.x) + ",\"hz\":" + number(dir.y) + "}";
+            out += "{\"name\":\"" + e->name + "\",\"b\":" + number(m.bearing) +
+                   ",\"d\":" + number(m.distance, 0) + ",\"seen\":" + (m.seen ? "true" : "false") +
+                   ",\"danger\":" + (m.danger ? "true" : "false") + "}";
         }
         out += "]}";
-        runtime::set_ui_model("map_live", out);
+        runtime::set_ui_model("hunter_marks", out);
     }
 
     std::optional<Maze> maze_;
     std::optional<CoinBoard> board_;
-    std::optional<MapLayout> map_;    // The hold-to-view map's drawing (docs/map.md).
-    bool map_open_ = false;           // The map button is held: the player takes no input.
+    std::optional<RailPaths> paths_;  // Rail distances for the hunter markers.
+    std::vector<WallRect> walls_;     // What hides a hunter from the camera.
+    std::vector<float> last_distance_;  // Each hunter's rail distance at the last marks.
     std::vector<std::string> coins_;  // Coin entity per board spot.
     CoinLook coin_look_;              // The coin prefab's mesh and spin.
     int coins_drawn_ = 0;             // Coins drawn after the last draw_near_coins.

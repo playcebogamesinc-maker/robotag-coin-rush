@@ -1,0 +1,56 @@
+# Hunter markers
+
+Replaces the hold-to-view map (milestone 6), which didn't work in playtests (Vlad, Nov 30
+2026): players either didn't open it or, with a minimap, watched the minimap instead of the
+game. Now every hunter always has one badge on screen, in its colour, so you know where all
+four are without leaving the game view. Mockups and the options considered: project files
+`coin-rush/edge-markers/` (`0_recommended.png` is what's built).
+
+Code: `code/core/markers.hpp` (the maths), `publish_marks` in `code/core/coin_rush.cpp` (the
+model), `content/ui/markers.tsx` (the badges), WorldUI on `content/prefabs/hunter.prefab.json`.
+No engine change.
+
+## How it looks
+
+| Where the hunter is | What shows |
+|---|---|
+| Off screen | A badge on the screen edge on its side, pointer toward it, distance next to it |
+| On screen, nothing in the way | The badge over the robot pointing down at it, distance above; the robot has a thin outline in its colour |
+| On screen, behind a wall | The same badge, hollow with a dashed rim |
+| Close and coming (any of the above off screen) | Its screen edge glows in its colour, pulsing |
+
+- **The badge:** a dark bronze plate (like the HUD's), a rim in the hunter's colour, a robot
+  head inside. Pointer images are pre-rotated in 16 directions (`tools/hud_icons.py`).
+- **Which edge:** by the hunter's direction seen from above, from the camera, not where it
+  would be on screen (the portrait camera only sees ~30 degrees across, so that would pile
+  every hunter onto the side edges). Inside the view = on screen (the tag over the robot).
+  Left / right of the view = that side edge, the further behind you the lower; past 160
+  degrees = the bottom edge. Side badges start under the score and next-turn plates; badges on
+  one edge keep 54 dp apart.
+- **Distance:** metres along the rails from the player (`RailPaths`, rails as straight lines
+  between nodes), because a hunter 10 m away through a wall may be 40 m away by track.
+- **Hidden:** a straight line on the ground from the camera (6 m behind the player, like the
+  follow camera) to the hunter crosses a "Wall NN" box.
+- **Danger:** closer than 10 m along the rails and the gap is shrinking, or closer than 5 m.
+  The glow (`ui/icons/glow.png`, tinted) pulses with the model's `pulse` flag (every 1/3 s).
+- **Outline:** `outline` 3 px in the hunter's colour on `materials/hunter_<name>` and
+  `home_<name>` (the hunters' body and accent). Outlines are depth tested, so walls hide them
+  with the robot.
+
+## Model
+
+`hunter_marks`, sent every 2 ticks in play only:
+
+```
+{"pulse": false, "list": [{"name": "Blinky", "b": 23.4, "d": 45, "seen": true, "danger": false}, ...]}
+```
+
+`b` = direction from the camera in degrees (0 ahead, + right, +-180 behind), `d` = rail metres,
+`seen` = no wall in between, `danger` = close and coming. The UI decides what's on screen from
+`b` and the screen's shape (the follow camera's 60 degree vertical field of view).
+
+## Tuning
+
+`kDangerDistance`, `kNearDistance`, `kCameraBehind` in `markers.hpp`; `kTopClear`,
+`kBottomClear`, `kGap`, `kBehind`, sizes in `markers.tsx`; the over-robot height is the
+hunter prefab's `WorldUI.offset` (1.6 m).

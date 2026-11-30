@@ -1,12 +1,10 @@
 // The HUD in play, in the tunnels' style (dark bronze plates with gold rims): the score at the
 // top centre with a coin, a round pause button in the top right corner, the next turn (the
-// premove queued for the next intersection) in a round plate under the score, and a big round
-// map button raised above the bottom edge so a thumb finds it. Holding the map button shows the
-// map (map.tsx) over the HUD until it is let go: the HUD stays, dimmed by the map's backdrop;
-// the robot keeps driving but takes no input meanwhile (docs/map.md). Touches outside the
-// buttons pass through to the game (swipes).
+// premove queued for the next intersection) in a round plate under the score, and the
+// off-screen hunters' badges on the screen edges under them (markers.tsx, docs/markers.md).
+// Touches outside the buttons pass through to the game (swipes).
 import { useModel, request, theme, SafeArea, Show, type ElementProps } from "@robotag/ui";
-import { MapView } from "./map";
+import { EdgeMarkers } from "./markers";
 
 const kStyle = {
     plate: "#22160ce6", // Dark bronze.
@@ -61,11 +59,12 @@ function Plate(props: ElementProps & { width: number; height: number; pressed?: 
 export function Hud() {
     const run = useModel("run");
     const playing = () => run()?.phase === "playing";
-    const mapOpen = () => playing() && run()?.map_open === true;
     const plan = () => run()?.plan ?? "";
     return (
         <Show when={playing()}>
             <view style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}>
+                {/* Hunters off screen: badges on the edges, under the plates. */}
+                <EdgeMarkers />
                 <SafeArea style={{ flex: 1, alignItems: "center" }}>
                     {/* Score: a gold coin and the number. */}
                     <Plate width={124} height={46} style={{ flexDirection: "row", gap: 12, marginTop: theme.space.lg + 4 }}>
@@ -105,24 +104,6 @@ export function Hud() {
                         <view style={{ width: 5, height: 18, borderRadius: 1.5, backgroundColor: kStyle.rim }} />
                     </Plate>
                 </SafeArea>
-                {/* Map: a big round button, raised from the bottom edge. */}
-                <SafeArea
-                    edges={["left", "right", "bottom"]}
-                    style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center" }}
-                >
-                    <Plate
-                        width={84}
-                        height={84}
-                        pressed={mapOpen()}
-                        style={{ marginBottom: 56 }}
-                        onPressIn={() => request("map_open")}
-                        onPressOut={() => request("map_close")}
-                    >
-                        <text style={{ color: kStyle.text, fontSize: 20, fontWeight: 600 }}>MAP</text>
-                    </Plate>
-                </SafeArea>
-                {/* The map goes over everything above: its backdrop dims the HUD. */}
-                <MapView open={mapOpen()} />
             </view>
         </Show>
     );

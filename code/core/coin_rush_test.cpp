@@ -18,7 +18,7 @@
 #include "all_modules.hpp"
 #include "core/coins.hpp"
 #include "core/hunters.hpp"
-#include "core/map.hpp"
+#include "core/markers.hpp"
 #include "core/maze.hpp"
 #include "document/game.hpp"
 #include "project/project.hpp"
@@ -634,122 +634,75 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(spawns.size() >= 2, "every run started on the same spawn");
 }
 
-// The map's drawing (docs/map.md): walls and rails inside the map, every coin on a rail, the
-// whole maze in it.
-void test_map_layout(const coin_rush::Maze& maze, const scene::Scene& scene) {
-    std::vector<coin_rush::MapRect> walls;
+// Hunter markers' maths (docs/markers.md): rail distances, walls hiding hunters, directions.
+void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
+    const coin_rush::RailPaths paths(maze.graph);
+    CHECK(!paths.empty(), "no rail paths");
+    // Same rail: straight; the maze's west column (x = -27) runs from z = -27 to 27.
+    CHECK(std::abs(paths.distance({-27, 20}, {-27, 10}) - 10.0f) < 0.01f, "same rail: %.2f",
+          paths.distance({-27, 20}, {-27, 10}));
+    // Round a corner: (-27, 25) to (-20, 27) = 2 m to the corner node + 7 m.
+    CHECK(std::abs(paths.distance({-27, 25}, {-20, 27}) - 9.0f) < 0.01f, "corner: %.2f",
+          paths.distance({-27, 25}, {-20, 27}));
+    // Through the maze, never shorter than a straight line, symmetric.
+    const float d = paths.distance({-9, 14}, {9, -20});
+    CHECK(d >= glm::distance(glm::vec2(-9, 14), glm::vec2(9, -20)) && std::abs(d - paths.distance({9, -20}, {-9, 14})) < 0.01f,
+          "across: %.2f", d);
+
+    std::vector<coin_rush::WallRect> walls;
     for (const scene::Entity& e : scene.entities) {
         if (e.name.rfind("Wall ", 0) != 0 || !e.mesh) continue;
-        const glm::vec3 c = e.transform.position, h = e.transform.scale;
+        const glm::vec3 c = e.transform.position, h = glm::abs(e.transform.scale);
         walls.push_back({c.x - h.x, c.z - h.z, c.x + h.x, c.z + h.z});
     }
-    const std::vector<coin_rush::CoinSpot> spots = coin_rush::coin_spots(maze.graph);
-    const coin_rush::MapLayout map = coin_rush::build_map(maze.graph, walls, spots);
-    CHECK(map.walls.size() == walls.size() && !walls.empty(), "%zu walls", map.walls.size());
-    CHECK(!map.rails.empty() && map.rails.size() < 400, "%zu rail pieces", map.rails.size());
-    CHECK(map.coins.size() == spots.size(), "%zu coins", map.coins.size());
-    CHECK(map.width > 54.0f && map.width < 80.0f && map.depth > 54.0f && map.depth < 80.0f,
-          "map %.1f x %.1f m", map.width, map.depth);
-    const auto inside = [&](const coin_rush::MapRect& r) {
-        return r.x0 >= 0 && r.z0 >= 0 && r.x1 <= map.width && r.z1 <= map.depth;
+    CHECK(!walls.empty(), "no wall boxes");
+    // Down a corridor: seen; round the corner behind the middle block: hidden.
+    CHECK(coin_rush::line_of_sight({-9, 20}, {-9, 2}, walls), "corridor blocked");
+    CHECK(!coin_rush::line_of_sight({-9, 20}, {-5, -3}, walls), "seen through a wall");
+
+    // Directions: facing north (-z), east is right (+90), behind is +-180.
+    CHECK(std::abs(coin_rush::bearing_degrees({0, 0}, {0, -1}, {0, -5})) < 0.01f, "ahead");
+    CHECK(std::abs(coin_rush::bearing_degrees({0, 0}, {0, -1}, {5, 0}) - 90.0f) < 0.01f, "right");
+    CHECK(std::abs(coin_rush::bearing_degrees({0, 0}, {0, -1}, {-5, 0}) + 90.0f) < 0.01f, "left");
+    CHECK(std::abs(std::abs(coin_rush::bearing_degrees({0, 0}, {0, -1}, {0, 5})) - 180.0f) < 0.01f, "behind");
+
+    // Danger: close and coming, or very close.
+    const auto mark = [&](glm::vec2 h, float last) {
+        return coin_rush::mark_hunter(paths, walls, {-9, 14}, {0, -1}, h, last);
     };
-    for (const auto& r : map.walls) CHECK(inside(r), "wall outside the map");
-    for (const auto& r : map.rails) CHECK(inside(r), "rail outside the map");
-    int straight = 0;
-    for (const auto& r : map.rails) straight += r.round ? 0 : 1;
-    CHECK(straight >= static_cast<int>(maze.graph.edges.size()), "%d straight pieces", straight);
-    for (const glm::vec2& c : map.coins) {
-        bool on_rail = false;
-        for (const auto& r : map.rails) {
-            on_rail = on_rail || (c.x >= r.x0 - 0.05f && c.x <= r.x1 + 0.05f &&
-                                  c.y >= r.z0 - 0.05f && c.y <= r.z1 + 0.05f);
-        }
-        CHECK(on_rail, "coin at %.1f, %.1f is off the drawn rails", c.x, c.y);
-    }
-    const std::string json = coin_rush::map_layout_json(map);
-    CHECK(json.find("\"walls\":[[") != std::string::npos && json.size() < 60000,
-          "map model: %zu bytes", json.size());
+    CHECK(mark({-9, 6}, 9.0f).danger, "8 m and coming: no danger");
+    CHECK(!mark({-9, 6}, 7.0f).danger, "8 m and leaving: danger");
+    CHECK(mark({-9, 10}, 3.0f).danger, "4 m: no danger");
+    CHECK(!mark({9, -20}, 60.0f).danger, "far: danger");
 }
 
-// Holding the map (docs/map.md): the run says it's open, positions are sent, the player's
-// swipes do nothing while it's open but the robot keeps driving; letting go gives the swipes
-// back; pause shuts it.
-void test_map_hold(const scene::Scene& scene, const std::string& content) {
+// The "hunter_marks" model in play: all four hunters, a direction, a distance and the flags.
+void test_marks_model(const scene::Scene& scene, const std::string& content) {
     runtime::Session session;
     session.start(scene, content);
-    std::string run, live, layout, coins;
+    std::string marks;
     const auto run_for = [&](int ticks) {
         for (int i = 0; i < ticks; ++i) {
             session.tick();
             for (const auto& [name, json] : session.take_ui_models()) {
-                if (name == "run") run = json;
-                if (name == "map_live") live = json;
-                if (name == "map") layout = json;
-                if (name == "map_coins") coins = json;
+                if (name == "hunter_marks") marks = json;
             }
         }
     };
-    const auto player = [&]() -> glm::vec3 {
-        for (const scene::Entity& e : session.scene().entities) {
-            for (const auto& box : e.module_components) {
-                if (const auto* r = scene::module_component_as<robots::Robot>(*box)) {
-                    if (r->player) return e.transform.position;
-                }
-            }
-        }
-        return glm::vec3(-1000.0f);
-    };
-    const auto swipe_up = [&]() {
-        const float w = 540.0f, h = 1170.0f;
-        session.pointer({runtime::PointerEvent::Type::Down, 270.0f, 700.0f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Move, 270.0f, 550.0f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Up, 270.0f, 400.0f, w, h});
-    };
-    run_for(1);
-    CHECK(!layout.empty(), "no map model");
-    session.ui_request("map_open", "{}");  // On the start screen: ignored.
-    run_for(2);
-    CHECK(field(run, "map_open") == "false", "map opened on the menu: %s", run.c_str());
-
-    session.ui_request("play", "{}");
-    run_for(3 * 60 + 1);
-    CHECK(field(run, "phase") == "playing", "%s", run.c_str());
-    CHECK(field(coins, "out").find('0') == std::string::npos, "coins: %s", coins.c_str());
-    live.clear();
-    session.ui_request("map_open", "{}");
-    run_for(2);
-    CHECK(field(run, "map_open") == "true", "map not open: %s", run.c_str());
-    CHECK(!field(live, "x").empty() && live.find("\"name\":\"Blinky\"") != std::string::npos,
-          "map_live: %s", live.c_str());
-    {  // Every robot has a heading: the player and the four hunters.
-        int headings = 0;
-        for (size_t at = live.find("\"hx\":"); at != std::string::npos;
-             at = live.find("\"hx\":", at + 1))
-            ++headings;
-        CHECK(headings == 5, "map_live headings: %s", live.c_str());
-    }
-    const glm::vec3 parked = player();
-    swipe_up();
-    run_for(60);
-    CHECK(glm::distance(player(), parked) < 0.01f, "a swipe moved the robot with the map open");
-
-    session.ui_request("map_close", "{}");
-    run_for(2);
-    CHECK(field(run, "map_open") == "false", "map not shut: %s", run.c_str());
-    live.clear();
     run_for(10);
-    CHECK(live.empty(), "positions sent with the map shut");
-    swipe_up();
-    run_for(20);
-    const glm::vec3 moving = player();
-    CHECK(glm::distance(moving, parked) > 0.5f, "no drive after letting go of the map");
-    session.ui_request("map_open", "{}");
-    run_for(15);
-    CHECK(glm::distance(player(), moving) > 1.0f, "the robot stopped when the map opened");
-    session.ui_request("pause", "{}");
-    run_for(2);
-    CHECK(field(run, "phase") == "paused" && field(run, "map_open") == "false",
-          "pause with the map open: %s", run.c_str());
+    CHECK(marks.empty(), "marks sent on the start screen: %s", marks.c_str());
+    session.ui_request("play", "{}");
+    run_for(3 * 60 + 10);
+    for (const char* name : {"Blinky", "Pinky", "Inky", "Clyde"}) {
+        CHECK(marks.find(std::string("\"name\":\"") + name + "\"") != std::string::npos,
+              "%s missing: %s", name, marks.c_str());
+    }
+    int fields = 0;
+    for (size_t at = marks.find("\"seen\":"); at != std::string::npos; at = marks.find("\"seen\":", at + 1))
+        ++fields;
+    CHECK(fields == 4 && marks.find("\"b\":") != std::string::npos && marks.find("\"d\":") != std::string::npos &&
+              marks.find("\"pulse\":") != std::string::npos,
+          "marks: %s", marks.c_str());
     session.stop();
 }
 
@@ -786,8 +739,8 @@ int main() {
         test_levels(*maze);
         test_drive_picks_up_coins(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
-        test_map_layout(*maze, *scene);
-        test_map_hold(*scene, project->content);
+        test_marker_math(*maze, *scene);
+        test_marks_model(*scene, project->content);
         test_choose_swipe(*maze);
         test_hunters_catch(*maze);
         std::string start;
