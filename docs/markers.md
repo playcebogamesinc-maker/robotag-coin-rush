@@ -29,10 +29,10 @@ No engine change.
   one edge keep 3/4 of their sizes apart.
 - **Size = distance** (Vlad, Nov 30 2026: numbers were hard to track for four hunters, so no
   text at all): the closer the hunter along the rails, the bigger its badge, from 0.65x at
-  the radius (30 m) to 1.3x at 5 m or less (`kMinSize`, `kMaxSize`, `kNear`, `kFar` in
+  the radius (42 m) to 1.3x at 5 m or less (`kMinSize`, `kMaxSize`, `kNear`, `kFar` in
   `markers.tsx`).
 - **Radius** (Vlad, Nov 30 2026: so the player watches the hunters that are dangerous now):
-  only hunters within 30 m along the rails (`kRadius`) have a badge, at the edge or over the
+  only hunters within 42 m along the rails (`kRadius`) have a badge, at the edge or over the
   robot. One that goes farther fades out in 0.25 s and fades back in when it comes back inside;
   hidden badges take no room on their edge and never glow. Distance is metres along the rails from the player (`RailPaths`, rails as
   straight lines between nodes), because a hunter 10 m away through a wall may be 40 m away by
