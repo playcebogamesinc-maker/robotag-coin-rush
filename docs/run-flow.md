@@ -10,7 +10,7 @@ How a Coin Rush run starts, pauses and ends. Design: `gameplay.md` ("Core loop",
 |---|---|---|---|
 | `menu` | Start screen: title, one-line rules, best score (once there is one), **Play** | all held | Play |
 | `countdown` | Dark overlay with 3, 2, 1 (one second each) | all held; the player is already on its spawn | after 3 s -> `playing` |
-| `playing` | HUD: score, pause button (top right), premove arrow (bottom) | player drives, hunters released on their timers | Pause, a catch, the last coin of level 5 |
+| `playing` | HUD: score (top), next-turn plate under it, pause button (top right), MAP button (bottom) | player drives, hunters released on their timers | Pause, a catch, the last coin of level 5 |
 | `paused` | Pause menu: **Resume**, **Restart**, **Menu**; coins stop turning | all held | Resume (player and released hunters go again), Restart (= Play), Menu |
 | `over` | Results: **Caught!** (by who) or **Cleared!**, score, best or **New best!**, **Play Again**, **Menu** | all held (Cleared! plays the victory pose) | Play Again, Menu |
 
@@ -57,7 +57,7 @@ Requests: `play` (menu, results, pause menu), `pause` (playing), `resume` (pause
   request, part B).
 - "Back to Menu" goes to the start screen; the real main menu with the Events tab belongs to the
   full Robotag app later.
-- The premove arrow is an arrow glyph that changes direction; the rotating animation is polish.
+- The next-turn arrow is one of four images (`content/ui/icons/turn_*.png`) that changes with the plan; the rotating animation is polish.
 
 Crash reports (engine): the run leaves breadcrumbs (run started at which spawn, each level,
 caught by whom / cleared) and the `level` context, so a crash issue says what the player was

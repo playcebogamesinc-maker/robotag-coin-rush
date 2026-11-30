@@ -32,6 +32,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
   speed per level, catches (`docs/hunters.md`).
 - `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, player spawns).
 - `code/core/map.hpp`: the hold-to-view map's drawing (walls, rails, coins as boxes; `docs/map.md`).
+- `tools/map_icons.py`: the map's robot arrowheads and the HUD's next-turn arrows -> `content/ui/icons/*.png` (`docs/map.md`).
 - `tools/maze_layout.py`: the maze layout as ASCII -> rt commands (`docs/maze.md`).
 - `tools/environment.py`: the level look (Egyptian tunnels from basic shapes) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
