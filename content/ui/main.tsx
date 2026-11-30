@@ -1,12 +1,14 @@
 // Coin Rush's game UI, from the game code's "run" model (code/core/coin_rush.cpp) and back to
 // it with requests ("play", "pause", "resume", "menu"). The run flow (docs/run-flow.md): start
 // screen -> 3-2-1 countdown -> play (HUD: score, pause button, premove arrow) <-> pause menu ->
-// results (Caught! / Cleared!, score, best, Play Again, Menu). Holding the HUD's map button shows
-// the full-screen map (map.tsx, docs/map.md). The score is the only number shown
-// in play (docs/gameplay.md); the level shows only as the coins' colour. Built by
+// results (Caught! / Cleared!, score, best, Play Again, Menu). Hunter badges show where the four
+// hunters are: on the screen edges when off screen, over the robots when on screen (markers.tsx,
+// docs/markers.md). The score is the only running total in play (docs/gameplay.md); the level
+// shows only as the coins' colour. Built by
 // `rt ui build games/coin-rush` (the editor rebuilds it on save). Skill: add-ui-screen.
-import { mount, FpsCounter } from "@robotag/ui";
+import { mount, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
 import { Hud } from "./hud";
+import { HunterTag } from "./markers";
 import { Countdown, PauseMenu, Results, StartScreen } from "./screens";
 
 declare module "@robotag/ui" {
@@ -25,11 +27,20 @@ declare module "@robotag/ui" {
             new_best: boolean; // This run beat it (results).
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.
             spawn: string; // The node this run started on.
-            map_open: boolean; // The map button is held: the full-screen map shows (map.tsx).
         };
     }
 }
 
+// Badges over the hunters on screen (WorldUI view "hunter_tag" on content/prefabs/hunter), in play.
+function HunterTags() {
+    const run = useModel("run");
+    return (
+        <Show when={run()?.phase === "playing"}>
+            <WorldViews views={{ hunter_tag: HunterTag }} />
+        </Show>
+    );
+}
+mount("hud", () => <HunterTags />);
 mount("hud", () => <Hud />);
 mount("menu", () => <StartScreen />);
 mount("menu", () => <PauseMenu />);

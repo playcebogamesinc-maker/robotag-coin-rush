@@ -10,7 +10,7 @@ scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 /
 - **Tunnel:** the maze walls ("Wall NN", [maze.md](maze.md)) are 5.6 m tall and a ceiling
   closes the tunnel at 5.6 m. The ceiling faces down only, so the top-down menu view still
   looks into the maze. The lit wall faces are part of Env Architecture, 2 cm in front of the
-  "Wall NN" boxes (which stay for the map and the menu view, not Static). While playing the
+  "Wall NN" boxes (which stay for the menu view and the hunter markers' wall checks, not Static). While playing the
   boxes are hidden behind those faces but still drawn, so their `wall` material is cheap: the
   stone projected from above (their tops in the menu), no normal map.
 - **Every corridor:** pillar pairs every ~3 m (base, shaft, capital) with a ceiling beam, heavy

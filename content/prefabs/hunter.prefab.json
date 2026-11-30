@@ -7,6 +7,12 @@
       "name": "Hunter",
       "prefab": "prefabs/robot.prefab.json",
       "components": {
+        "WorldUI": {
+          "view": "hunter_tag",
+          "props": "{\"name\":\"Blinky\"}",
+          "max_distance": 80.0,
+          "fade": 0.0
+        },
         "Robot": {
           "top_speed": 5.9,
           "player": false,

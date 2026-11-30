@@ -31,8 +31,8 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `code/core/hunters.hpp`: the hunters' brains: targets, exit choice, release, scatter / chase,
   speed per level, catches (`docs/hunters.md`).
 - `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, player spawns).
-- `code/core/map.hpp`: the hold-to-view map's drawing (walls, rails, coins as boxes; `docs/map.md`).
-- `tools/map_icons.py`: the map's robot arrowheads and the HUD's next-turn arrows -> `content/ui/icons/*.png` (`docs/map.md`).
+- `code/core/markers.hpp`: the hunter markers' maths: rail distances, walls hiding hunters, directions, danger (`docs/markers.md`); badges in `content/ui/markers.tsx`.
+- `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.
 - `tools/maze_layout.py`: the maze layout as ASCII -> rt commands (`docs/maze.md`).
 - `tools/environment.py`: the level look (Egyptian tunnels from basic shapes) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
@@ -48,7 +48,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 3 | Coins and score: coins along rails, pickup, 5 levels with doubling value and colours | done: `docs/coins.md`, `code/core/coins.hpp` (`coin_spots`, `CoinBoard`), coin materials; win after level 5 is only a flag until the run flow (M5) |
 | 4 | Hunters: Blinky, Pinky, Inky, Clyde | done: `docs/hunters.md`, brains in `code/core/hunters.hpp`, driven with the engine's `set_driver` / `set_held` / `set_top_speed`, contact group "hunters", a catch ends the run |
 | 5 | Run flow and HUD: start screen, countdown, pause, results, best score, premove arrow | done: `docs/run-flow.md`, `Run` phases in `code/core/coin_rush.cpp`, screens in `content/ui/` (`hud.tsx`, `screens.tsx`), random spawn with `place_robot`; best score saved across launches waits for engine request #6 (`docs/engine-requests/save-data.md`) |
-| 6 | Hold-to-view map | done: `docs/map.md`, `code/core/map.hpp` (walls, rails, coins as boxes), `content/ui/map.tsx`, MAP button in `hud.tsx`; the player takes no input while it's open (a silent driver); no engine change |
+| 6 | Hold-to-view map, then hunter markers | the map (and a minimap) failed playtests (Nov 30 2026) and is gone; replaced by hunter badges on the screen edges / over the robots, `docs/markers.md`; no engine change |
 | 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery UV-mapped (not triplanar) for speed, far coins not drawn (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 7 | Playtest and tune on a phone | |

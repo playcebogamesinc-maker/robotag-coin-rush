@@ -1,7 +1,7 @@
 # Run flow and HUD (milestone 5)
 
 How a Coin Rush run starts, pauses and ends. Design: `gameplay.md` ("Core loop", "Run flow",
-"HUD and map"). Code: the `Run` system in `code/core/coin_rush.cpp`; screens in
+"HUD and hunter markers"). Code: the `Run` system in `code/core/coin_rush.cpp`; screens in
 `content/ui/` (`main.tsx`, `hud.tsx`, `screens.tsx`).
 
 ## Phases
@@ -43,10 +43,9 @@ The UI reads one model, `run` (C++ -> TSX), and sends four requests back.
 | `best`, `new_best` | best score so far; this run beat it |
 | `plan` | the queued premove (`up`, `left`, `right`, `down`, or empty): the HUD arrow |
 | `spawn` | the node this run started on |
-| `map_open` | the map button is held (milestone 6, [map.md](map.md)) |
 
 Requests: `play` (menu, results, pause menu), `pause` (playing), `resume` (paused), `menu`
-(results, pause menu), `map_open` / `map_close` (the map button, [map.md](map.md)). Anything else, or a request in the wrong phase, is ignored.
+(results, pause menu). Anything else, or a request in the wrong phase, is ignored.
 
 ## Not yet
 
