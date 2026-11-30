@@ -101,7 +101,7 @@ The HUD is kept minimal so the maze stays the focus.
 
 - **Score.** The only running number on screen.
 - **Premove arrow.** Shows your queued turn.
-- **Hunter markers** (Nov 30 2026, replacing a hold-to-view map that failed playtests; [markers.md](markers.md)). Every hunter always has one badge in its colour. Off screen it sticks to the screen edge on the hunter's side (behind you = the bottom edge) with a pointer and the distance along the rails. On screen it floats over the robot, hollow when a wall hides it. A hunter that is close and coming makes its edge of the screen glow.
+- **Hunter markers** (Nov 30 2026, replacing a hold-to-view map that failed playtests; [markers.md](markers.md)). Every hunter always has one badge in its colour. Off screen it sticks to the screen edge on the hunter's side (behind you = the bottom edge) with a pointer; the closer the hunter (along the rails), the bigger the badge. No distance numbers. On screen it floats over the robot, hollow when a wall hides it. A hunter that is close and coming makes its edge of the screen glow.
 - **No map or minimap.** Players watched the minimap instead of the game; the markers replace both.
 
 ## Look and feel

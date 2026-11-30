@@ -2,8 +2,9 @@
 // knows where all four are without a map.
 //   - Off screen: the badge sticks to the screen edge on the hunter's side, by its direction
 //     seen from above (to the left = the left edge, lower the further behind; straight behind =
-//     the bottom edge). Its pointer shows the way to the hunter; the number is how far it is
-//     along the rails.
+//     the bottom edge). Its pointer shows the way to the hunter.
+//   - Size = how close it is along the rails (Vlad, Nov 30 2026: no distance numbers): big when
+//     close, small when far, between kMinSize and kMaxSize.
 //   - On screen: the badge rides over the robot (WorldUI view "hunter_tag" on the hunter
 //     prefab, placed by the engine every frame); hollow with a dashed rim when a wall hides it.
 //   - Close and coming: its screen edge glows in its colour, pulsing.
@@ -35,8 +36,6 @@ export const kHunterColors: Record<string, string> = {
 };
 const kPlate = "#22160ceb"; // Dark bronze, like the HUD's plates.
 const kGhostPlate = "#22160c80";
-const kText = "#ffecbe";
-const kTextShadow = "#0f0904e6";
 
 // The follow camera's vertical field of view (engine robots::FollowRig).
 const kFovY = 60;
@@ -45,7 +44,18 @@ const kBox = 72; // Badge with its pointer, dp (the pointer images' size).
 const kEdgeInset = 26; // Badge centre from the screen edge, dp.
 const kTopClear = 165; // Side badges start below the score and next-turn plates, dp.
 const kBottomClear = 60;
-const kGap = 54; // Badges on one edge keep at least this far apart, dp.
+const kGap = 0.75; // Badges on one edge keep this share of their sizes apart.
+// Badge size by distance along the rails: kMaxSize at kNear metres or closer, kMinSize at
+// kFar or farther, in between in a straight line.
+const kMinSize = 0.65;
+const kMaxSize = 1.3;
+const kNear = 5;
+const kFar = 45;
+
+function sizeFor(metres: number): number {
+    const t = Math.min(1, Math.max(0, (metres - kNear) / (kFar - kNear)));
+    return kMaxSize + (kMinSize - kMaxSize) * t;
+}
 const kBehind = 160; // Directions past this (degrees) go to the bottom edge.
 
 // Pointer image for a direction: k * 22.5 degrees clockwise from up.
@@ -89,28 +99,15 @@ function Badge(props: { color: string; point?: string; ghost?: boolean; size?: n
     );
 }
 
-function Distance(props: { metres: number; size?: number }) {
-    return (
-        <view style={{ backgroundColor: kTextShadow, borderRadius: 6, paddingHorizontal: 4, paddingVertical: 1 }}>
-            <text style={{ color: kText, fontSize: 12 * (props.size ?? 1), fontWeight: 700 }}>{`${Math.round(props.metres)} m`}</text>
-        </view>
-    );
-}
-
-// Over a hunter on screen (WorldUI view "hunter_tag", props {"name": ...}): the distance, then
-// the badge pointing down at the robot. The engine puts the bottom centre on the anchor.
+// Over a hunter on screen (WorldUI view "hunter_tag", props {"name": ...}): the badge pointing
+// down at the robot, sized by distance. The engine puts the bottom centre on the anchor.
 export function HunterTag(props: Record<string, unknown>) {
     const marks = useModel("hunter_marks");
     const mark = () => marks()?.list.find((m) => m.name === props.name);
     const color = () => kHunterColors[String(props.name)] ?? "#ffffff";
     return (
         <Show when={mark()}>
-            <view style={{ alignItems: "center", pointerEvents: "none" }}>
-                <Distance metres={mark()!.d} size={0.9} />
-                <view style={{ marginTop: -6 }}>
-                    <Badge color={color()} point="ui/icons/edge_8.png" ghost={!mark()!.seen} size={0.8} />
-                </view>
-            </view>
+            <Badge color={color()} point="ui/icons/edge_8.png" ghost={!mark()!.seen} size={sizeFor(mark()!.d)} />
         </Show>
     );
 }
@@ -118,7 +115,7 @@ export function HunterTag(props: Record<string, unknown>) {
 interface EdgeSpot {
     name: string;
     color: string;
-    d: number;
+    size: number;
     danger: boolean;
     side: "left" | "right" | "bottom";
     x: number;
@@ -135,15 +132,16 @@ function edgeSpots(
 ): EdgeSpot[] {
     const halfFov = (Math.atan(Math.tan((kFovY * Math.PI) / 360) * (w / h)) * 180) / Math.PI;
     const top = safe.top + kTopClear, bottom = h - safe.bottom - kBottomClear;
-    const left = safe.left + kEdgeInset, right = w - safe.right - kEdgeInset;
+    const inset = (size: number) => kEdgeInset * size; // Big badges stay flush with the edge.
     const spots: EdgeSpot[] = [];
     for (const m of list) {
         const a = Math.abs(m.b);
         if (a <= halfFov) continue; // On screen: the tag over the robot shows it.
-        const base = { name: m.name, color: kHunterColors[m.name] ?? "#ffffff", d: m.d, danger: m.danger, point: pointer(m.b) };
+        const size = sizeFor(m.d);
+        const base = { name: m.name, color: kHunterColors[m.name] ?? "#ffffff", size, danger: m.danger, point: pointer(m.b) };
         if (a < kBehind) {
             const t = (a - halfFov) / (kBehind - halfFov);
-            spots.push({ ...base, side: m.b > 0 ? "right" : "left", x: m.b > 0 ? right : left, y: top + t * (bottom - top) });
+            spots.push({ ...base, side: m.b > 0 ? "right" : "left", x: m.b > 0 ? w - safe.right - inset(size) : safe.left + inset(size), y: top + t * (bottom - top) });
         } else {
             const t = (180 - a) / (180 - kBehind);
             const span = w / 2 - kEdgeInset - 50;
@@ -156,7 +154,8 @@ function edgeSpots(
         const key = side === "bottom" ? "x" : "y";
         row.sort((p, q) => p[key] - q[key]);
         for (let i = 1; i < row.length; ++i) {
-            if (row[i][key] - row[i - 1][key] < kGap) row[i][key] = row[i - 1][key] + kGap;
+            const gap = ((row[i].size + row[i - 1].size) / 2) * kBox * kGap;
+            if (row[i][key] - row[i - 1][key] < gap) row[i][key] = row[i - 1][key] + gap;
         }
     }
     return spots;
@@ -181,8 +180,7 @@ export function EdgeMarkers() {
                     const gw = () => (along() ? 320 : 150), gh = () => (along() ? 150 : 320);
                     const edgeX = () => (sp().side === "left" ? 0 : sp().side === "right" ? (screen()?.width ?? 0) : sp().x);
                     const edgeY = () => (along() ? (screen()?.height ?? 0) : sp().y);
-                    const label = () =>
-                        sp().side === "right" ? { right: kBox - 8 } : sp().side === "left" ? { left: kBox - 8 } : { left: kBox / 2 - 18, top: -10 };
+                    const box = () => kBox * sp().size;
                     return (
                         <view style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
                             <Show when={sp().danger}>
@@ -200,11 +198,8 @@ export function EdgeMarkers() {
                                     }}
                                 />
                             </Show>
-                            <view style={{ position: "absolute", left: sp().x - kBox / 2, top: sp().y - kBox / 2, width: kBox, height: kBox }}>
-                                <Badge color={sp().color} point={sp().point} />
-                                <view style={{ position: "absolute", top: kBox / 2 - 10, ...label() }}>
-                                    <Distance metres={sp().d} />
-                                </view>
+                            <view style={{ position: "absolute", left: sp().x - box() / 2, top: sp().y - box() / 2, width: box(), height: box() }}>
+                                <Badge color={sp().color} point={sp().point} size={sp().size} />
                             </view>
                         </view>
                     );
