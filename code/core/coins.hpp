@@ -24,6 +24,21 @@ inline constexpr float kCoinHeight = 0.5f;
 // A coin is picked up when the player robot is this close to it (on the ground plane).
 inline constexpr float kPickupRadius = 1.0f;
 
+// Pickup (docs/coins.md "Pickup"): a taken coin pops up, swells a little and shrinks away
+// while it spins fast, then the effect "coin_pickup" (content/fx/coin_pickup.fx.json: the
+// chime and a few star sparkles where the coin vanished) finishes it. Only the coin's own
+// Transform moves: no new entity, no extra draw.
+inline constexpr float kPopSeconds = 0.25f;  // How long a taken coin stays visible.
+inline constexpr float kPopHeight = 0.6f;    // How far it rises (metres).
+inline constexpr float kPopSpin = 4.0f;      // Spin speed while popping, times the normal one.
+
+// The pop at `k` (0 = taken, 1 = gone): metres above its spot and size (1 = as placed).
+struct CoinPop {
+    float rise = 0.0f;
+    float scale = 1.0f;
+};
+CoinPop coin_pop(float k);
+
 struct Level {
     int points;            // Per coin.
     const char* colour;    // As the design names it.

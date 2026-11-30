@@ -61,4 +61,27 @@ A perfect run is worth 31 x 138 = 4,278 points.
   own space. Coins turn on their upright axis, so "above" stays above while they spin. No glow
   (the old emissive coins bloomed): nothing goes over 1.
 
-Later (polish): a pickup effect and sound.
+## Pickup (Nov 30 2026)
+
+Taking a coin plays the effect `coin_pickup` where the coin was and pops the coin instead of
+hiding it at once:
+
+- **The pop** (`coin_pop` in `code/core/coins.hpp`, run by the `Run` system): for 0.25 s the
+  coin rises 0.6 m (fast, easing out), swells to 1.3x in the first quarter, then shrinks to
+  nothing, spinning 4x faster. Only the coin's own Transform moves, so it costs no new entity
+  and no extra draw. Pause, Menu, Play Again and a level change end the pops at once (the coin
+  goes back to its spot, at its size, without a mesh). A pop started on the last coin of a run
+  plays out on the results screen.
+- **The effect** `content/fx/coin_pickup.fx.json`: the sound `sounds/coin.sound.json` at once
+  and, at 0.12 s, 10 star sparkles (`fx/coin_sparkle.emitter.json`, 0.45 s, warm gold,
+  additive, priority 1 so budgets drop them first) 0.5 m up, where the coin fades out. One
+  particle batch per frame for all sparkles on screen.
+- **The sound** `content/sounds/coin.wav` (0.45 s, 38 KB): a two-note chime (E6 then B6), each
+  a small bell with a fast-dying metallic partial and a tiny "pick" at the start, made by
+  `tools/coin_sound.py` (numpy, deterministic; rerun to change it:
+  `python3 games/coin-rush/tools/coin_sound.py games/coin-rush`). The sound document plays it
+  on the `sfx` bus at 0.8, +-3% pitch so a run of coins doesn't sound mechanical, not 3D (it's
+  always the player's own coin, and the listener is the scene camera).
+
+Later: a rising pitch for coins taken in quick succession (needs effect parameters from game
+code, or one effect per step).

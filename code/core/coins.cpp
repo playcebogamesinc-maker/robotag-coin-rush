@@ -8,6 +8,22 @@
 
 namespace coin_rush {
 
+CoinPop coin_pop(float k) {
+    k = std::clamp(k, 0.0f, 1.0f);
+    CoinPop pop;
+    pop.rise = kPopHeight * (1.0f - (1.0f - k) * (1.0f - k));  // Fast up, easing out.
+    // Swells to 1.3x in the first quarter, then shrinks to nothing, quicker at the end.
+    constexpr float kSwell = 0.25f, kBig = 1.3f;
+    if (k < kSwell) {
+        const float u = k / kSwell;
+        pop.scale = 1.0f + (kBig - 1.0f) * u * (2.0f - u);
+    } else {
+        const float u = (k - kSwell) / (1.0f - kSwell);
+        pop.scale = kBig * (1.0f - u * u);
+    }
+    return pop;
+}
+
 std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_height, float spacing) {
     std::vector<CoinSpot> spots;
     rails::BakeCache bakes;

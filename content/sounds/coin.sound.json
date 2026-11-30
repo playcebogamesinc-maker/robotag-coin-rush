@@ -1,0 +1,8 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "sounds/coin.wav",
+  "volume": 0.8,
+  "pitch_variation": 0.03,
+  "spatial": false
+}
