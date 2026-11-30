@@ -22,7 +22,7 @@ import os, sys, wave
 
 import numpy as np
 
-CHOSEN = "chime"
+CHOSEN = "ping"
 RATE = 44100
 PEAK = 0.7          # Peak level (0..1): headroom for several coins at once.
 ATTACK = 0.002

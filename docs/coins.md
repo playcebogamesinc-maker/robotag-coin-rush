@@ -80,7 +80,7 @@ particles: Vlad, Nov 30 2026) and the coin rises and fades out instead of vanish
   results screen.
 - **The sound** `content/sounds/coin.wav`, made by `tools/coin_sound.py` (numpy,
   deterministic). The tool has six recipes (chime, ping, arcade, clink, blip, sparkle);
-  `CHOSEN` is the game's. `--all DIR` writes every recipe to compare. Rerun to change it:
+  `CHOSEN` is the game's: "ping" (one short bright bell, 0.3 s; Vlad picked it, Nov 30 2026). `--all DIR` writes every recipe to compare. Rerun to change it:
   `python3 games/coin-rush/tools/coin_sound.py games/coin-rush`. The sound document plays it
   on the `sfx` bus at 0.8, +-3% pitch so a run of coins doesn't sound mechanical, not 3D (it's
   always the player's own coin, and the listener is the scene camera).
