@@ -14,8 +14,8 @@ No engine change.
 
 | Where the hunter is | What shows |
 |---|---|
-| Off screen | A badge on the screen edge on its side, pointer toward it, distance next to it |
-| On screen, nothing in the way | The badge over the robot pointing down at it, distance above; the robot has a thin outline in its colour |
+| Off screen | A badge on the screen edge on its side, pointer toward it |
+| On screen, nothing in the way | The badge over the robot pointing down at it; the robot has a thin outline in its colour |
 | On screen, behind a wall | The same badge, hollow with a dashed rim |
 | Close and coming (any of the above off screen) | Its screen edge glows in its colour, pulsing |
 
@@ -26,9 +26,13 @@ No engine change.
   every hunter onto the side edges). Inside the view = on screen (the tag over the robot).
   Left / right of the view = that side edge, the further behind you the lower; past 160
   degrees = the bottom edge. Side badges start under the score and next-turn plates; badges on
-  one edge keep 54 dp apart.
-- **Distance:** metres along the rails from the player (`RailPaths`, rails as straight lines
-  between nodes), because a hunter 10 m away through a wall may be 40 m away by track.
+  one edge keep 3/4 of their sizes apart.
+- **Size = distance** (Vlad, Nov 30 2026: numbers were hard to track for four hunters, so no
+  text at all): the closer the hunter along the rails, the bigger its badge, from 0.65x at
+  45 m or more to 1.3x at 5 m or less (`kMinSize`, `kMaxSize`, `kNear`, `kFar` in
+  `markers.tsx`). Distance is metres along the rails from the player (`RailPaths`, rails as
+  straight lines between nodes), because a hunter 10 m away through a wall may be 40 m away by
+  track.
 - **Hidden:** a straight line on the ground from the camera (6 m behind the player, like the
   follow camera) to the hunter crosses a "Wall NN" box.
 - **Danger:** closer than 10 m along the rails and the gap is shrinking, or closer than 5 m.
@@ -45,12 +49,14 @@ No engine change.
 {"pulse": false, "list": [{"name": "Blinky", "b": 23.4, "d": 45, "seen": true, "danger": false}, ...]}
 ```
 
-`b` = direction from the camera in degrees (0 ahead, + right, +-180 behind), `d` = rail metres,
+`b` = direction from the camera in degrees (0 ahead, + right, +-180 behind), `d` = rail metres
+(sets the badge size, never shown),
 `seen` = no wall in between, `danger` = close and coming. The UI decides what's on screen from
 `b` and the screen's shape (the follow camera's 60 degree vertical field of view).
 
 ## Tuning
 
 `kDangerDistance`, `kNearDistance`, `kCameraBehind` in `markers.hpp`; `kTopClear`,
-`kBottomClear`, `kGap`, `kBehind`, sizes in `markers.tsx`; the over-robot height is the
+`kBottomClear`, `kGap`, `kBehind`, `kMinSize` / `kMaxSize` / `kNear` / `kFar` in
+`markers.tsx`; the over-robot height is the
 hunter prefab's `WorldUI.offset` (1.6 m).
