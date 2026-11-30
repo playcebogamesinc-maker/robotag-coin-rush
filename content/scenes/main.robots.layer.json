@@ -9,10 +9,10 @@
       "prefab": "prefabs/robot.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 9.0]
+          "position": [11.25, 0.12, 56.25]
         },
         "Robot": {
-          "start_node": "n_3a2e000a",
+          "start_node": "n_e1a70028",
           "start_port": 2
         }
       }
@@ -23,10 +23,10 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.38, -27.0]
+          "position": [24.75, 2.12, -51.75]
         },
         "Robot": {
-          "start_node": "n_3a2e0004"
+          "start_node": "n_e1a70006"
         }
       }
     },
@@ -36,13 +36,13 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.38, -27.0]
+          "position": [-29.25, 2.12, -51.75]
         },
         "WorldUI": {
           "props": "{\"name\":\"Pinky\"}"
         },
         "Robot": {
-          "start_node": "n_3a2e0001",
+          "start_node": "n_e1a70002",
           "body_material": "materials/hunter_pinky.material.json",
           "accent_material": "materials/home_pinky.material.json"
         }
@@ -54,13 +54,13 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.38, 27.0]
+          "position": [-29.25, 0.12, 29.25]
         },
         "WorldUI": {
           "props": "{\"name\":\"Inky\"}"
         },
         "Robot": {
-          "start_node": "n_3a2e0010",
+          "start_node": "n_e1a70021",
           "body_material": "materials/hunter_inky.material.json",
           "accent_material": "materials/home_inky.material.json"
         }
@@ -72,13 +72,13 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.38, 27.0]
+          "position": [51.75, -1.38, 29.25]
         },
         "WorldUI": {
           "props": "{\"name\":\"Clyde\"}"
         },
         "Robot": {
-          "start_node": "n_3a2e000d",
+          "start_node": "n_e1a70025",
           "body_material": "materials/hunter_clyde.material.json",
           "accent_material": "materials/home_clyde.material.json"
         }

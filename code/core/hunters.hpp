@@ -80,7 +80,9 @@ Stop decision_point(const robots::RailMap& map, const robots::Rider& rider);
 
 // The swipe that takes a hunter arriving at `node` by `entry` closest to `target`: among the
 // exits up / left / right (never back), the one whose next intersection is nearest the target
-// in a straight line; ties go up, then left, then right. nullopt = no exit.
+// in a straight line; ties go up, then left, then right. A dead end ahead is taken only when
+// the target is closer to its end than `node` is (it is in there); arriving at a dead end answers Up (the
+// engine turns the robot around there). nullopt = no exit.
 std::optional<robots::Swipe> choose_swipe(const robots::RailMap& map, int node, int entry,
                                           const glm::vec3& target);
 

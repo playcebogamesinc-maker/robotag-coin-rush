@@ -193,36 +193,62 @@ void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& con
     CHECK(best >= 3, "driving from the spawn picked up %d coins", best);
 }
 
-// The start scene's maze keeps every layout rule, and the player starts on a spawn.
+// The start scene's maze keeps every layout rule (docs/expedition.md: one entrance, two exits,
+// nine pedestals, five real artifacts and four fakes), and the player starts next to the
+// entrance, facing into the maze.
 void test_maze_rules(const coin_rush::Maze& maze, const scene::Scene& scene) {
     for (const std::string& problem : coin_rush::check_maze(maze)) {
         CHECK(false, "maze: %s", problem.c_str());
     }
-    CHECK(maze.spawns.size() >= 2, "only %zu spawns", maze.spawns.size());
-    std::set<std::string> picked;
-    for (uint32_t seed = 0; seed < 64; ++seed) picked.insert(coin_rush::pick_spawn(maze, seed));
-    CHECK(picked.size() == maze.spawns.size(), "64 seeds picked %zu of %zu spawns", picked.size(),
-          maze.spawns.size());
-    bool player_on_spawn = false;
+    CHECK(maze.exits.size() == 2, "%zu exits", maze.exits.size());
+    CHECK(maze.pedestals.size() == 9, "%zu pedestals", maze.pedestals.size());
+    std::set<std::string> real;
+    int fakes = 0;
+    for (const coin_rush::Pedestal& p : maze.pedestals) {
+        if (p.item.rfind("fake_", 0) == 0) ++fakes;
+        else real.insert(p.item);
+    }
+    CHECK(real == std::set<std::string>({"vase", "scarab", "mask", "crown", "anubis"}) && fakes == 4,
+          "%zu artifacts, %d fakes", real.size(), fakes);
+    CHECK(rails::dead_end_nodes(maze.graph).size() == 12, "%zu dead ends",
+          rails::dead_end_nodes(maze.graph).size());
+
+    const std::optional<coin_rush::Start> start = coin_rush::entrance_start(maze);
+    CHECK(start.has_value(), "no start next to the entrance");
+    bool player_at_start = false;
     for (const scene::Entity& e : scene.entities) {
         for (const auto& box : e.module_components) {
             const robots::Robot* r = scene::module_component_as<robots::Robot>(*box);
-            if (!r || !r->player) continue;
-            for (const std::string& s : maze.spawns) player_on_spawn |= r->start_node == s;
+            if (!r || !r->player || !start) continue;
+            player_at_start = r->start_node == start->node && r->start_port == start->port;
         }
     }
-    CHECK(player_on_spawn, "the player robot doesn't start on a spawn");
+    CHECK(player_at_start, "the player robot doesn't start next to the entrance");
+    // Facing into the maze: going straight on from the start leads away from the entrance.
+    if (start) {
+        robots::RailMap map;
+        map.build(maze.graph);
+        const int node = map.find_node(start->node);
+        const int up = map.resolve(node, start->port, robots::Swipe::Up);
+        const coin_rush::Stop ahead = coin_rush::next_stop(map, node, up);
+        CHECK(up >= 0 && ahead.node >= 0 && map.nodes()[static_cast<size_t>(ahead.node)].node->id != maze.entrance,
+              "straight on from the start goes back to the entrance");
+    }
 }
 
-// The checks catch a broken layout: a removed rail leaves dead ends.
+// The checks catch a broken layout: a removed rail, a dead end without a place.
 void test_maze_check_catches_dead_end(coin_rush::Maze maze) {
+    coin_rush::Maze no_pedestal = maze;
+    no_pedestal.pedestals.pop_back();
+    CHECK(!coin_rush::check_maze(no_pedestal).empty(), "a bare dead end wasn't reported");
     maze.graph.edges.pop_back();
     CHECK(!coin_rush::check_maze(maze).empty(), "a missing rail wasn't reported");
 }
 
 // Drives the whole maze from the player's start without premoves (stopping at every
 // intersection), always heading for the nearest rail not driven yet. Every rail is reachable,
-// corners are driven through, and the tour fits the "about a minute per level" goal.
+// corners are driven through (robots stop only at intersections and dead ends), and the tour
+// stays a few minutes long (docs/expedition.md: an expedition is a few minutes).
 void test_drive_every_rail(const coin_rush::Maze& maze, const std::string& start) {
     robots::RailMap map;
     map.build(maze.graph);
@@ -245,7 +271,8 @@ void test_drive_every_rail(const coin_rush::Maze& maze, const std::string& start
                 const robots::RailMap::Track& t = map.tracks()[static_cast<size_t>(rider.track)];
                 if (!t.junction) rails.insert(t.id);
             } else if (i > 0) {
-                stopped_on_corner |= !map.nodes()[static_cast<size_t>(rider.node)].intersection();
+                const auto& n = map.nodes()[static_cast<size_t>(rider.node)];
+                stopped_on_corner |= !n.intersection() && !map.dead_end(rider.node);
                 return rails;
             }
         }
@@ -312,7 +339,7 @@ void test_drive_every_rail(const coin_rush::Maze& maze, const std::string& start
         static_cast<double>(seconds));
     CHECK(todo.empty(), "%zu rails never driven", todo.size());
     CHECK(!stopped_on_corner, "the robot stopped on a corner (two-port) node");
-    CHECK(seconds < 120.0f, "covering the maze took %.0f s", static_cast<double>(seconds));
+    CHECK(seconds < 300.0f, "covering the maze took %.0f s", static_cast<double>(seconds));
 }
 
 // Hunter rules: release one by one, scatter then chase, speed per level, each personality's
@@ -405,14 +432,17 @@ void test_choose_swipe(const coin_rush::Maze& maze) {
 }
 
 // A hunter driven by its brain (as its robot driver does in a run) leaves home after
-// its release, never stops and never turns back; Blinky catches a player waiting on a spawn.
+// its release, never stops and never turns back; Blinky catches a player waiting at the start.
 // (Pinky, Inky and Clyde aim around a player who doesn't move: in a run, Blinky is the one who
 // punishes standing still.)
 void test_hunters_catch(const coin_rush::Maze& maze) {
     robots::RailMap map;
     map.build(maze.graph);
     const coin_rush::HunterRules rules;
-    const int spawn = map.find_node(maze.spawns.front());
+    const std::optional<coin_rush::Start> start = coin_rush::entrance_start(maze);
+    CHECK(start.has_value(), "no start");
+    if (!start) return;
+    const int spawn = map.find_node(start->node);
     const robots::Rider player = robots::park_rider(map, spawn, 0, 9.8f);
     const robots::Pose player_pose = robots::pose(map, player);
     for (size_t h = 0; h < 4; ++h) {
@@ -422,7 +452,7 @@ void test_hunters_catch(const coin_rush::Maze& maze) {
         if (home < 0) continue;
         const glm::vec3 home_pos = map.nodes()[static_cast<size_t>(home)].node->data.position;
         robots::Rider rider = robots::park_rider(map, home, 0, coin_rush::hunter_speed(3, 9.8f));
-        int caught_at = -1, stops = 0, reverses = 0;
+        int caught_at = -1, stops = 0, reverses = 0, dead_end_turns = 0;
         float closest = 1e9f;
         bool left_home = false;
         for (int t = 0; t < 90 * 60 && caught_at < 0; ++t) {
@@ -453,22 +483,30 @@ void test_hunters_catch(const coin_rush::Maze& maze) {
             left_home |= !rider.parked;
             if (left_home && rider.parked && !was_parked) ++stops;
             if (!rider.parked && !was_parked && rider.track == track && rider.dir != dir) {
-                ++reverses;
+                // Turning at the end of a dead end the target is in is fine; anywhere else not.
+                const glm::vec3 at = robots::pose(map, rider).position;
+                bool at_dead_end = false;
+                for (const std::string& id : rails::dead_end_nodes(maze.graph)) {
+                    at_dead_end |= glm::distance(at, maze.graph.find_node(id)->data.position) < 2.0f;
+                }
+                if (at_dead_end) ++dead_end_turns;
+                else ++reverses;
             }
             const float d = glm::distance(robots::pose(map, rider).position, player_pose.position);
             closest = std::min(closest, d);
             if (d < 1.0f) caught_at = t;
         }
         const char* name = coin_rush::hunter_name(hunter);
-        std::printf("coin_rush_test: %s vs a waiting player: %s after %.1f s (closest %.1f m)\n",
+        std::printf("coin_rush_test: %s vs a waiting player: %s after %.1f s (closest %.1f m, %d dead-end turns)\n",
                     name, caught_at >= 0 ? "caught" : "not caught",
-                    static_cast<double>(caught_at) / 60.0, static_cast<double>(closest));
+                    static_cast<double>(caught_at) / 60.0, static_cast<double>(closest), dead_end_turns);
         CHECK(left_home, "%s never left home", name);
         CHECK(stops == 0, "%s stopped %d times", name, stops);
         CHECK(reverses == 0, "%s turned back %d times", name, reverses);
         if (hunter == coin_rush::Hunter::Blinky) {
-            CHECK(caught_at >= 0 && caught_at < 30 * 60,
-                  "Blinky didn't catch a player waiting on a spawn in 30 s");
+            // The far corner of the 81 m labyrinth: about 130 m of rail plus the release.
+            CHECK(caught_at >= 0 && caught_at < 45 * 60,
+                  "Blinky didn't catch a player waiting at the start in 45 s");
         }
     }
 }
@@ -630,35 +668,37 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         }
     }
     session.stop();
-    std::printf("coin_rush_test: 8 runs started on %zu different spawns\n", spawns.size());
-    CHECK(spawns.size() >= 2, "every run started on the same spawn");
+    const std::optional<coin_rush::Start> start = coin_rush::entrance_start(maze);
+    CHECK(start && spawns == std::set<std::string>({start->node}),
+          "runs didn't all start next to the entrance (%zu starts)", spawns.size());
 }
 
 // Hunter markers' maths (docs/markers.md): rail distances, walls hiding hunters, directions.
 void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
     const coin_rush::RailPaths paths(maze.graph);
     CHECK(!paths.empty(), "no rail paths");
-    // Same rail: straight; the maze's west column (x = -27) runs from z = -27 to 27.
-    CHECK(std::abs(paths.distance({-27, 20}, {-27, 10}) - 10.0f) < 0.01f, "same rail: %.2f",
-          paths.distance({-27, 20}, {-27, 10}));
-    // Round a corner: (-27, 25) to (-20, 27) = 2 m to the corner node + 7 m.
-    CHECK(std::abs(paths.distance({-27, 25}, {-20, 27}) - 9.0f) < 0.01f, "corner: %.2f",
-          paths.distance({-27, 25}, {-20, 27}));
+    // Same rail: straight; the rail up from the start's west corner (x = -2.25) runs from
+    // z = 29.25 to 56.25.
+    CHECK(std::abs(paths.distance({-2.25f, 50}, {-2.25f, 40}) - 10.0f) < 0.05f, "same rail: %.2f",
+          paths.distance({-2.25f, 50}, {-2.25f, 40}));
+    // Round that corner at (-2.25, 56.25): 10 m to the corner node + 9 m (node to node lines).
+    const float corner = paths.distance({-2.25f, 46.25f}, {6.75f, 56.25f});
+    CHECK(std::abs(corner - 19.0f) < 0.05f, "corner: %.2f", corner);
     // Through the maze, never shorter than a straight line, symmetric.
-    const float d = paths.distance({-9, 14}, {9, -20});
-    CHECK(d >= glm::distance(glm::vec2(-9, 14), glm::vec2(9, -20)) && std::abs(d - paths.distance({9, -20}, {-9, 14})) < 0.01f,
+    const float d = paths.distance({-29.25f, 0}, {24.75f, -20});
+    CHECK(d >= glm::distance(glm::vec2(-29.25f, 0), glm::vec2(24.75f, -20)) && std::abs(d - paths.distance({24.75f, -20}, {-29.25f, 0})) < 0.05f,
           "across: %.2f", d);
 
     std::vector<coin_rush::WallRect> walls;
     for (const scene::Entity& e : scene.entities) {
-        if (e.name.rfind("Wall ", 0) != 0 || !e.mesh) continue;
+        if (e.name.rfind("Wall ", 0) != 0) continue;
         const glm::vec3 c = e.transform.position, h = glm::abs(e.transform.scale);
         walls.push_back({c.x - h.x, c.z - h.z, c.x + h.x, c.z + h.z});
     }
     CHECK(!walls.empty(), "no wall boxes");
-    // Down a corridor: seen; round the corner behind the middle block: hidden.
-    CHECK(coin_rush::line_of_sight({-9, 20}, {-9, 2}, walls), "corridor blocked");
-    CHECK(!coin_rush::line_of_sight({-9, 20}, {-5, -3}, walls), "seen through a wall");
+    // Down a corridor: seen; across the rock to the vase's dead end: hidden.
+    CHECK(coin_rush::line_of_sight({-2.25f, 50}, {-2.25f, 33}, walls), "corridor blocked");
+    CHECK(!coin_rush::line_of_sight({-2.25f, 45}, {11.25f, 45}, walls), "seen through a wall");
 
     // Directions: facing north (-z), east is right (+90), behind is +-180.
     CHECK(std::abs(coin_rush::bearing_degrees({0, 0}, {0, -1}, {0, -5})) < 0.01f, "ahead");
@@ -676,12 +716,12 @@ void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
 
     // Danger: close and coming, or very close.
     const auto mark = [&](glm::vec2 h, float last) {
-        return coin_rush::mark_hunter(paths, walls, {-9, 14}, {0, -1}, h, last);
+        return coin_rush::mark_hunter(paths, walls, {-2.25f, 50}, {0, -1}, h, last);
     };
-    CHECK(mark({-9, 6}, 9.0f).danger, "8 m and coming: no danger");
-    CHECK(!mark({-9, 6}, 7.0f).danger, "8 m and leaving: danger");
-    CHECK(mark({-9, 10}, 3.0f).danger, "4 m: no danger");
-    CHECK(!mark({9, -20}, 60.0f).danger, "far: danger");
+    CHECK(mark({-2.25f, 42}, 9.0f).danger, "8 m and coming: no danger");
+    CHECK(!mark({-2.25f, 42}, 7.0f).danger, "8 m and leaving: danger");
+    CHECK(mark({-2.25f, 46}, 3.0f).danger, "4 m: no danger");
+    CHECK(!mark({24.75f, -20}, 60.0f).danger, "far: danger");
 }
 
 // The "hunter_marks" model in play: all four hunters, a direction, a distance and the flags.

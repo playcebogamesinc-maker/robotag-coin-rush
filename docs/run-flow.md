@@ -15,14 +15,15 @@ How a Coin Rush run starts, pauses and ends. Design: `gameplay.md` ("Core loop",
 | `over` | Results: **Caught!** (by who) or **Cleared!**, score, best or **New best!**, **Play Again**, **Menu** | all held (Cleared! plays the victory pose) | Play Again, Menu |
 
 Play / Play Again / Restart all start a fresh run: board back to level 1 (yellow, 1 point),
-score 0, hunters parked at home with their release clock at zero, the player parked on a random
-spawn (one of the maze's central `MazeSpot` spawns, facing a random way), then the countdown.
+score 0, hunters parked at home with their release clock at zero, the player parked at the
+start just inside the maze's entrance, facing into the maze (`entrance_start`, `maze.hpp`;
+a maze without an entrance falls back to a random spawn), then the countdown.
 A caught player is never revived: Over only leaves through a new run or the menu.
 
 Desktop shortcuts (editor Play, `robotag_player`): **Space** / **Enter** = Play (Again),
 **Escape** / **P** = pause / resume.
 
-## Random spawn
+## Random spawn (mazes without an entrance)
 
 `pick_spawn(maze, seed)` (`maze.hpp`) picks the node; the entry port (which way the robot
 faces) comes from the same seed. The seed is the number of ticks since the session started
