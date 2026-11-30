@@ -17,6 +17,11 @@ namespace coin_rush {
 // The follow camera's pose behind the player (engine robots::FollowRig defaults: 6 m behind,
 // looks ahead). Only its ground position is used: walls are full height.
 inline constexpr float kCameraBehind = 6.0f;
+inline constexpr float kCameraHeight = 3.2f;  // Above the robot.
+inline constexpr float kLookAhead = 5.0f;     // Looks at a point this far in front...
+inline constexpr float kLookHeight = 0.8f;    // ... and this high.
+// The badge over a hunter hangs from this point above it (hunter prefab WorldUI.offset).
+inline constexpr float kTagHeight = 1.6f;
 // Closer than this along the rails and coming at you: danger (the edge glows).
 inline constexpr float kDangerDistance = 10.0f;
 // Closer than this: danger whichever way it goes.
@@ -55,6 +60,11 @@ bool line_of_sight(glm::vec2 from, glm::vec2 to, const std::vector<WallRect>& wa
 // The angle of `at` seen from `eye` looking along `forward`, top-down, in degrees: 0 straight
 // ahead, + to the right, -180..180.
 float bearing_degrees(glm::vec2 eye, glm::vec2 forward, glm::vec2 at);
+
+// `point` in the follow camera's view space for a player at `player` facing `forward` (unit,
+// ground): x right, y up, z = depth in front of the camera, metres. The UI projects it like
+// the engine places WorldUI views, so an edge badge slides to where the robot comes on screen.
+glm::vec3 view_space(glm::vec3 player, glm::vec2 forward, glm::vec3 point);
 
 // One hunter's marker.
 struct HunterMark {

@@ -1,8 +1,10 @@
 // Hunter markers (docs/markers.md): one badge per hunter, in its colour, so the player always
 // knows where all four are without a map.
-//   - Off screen: the badge sticks to the screen edge on the hunter's side, by its direction
-//     seen from above (to the left = the left edge, lower the further behind; straight behind =
-//     the bottom edge). Its pointer shows the way to the hunter.
+//   - Off screen: the badge sticks to the screen edge where the robot would come on screen
+//     (Vlad, Nov 30 2026: it used to go by the direction seen from above, and jumped when the
+//     robot came into view). The hunter's tag point is projected like the engine places WorldUI
+//     views and pulled in from the screen centre to the edge; behind the camera, its side in
+//     view space (so straight behind = the bottom edge). Its pointer shows the way.
 //   - Size = how close it is along the rails (Vlad, Nov 30 2026: no distance numbers): big when
 //     close, small when far, between kMinSize and kMaxSize.
 //   - Only hunters within kRadius metres along the rails show a badge (Vlad, Nov 30 2026: the
@@ -21,7 +23,11 @@ declare module "@robotag/ui" {
             pulse: boolean; // Flips a few times a second: the danger glow pulses with it.
             list: {
                 name: string;
-                b: number; // Direction from the camera, degrees: 0 ahead, + right, +-180 behind.
+                // The tag point (1.6 m over the robot) in the follow camera's view space, metres:
+                // x right, y up, z depth in front of the camera.
+                vx: number;
+                vy: number;
+                vz: number;
                 d: number; // Metres along the rails from the player.
                 seen: boolean; // No wall between the camera and it.
                 danger: boolean; // Close and coming.
@@ -65,9 +71,8 @@ function sizeFor(metres: number): number {
     const t = Math.min(1, Math.max(0, (metres - kNear) / (kFar - kNear)));
     return kMaxSize + (kMinSize - kMaxSize) * t;
 }
-const kBehind = 160; // Directions past this (degrees) go to the bottom edge.
 
-// Pointer image for a direction: k * 22.5 degrees clockwise from up.
+// Pointer image for a screen direction: k * 22.5 degrees clockwise from up.
 function pointer(bearing: number): string {
     const k = ((Math.round(bearing / 22.5) % 16) + 16) % 16;
     return `ui/icons/edge_${k}.png`;
@@ -142,23 +147,29 @@ function edgeSpots(
     h: number,
     safe: { left: number; top: number; right: number; bottom: number },
 ): EdgeSpot[] {
-    const halfFov = (Math.atan(Math.tan((kFovY * Math.PI) / 360) * (w / h)) * 180) / Math.PI;
+    const focal = h / 2 / Math.tan((kFovY * Math.PI) / 360); // dp per metre at 1 m depth.
+    const cx = w / 2, cy = h / 2;
     const top = safe.top + kTopClear, bottom = h - safe.bottom - kBottomClear;
     const inset = (size: number) => kEdgeInset * size; // Big badges stay flush with the edge.
     const spots: EdgeSpot[] = [];
     for (const m of list) {
-        const a = Math.abs(m.b);
-        if (a <= halfFov) continue; // On screen: the tag over the robot shows it.
+        const behind = m.vz <= 1e-4;
+        const px = behind ? 0 : cx + (m.vx / m.vz) * focal;
+        const py = behind ? 0 : cy - (m.vy / m.vz) * focal;
+        // On screen: the tag over the robot shows it (the engine's own test for WorldUI).
+        if (!behind && px >= 0 && px <= w && py >= 0 && py <= h) continue;
+        // From the screen centre toward the point (behind: its side in view space).
+        let dx = behind ? m.vx : px - cx, dy = behind ? -m.vy : py - cy;
+        if (Math.hypot(dx, dy) < 1e-4) dy = 1;
         const size = sizeFor(m.d);
-        const base = { name: m.name, color: kHunterColors[m.name] ?? "#ffffff", size, danger: m.danger, shown: inRange(m.d), point: pointer(m.b) };
-        if (a < kBehind) {
-            const t = (a - halfFov) / (kBehind - halfFov);
-            spots.push({ ...base, side: m.b > 0 ? "right" : "left", x: m.b > 0 ? w - safe.right - inset(size) : safe.left + inset(size), y: top + t * (bottom - top) });
-        } else {
-            const t = (180 - a) / (180 - kBehind);
-            const span = w / 2 - kEdgeInset - 50;
-            spots.push({ ...base, side: "bottom", x: w / 2 + Math.sign(m.b) * t * span, y: h - safe.bottom - kBottomClear });
-        }
+        const left = safe.left + inset(size), right = w - safe.right - inset(size);
+        const sx = dx > 0 ? (right - cx) / dx : dx < 0 ? (left - cx) / dx : Infinity;
+        const sy = dy > 0 ? (bottom - cy) / dy : dy < 0 ? (top - cy) / dy : Infinity;
+        const k = Math.min(sx, sy);
+        const x = cx + dx * k, y = cy + dy * k;
+        const side = sy <= sx && dy > 0 ? "bottom" : dx >= 0 ? "right" : "left";
+        const angle = (Math.atan2(dx, -dy) * 180) / Math.PI; // Clockwise from up, on screen.
+        spots.push({ name: m.name, color: kHunterColors[m.name] ?? "#ffffff", size, danger: m.danger, shown: inRange(m.d), point: pointer(angle), side, x, y });
     }
     // Keep badges on one edge apart: walk them in order and push the next one along.
     for (const side of ["left", "right", "bottom"] as const) {

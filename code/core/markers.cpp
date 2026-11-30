@@ -123,6 +123,17 @@ float bearing_degrees(glm::vec2 eye, glm::vec2 forward, glm::vec2 at) {
     return glm::degrees(std::atan2(glm::dot(d, right), glm::dot(d, forward)));
 }
 
+glm::vec3 view_space(glm::vec3 player, glm::vec2 forward, glm::vec3 point) {
+    const glm::vec3 f3(forward.x, 0.0f, forward.y);
+    const glm::vec3 eye = player - f3 * kCameraBehind + glm::vec3(0, kCameraHeight, 0);
+    const glm::vec3 target = player + f3 * kLookAhead + glm::vec3(0, kLookHeight, 0);
+    const glm::vec3 z = glm::normalize(target - eye);
+    const glm::vec3 x = glm::normalize(glm::cross(z, glm::vec3(0, 1, 0)));
+    const glm::vec3 y = glm::cross(x, z);
+    const glm::vec3 d = point - eye;
+    return {glm::dot(d, x), glm::dot(d, y), glm::dot(d, z)};
+}
+
 HunterMark mark_hunter(const RailPaths& paths, const std::vector<WallRect>& walls,
                        glm::vec2 player, glm::vec2 forward, glm::vec2 hunter,
                        float last_distance) {

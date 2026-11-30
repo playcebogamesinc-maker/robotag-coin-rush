@@ -21,11 +21,14 @@ No engine change.
 
 - **The badge:** a dark bronze plate (like the HUD's), a rim in the hunter's colour, a robot
   head inside. Pointer images are pre-rotated in 16 directions (`tools/hud_icons.py`).
-- **Which edge:** by the hunter's direction seen from above, from the camera, not where it
-  would be on screen (the portrait camera only sees ~30 degrees across, so that would pile
-  every hunter onto the side edges). Inside the view = on screen (the tag over the robot).
-  Left / right of the view = that side edge, the further behind you the lower; past 160
-  degrees = the bottom edge. Side badges start under the score and next-turn plates; badges on
+- **Where on the edge** (Vlad, Nov 30 2026; with the radius every badge is a nearby hunter,
+  so it should sit where the robot really is): the hunter's tag point (1.6 m over it) is
+  projected with the follow camera, exactly like the engine places the WorldUI tag, and pulled
+  in from the screen centre to the edge. So a badge slides into the spot where the robot comes
+  on screen, with no jump. Behind the camera it goes by the point's side in view space
+  (straight behind = the bottom edge). The pointer shows that screen direction. Before this
+  the edge went by the direction seen from above, which put a hunter beside you near the top
+  of the side edge while the robot came on screen near the bottom. Side badges start under the score and next-turn plates; badges on
   one edge keep 3/4 of their sizes apart.
 - **Size = distance** (Vlad, Nov 30 2026: numbers were hard to track for four hunters, so no
   text at all): the closer the hunter along the rails, the bigger its badge, from 0.65x at
@@ -50,17 +53,19 @@ No engine change.
 `hunter_marks`, sent every 2 ticks in play only:
 
 ```
-{"pulse": false, "list": [{"name": "Blinky", "b": 23.4, "d": 45, "seen": true, "danger": false}, ...]}
+{"pulse": false, "list": [{"name": "Blinky", "vx": 3.21, "vy": -1.02, "vz": 14.5, "d": 45, "seen": true, "danger": false}, ...]}
 ```
 
-`b` = direction from the camera in degrees (0 ahead, + right, +-180 behind), `d` = rail metres
+`vx`, `vy`, `vz` = the tag point in the follow camera's view space (metres: right, up, depth;
+`view_space` in `markers.hpp`, the camera pose from the FollowRig defaults), `d` = rail metres
 (sets the badge size, never shown),
-`seen` = no wall in between, `danger` = close and coming. The UI decides what's on screen from
-`b` and the screen's shape (the follow camera's 60 degree vertical field of view).
+`seen` = no wall in between, `danger` = close and coming. The UI projects the view-space point
+with the screen's shape (the follow camera's 60 degree vertical field of view) to decide what's
+on screen and where an edge badge goes.
 
 ## Tuning
 
 `kDangerDistance`, `kNearDistance`, `kCameraBehind` in `markers.hpp`; `kTopClear`,
-`kBottomClear`, `kGap`, `kBehind`, `kRadius`, `kMinSize` / `kMaxSize` / `kNear` / `kFar` in
+`kBottomClear`, `kGap`, `kRadius`, `kMinSize` / `kMaxSize` / `kNear` / `kFar` in
 `markers.tsx`; the over-robot height is the
 hunter prefab's `WorldUI.offset` (1.6 m).

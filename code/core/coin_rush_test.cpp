@@ -666,6 +666,14 @@ void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
     CHECK(std::abs(coin_rush::bearing_degrees({0, 0}, {0, -1}, {-5, 0}) + 90.0f) < 0.01f, "left");
     CHECK(std::abs(std::abs(coin_rush::bearing_degrees({0, 0}, {0, -1}, {0, 5})) - 180.0f) < 0.01f, "behind");
 
+    // View space: the follow camera 6 m behind, 3.2 m up, looking 5 m ahead.
+    {
+        const glm::vec3 ahead = coin_rush::view_space({0, 0, 0}, {0, -1}, {0, 0.8f, -5});
+        CHECK(std::abs(ahead.x) < 1e-4f && std::abs(ahead.y) < 1e-4f && ahead.z > 11.0f, "look point not centred");
+        CHECK(coin_rush::view_space({0, 0, 0}, {0, -1}, {4, 0, -5}).x > 3.9f, "east not right");
+        CHECK(coin_rush::view_space({0, 0, 0}, {0, -1}, {0, 0, 10}).z < 0.0f, "behind not behind");
+    }
+
     // Danger: close and coming, or very close.
     const auto mark = [&](glm::vec2 h, float last) {
         return coin_rush::mark_hunter(paths, walls, {-9, 14}, {0, -1}, h, last);
@@ -700,7 +708,7 @@ void test_marks_model(const scene::Scene& scene, const std::string& content) {
     int fields = 0;
     for (size_t at = marks.find("\"seen\":"); at != std::string::npos; at = marks.find("\"seen\":", at + 1))
         ++fields;
-    CHECK(fields == 4 && marks.find("\"b\":") != std::string::npos && marks.find("\"d\":") != std::string::npos &&
+    CHECK(fields == 4 && marks.find("\"vz\":") != std::string::npos && marks.find("\"d\":") != std::string::npos &&
               marks.find("\"pulse\":") != std::string::npos,
           "marks: %s", marks.c_str());
     session.stop();
