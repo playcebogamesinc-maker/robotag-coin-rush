@@ -38,6 +38,9 @@ const T* find_component(const scene::Entity& e) {
 // Mesh and Spin are the coin's look; the level only changes the material. Spawned with
 // runtime::spawn_prefab when a run starts.
 constexpr const char* kCoinPrefab = "prefabs/coin.prefab.json";
+// Never spawned: holds the coin's fade materials (coins.hpp fade_material) so the renderer
+// loads them, and the see-through pipeline, with the scene instead of on the first pickup.
+constexpr const char* kCoinFadePrefab = "prefabs/coin_fade.prefab.json";
 
 // The coin's look as the prefab has it (read from the first spawned coin); the built-in look
 // when the prefab can't be loaded (a scene made in a test, with no content folder).
@@ -272,6 +275,7 @@ private:
     // folder) plain entities with the built-in look stand in.
     void spawn_coins(scene::Scene& scene) {
         const bool prefab = runtime::preload_prefab(scene, kCoinPrefab);
+        runtime::preload_prefab(scene, kCoinFadePrefab);
         for (size_t i = 0; i < board_->spots().size(); ++i) {
             const glm::vec3 at = board_->spots()[i].position;
             std::string id = prefab ? runtime::spawn_prefab(scene, kCoinPrefab, at) : "";
@@ -317,17 +321,17 @@ private:
         int tick;             // Ticks since it was taken.
         glm::vec3 position;   // Its spot and size before the pop.
         glm::vec3 scale;
+        int fade;             // Fade step shown (0 = the solid material).
     };
 
-    // A coin was just taken: the chime and sparkles where it was, and it pops (coins.hpp
-    // coin_pop) instead of vanishing. A coin that wasn't drawn just plays the effect.
+    // A coin was just taken: the sound, and it rises and fades out (coins.hpp coin_pop)
+    // instead of vanishing. A coin that wasn't drawn just plays the sound.
     void start_pop(scene::Scene& scene, size_t i) {
         scene::Entity* coin = scene.find(coins_[i]);
         if (!coin) return;
         runtime::play_effect("coin_pickup", "", coin->transform.position);
         if (!coin->mesh) return;
-        pops_.push_back({i, 0, coin->transform.position, coin->transform.scale});
-        if (coin->spin) coin->spin->speed = coin_look_.spin.speed * kPopSpin;
+        pops_.push_back({i, 0, coin->transform.position, coin->transform.scale, 0});
     }
 
     void advance_pops(scene::Scene& scene) {
@@ -343,16 +347,19 @@ private:
             const CoinPop at = coin_pop(static_cast<float>(pop.tick) / kPopTicks);
             coin->transform.position = pop.position + glm::vec3(0.0f, at.rise, 0.0f);
             coin->transform.scale = pop.scale * at.scale;
+            if (at.fade != pop.fade && coin->mesh) {
+                pop.fade = at.fade;
+                coin->mesh->material = fade_material(board_->level_info(), at.fade);
+            }
             ++p;
         }
     }
 
-    // The coin is gone: back on its spot at its size and spin, without a mesh until the
-    // next level brings it back.
+    // The coin is gone: back on its spot at its size, without a mesh until the next level
+    // brings it back (show_coin sets the solid material again).
     void end_pop(scene::Entity& coin, const Pop& pop) {
         coin.transform.position = pop.position;
         coin.transform.scale = pop.scale;
-        if (coin.spin) coin.spin = coin_look_.spin;
         coin.mesh.reset();
     }
 

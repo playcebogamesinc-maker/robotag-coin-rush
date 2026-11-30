@@ -12,16 +12,21 @@ CoinPop coin_pop(float k) {
     k = std::clamp(k, 0.0f, 1.0f);
     CoinPop pop;
     pop.rise = kPopHeight * (1.0f - (1.0f - k) * (1.0f - k));  // Fast up, easing out.
-    // Swells to 1.3x in the first quarter, then shrinks to nothing, quicker at the end.
-    constexpr float kSwell = 0.25f, kBig = 1.3f;
-    if (k < kSwell) {
-        const float u = k / kSwell;
-        pop.scale = 1.0f + (kBig - 1.0f) * u * (2.0f - u);
-    } else {
-        const float u = (k - kSwell) / (1.0f - kSwell);
-        pop.scale = kBig * (1.0f - u * u);
+    pop.scale = 1.0f - 0.15f * k;                              // A touch smaller as it goes.
+    // Solid for the first 40 %, then one fade step per fifth of the pop.
+    constexpr float kFadeFrom = 0.4f;
+    if (k >= kFadeFrom) {
+        const float u = (k - kFadeFrom) / (1.0f - kFadeFrom);
+        pop.fade = std::min(kFadeSteps, 1 + static_cast<int>(u * kFadeSteps));
     }
     return pop;
+}
+
+std::string fade_material(const Level& level, int step) {
+    std::string path = level.material;
+    const std::string suffix = ".material.json";
+    path.insert(path.size() - suffix.size(), "_fade" + std::to_string(step));
+    return path;
 }
 
 std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_height, float spacing) {
