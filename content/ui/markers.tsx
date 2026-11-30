@@ -54,7 +54,7 @@ const kMinSize = 0.65;
 const kMaxSize = 1.3;
 const kNear = 5;
 // Hunters farther than this along the rails show no badge (edge or over the robot).
-const kRadius = 30;
+const kRadius = 42;
 const kFar = kRadius;
 const kFade = "opacity:0.25"; // Fade in / out when a hunter crosses the radius.
 function inRange(metres: number): boolean {
