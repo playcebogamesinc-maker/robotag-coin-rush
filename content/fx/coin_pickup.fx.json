@@ -1,0 +1,17 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 1,
+  "emitters": [
+    {
+      "emitter": "fx/coin_sparkle.emitter.json",
+      "at": 0.12,
+      "offset": [0.0, 0.5, 0.0]
+    }
+  ],
+  "sounds": [
+    {
+      "sound": "sounds/coin.sound.json"
+    }
+  ]
+}
