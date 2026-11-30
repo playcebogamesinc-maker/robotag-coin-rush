@@ -499,11 +499,13 @@ private:
             if (!e) continue;
             const glm::vec2 h(e->transform.position.x, e->transform.position.z);
             const HunterMark m = mark_hunter(*paths_, walls_, at, forward, h, last_distance_[i]);
+            const glm::vec3 v = view_space(player.transform.position, forward,
+                                           e->transform.position + glm::vec3(0, kTagHeight, 0));
             last_distance_[i] = m.distance;
             if (!first) out += ',';
             first = false;
-            out += "{\"name\":\"" + e->name + "\",\"b\":" + number(m.bearing) +
-                   ",\"d\":" + number(m.distance, 0) + ",\"seen\":" + (m.seen ? "true" : "false") +
+            out += "{\"name\":\"" + e->name + "\",\"vx\":" + number(v.x, 2) + ",\"vy\":" + number(v.y, 2) +
+                   ",\"vz\":" + number(v.z, 2) + ",\"d\":" + number(m.distance, 0) + ",\"seen\":" + (m.seen ? "true" : "false") +
                    ",\"danger\":" + (m.danger ? "true" : "false") + "}";
         }
         out += "]}";
