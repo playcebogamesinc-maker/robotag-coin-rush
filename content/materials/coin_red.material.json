@@ -1,0 +1,7 @@
+{
+  "type": "material",
+  "version": 2,
+  "family": "unlit",
+  "base_color": [0.8, 0.8, 0.8],
+  "base_map": "textures/coin/coin_carnelian.png"
+}

@@ -38,9 +38,10 @@ height fog makes it harder, so skip that case). Automatic, nothing for games to 
 ## C. Perf runs a game can actually play (rt)
 
 `rt render` / `rt perf --play S --request name@S` send a request without a body, and draw from
-the scene's `Camera`. Coin Rush's play view is the robots' follow camera and its runs are chosen
-with `{"expedition": N}`, so CI can only measure the menu's top-down view, never a run with four
-hunters (this is part E of request #12, still open).
+the scene's `Camera`. Coin Rush's play view is the robots' follow camera, so CI can only measure the menu's top-down
+view, never a run with the four hunters around the player (this is part E of request #12, still
+open). Other games choose their runs with a request body (a level, a mode), which `--request`
+can't send.
 
 Ask:
 - `--request name@S:{json}` (a JSON body after a colon; quote it on the command line).
@@ -48,7 +49,7 @@ Ask:
   --live` / `rt perf --cpu` draw from it (or a `--camera play` flag).
 
 Then a game can budget its real play view: Coin Rush would run
-`rt perf main.scene.json --cpu --play 8 --request "play@0.5:{\"expedition\":2}"` in CI.
+`rt perf main.scene.json --cpu --play 8 --request play@0.5 --camera play` in CI.
 
 ## D. Instance parts whose materials differ only in colour (render, robots)
 
@@ -65,7 +66,7 @@ gains the same.
 
 ## How Coin Rush uses them
 
-- A: the P0 measurements in `docs/perf-plan.md` (Expedition 1 vs 2 phone reports) show the
+- A: the P0 measurements in `docs/perf-plan.md` (phone reports with 1 vs 4 hunters around) show the
   badges' script cost instead of a gap.
 - B, D: fewer draws when hunters are around (plan step P4).
 - C: a CI perf budget for a four-hunter run (plan step P6).
