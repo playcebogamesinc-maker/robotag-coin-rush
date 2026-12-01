@@ -20,7 +20,8 @@ Unlit with painted light, like the coins: platforms are spawned by code (not in 
 the probes along the rails are coarse; the light is painted from above (tops bright, sides
 darker, a dark foot where blocks meet the floor), so it reads the same for any rail direction.
 
-Size: 1.0 m across, 0.76 m long, 0.29 m to the spike tips.
+Size: the groove plate only, 0.26 m across, 0.6 m long (Dec 1 2026; the stone and gold frame
+around the track were dropped).
 Space: the origin is the rail's centre line at the platform's middle = the groove floor, where
 the wheel rides (RailNetwork profile "grooved", ride height 0); the track runs along Z; the
 floor is RAIL_Y below. Track (tools/environment.py RAILWAY): groove 0.26 m, lips 0.07 m up to
@@ -123,53 +124,15 @@ def paint(colour, n, y):
 
 
 def build(rng=None):
-    """Option A. Returns (body, glow) meshes in platform space."""
-    rng = rng or np.random.default_rng(9)
+    """Returns (body, glow) meshes in platform space. Only the part inside the rails is left
+    (Vlad, Dec 1 2026: no stone or gold outside the track): a dark gold plate in the groove the
+    wheel rolls over, and its glowing middle. 0.26 m across (the groove), 0.6 m long."""
+    del rng
     body, glow = Mesh(), Mesh()
-    f = FLOOR
-
-    def stone():
-        k = 1 + rng.uniform(-STONE_JITTER, STONE_JITTER)
-        return tuple(np.clip(np.array(STONE) * k, 0, 1))
-
-    # Sizes (Vlad, Dec 1 2026: "much smaller"): 1.0 m across, 0.76 m long. The stone can't come
-    # closer to the rail than the track's edge (0.26 m) + a gap.
-    X_IN, X_OUT = 0.29, 0.47        # Stone blocks, from the track side out.
-    HALF = 0.36                     # Half the length along the track.
-    H_STONE, H_GOLD = 0.13, 0.15    # Heights above the floor.
-    for s in (-1, 1):
-        # Two stone blocks per side, chamfered (the TH9 wall blocks).
-        for zc in (-HALF / 2 + 0.01, HALF / 2 - 0.01):
-            xa, xb = sorted((s * X_IN, s * X_OUT))
-            body.box(xa, xb, f, f + H_STONE, zc - HALF / 2 + 0.02, zc + HALF / 2 - 0.02, stone(),
-                     bevel=0.03)
-        # Gold edge band along the outer side.
-        xa, xb = sorted((s * X_OUT, s * (X_OUT + 0.03)))
-        body.box(xa, xb, f, f + H_GOLD, -HALF, HALF, GOLD)
-        # Gold corner posts with spikes.
-        for zc in (-HALF + 0.035, HALF - 0.035):
-            xc = s * (X_OUT + 0.015)
-            body.box(xc - 0.045, xc + 0.045, f, f + H_GOLD + 0.02, zc - 0.045, zc + 0.045, GOLD,
-                     bevel=0.012)
-            body.pyramid(xc, zc, f + H_GOLD + 0.02, 0.045, 0.12, GOLD)
-        # Gold sills at both ends of each side, from the track to the frame.
-        for zc in (-HALF, HALF):
-            xa, xb = sorted((s * 0.26, s * X_OUT))
-            body.box(xa, xb, f, f + 0.025, zc - 0.02, zc + 0.02, GOLD)
-        # The light strip facing the track (glow mesh), in a dark gold holder.
-        xa, xb = sorted((s * 0.27, s * X_IN))
-        body.box(xa, xb, f, f + 0.025, -HALF + 0.04, HALF - 0.04, GOLD_DARK)
-        glow.box(xa, xb, f + 0.025, f + 0.11, -HALF + 0.04, HALF - 0.04, GLOW, light=False)
-    # Gold sills over the track ends: across the lips and the groove.
-    for zc in (-HALF, HALF):
-        for s in (-1, 1):
-            xa, xb = sorted((s * 0.13, s * 0.26))
-            body.box(xa, xb, LIP_TOP, LIP_TOP + 0.01, zc - 0.02, zc + 0.02, GOLD)
-        body.box(-0.13, 0.13, 0.0, 0.01, zc - 0.02, zc + 0.02, GOLD)
-    # The plate in the groove the wheel rolls over: dark gold rim, glowing middle (1 cm up, so it
-    # doesn't flicker against the groove floor).
-    body.box(-0.13, 0.13, 0.0, 0.008, -HALF + 0.05, HALF - 0.05, GOLD_DARK)
-    glow.box(-0.10, 0.10, 0.008, 0.012, -HALF + 0.08, HALF - 0.08, GLOW, light=False)
+    HALF = 0.30                     # Half the length along the track.
+    # 1 cm up, so it doesn't flicker against the groove floor.
+    body.box(-0.13, 0.13, 0.0, 0.008, -HALF, HALF, GOLD_DARK)
+    glow.box(-0.10, 0.10, 0.008, 0.012, -HALF + 0.03, HALF - 0.03, GLOW, light=False)
     return body, glow
 
 

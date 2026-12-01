@@ -15,7 +15,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-22.96, 0.12, -27.0],
+          "position": [-23.2, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -27,7 +27,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-20.48, 0.12, -27.0],
+          "position": [-20.6, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -51,7 +51,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-15.52, 0.12, -27.0],
+          "position": [-15.4, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -63,7 +63,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-13.04, 0.12, -27.0],
+          "position": [-12.8, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -75,7 +75,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, -22.886]
+          "position": [-27.0, 0.12, -23.312]
         }
       }
     },
@@ -86,7 +86,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, -20.257]
+          "position": [-27.0, 0.12, -20.938]
         }
       }
     },
@@ -97,7 +97,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, -17.629]
+          "position": [-27.0, 0.12, -18.562]
         }
       }
     },
@@ -108,7 +108,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, -15.0]
+          "position": [-27.0, 0.12, -16.188]
         }
       }
     },
@@ -119,7 +119,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, -12.371]
+          "position": [-27.0, 0.12, -13.812]
         }
       }
     },
@@ -130,7 +130,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, -9.743]
+          "position": [-27.0, 0.12, -11.438]
         }
       }
     },
@@ -141,7 +141,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, -7.114]
+          "position": [-27.0, 0.12, -9.062]
         }
       }
     },
@@ -152,8 +152,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-4.96, 0.12, -27.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-27.0, 0.12, -6.688]
         }
       }
     },
@@ -164,7 +163,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-2.48, 0.12, -27.0],
+          "position": [-5.2, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -176,7 +175,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [0.0, 0.12, -27.0],
+          "position": [-2.6, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -188,7 +187,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [2.48, 0.12, -27.0],
+          "position": [0.0, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -200,7 +199,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [4.96, 0.12, -27.0],
+          "position": [2.6, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -212,7 +211,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, -22.886]
+          "position": [5.2, 0.12, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -223,7 +223,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, -20.257]
+          "position": [-9.0, 0.12, -23.312]
         }
       }
     },
@@ -234,7 +234,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, -17.629]
+          "position": [-9.0, 0.12, -20.938]
         }
       }
     },
@@ -245,7 +245,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, -15.0]
+          "position": [-9.0, 0.12, -18.562]
         }
       }
     },
@@ -256,7 +256,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, -12.371]
+          "position": [-9.0, 0.12, -16.188]
         }
       }
     },
@@ -267,7 +267,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, -9.743]
+          "position": [-9.0, 0.12, -13.812]
         }
       }
     },
@@ -278,7 +278,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, -7.114]
+          "position": [-9.0, 0.12, -11.438]
         }
       }
     },
@@ -289,8 +289,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [13.04, 0.12, -27.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, -9.062]
         }
       }
     },
@@ -301,8 +300,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [15.52, 0.12, -27.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, -6.688]
         }
       }
     },
@@ -313,7 +311,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [18.0, 0.12, -27.0],
+          "position": [12.8, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -325,7 +323,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [20.48, 0.12, -27.0],
+          "position": [15.4, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -337,7 +335,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [22.96, 0.12, -27.0],
+          "position": [18.0, 0.12, -27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -349,7 +347,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, -22.886]
+          "position": [20.6, 0.12, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -360,7 +359,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, -20.257]
+          "position": [23.2, 0.12, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -371,7 +371,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, -17.629]
+          "position": [9.0, 0.12, -23.312]
         }
       }
     },
@@ -382,7 +382,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, -15.0]
+          "position": [9.0, 0.12, -20.938]
         }
       }
     },
@@ -393,7 +393,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, -12.371]
+          "position": [9.0, 0.12, -18.562]
         }
       }
     },
@@ -404,7 +404,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, -9.743]
+          "position": [9.0, 0.12, -16.188]
         }
       }
     },
@@ -415,7 +415,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, -7.114]
+          "position": [9.0, 0.12, -13.812]
         }
       }
     },
@@ -426,7 +426,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -22.886]
+          "position": [9.0, 0.12, -11.438]
         }
       }
     },
@@ -437,7 +437,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -20.257]
+          "position": [9.0, 0.12, -9.062]
         }
       }
     },
@@ -448,7 +448,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -17.629]
+          "position": [9.0, 0.12, -6.688]
         }
       }
     },
@@ -459,7 +459,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -15.0]
+          "position": [27.0, 0.12, -23.312]
         }
       }
     },
@@ -470,7 +470,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -12.371]
+          "position": [27.0, 0.12, -20.938]
         }
       }
     },
@@ -481,7 +481,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -9.743]
+          "position": [27.0, 0.12, -18.562]
         }
       }
     },
@@ -492,7 +492,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -7.114]
+          "position": [27.0, 0.12, -16.188]
         }
       }
     },
@@ -503,8 +503,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-22.96, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, -13.812]
         }
       }
     },
@@ -515,8 +514,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-20.48, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, -11.438]
         }
       }
     },
@@ -527,8 +525,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-18.0, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, -9.062]
         }
       }
     },
@@ -539,8 +536,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-15.52, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, -6.688]
         }
       }
     },
@@ -551,7 +547,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-13.04, 0.12, -3.0],
+          "position": [-23.2, 0.12, -3.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -563,7 +559,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 0.867]
+          "position": [-20.6, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -574,7 +571,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 3.0]
+          "position": [-18.0, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -585,7 +583,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 5.133]
+          "position": [-15.4, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -596,7 +595,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-4.96, 0.12, -3.0],
+          "position": [-12.8, 0.12, -3.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -608,8 +607,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-2.48, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-27.0, 0.12, 0.667]
         }
       }
     },
@@ -620,8 +618,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [0.0, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-27.0, 0.12, 3.0]
         }
       }
     },
@@ -632,8 +629,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [2.48, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-27.0, 0.12, 5.333]
         }
       }
     },
@@ -644,7 +640,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [4.96, 0.12, -3.0],
+          "position": [-5.2, 0.12, -3.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -656,7 +652,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 0.867]
+          "position": [-2.6, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -667,7 +664,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 3.0]
+          "position": [0.0, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -678,7 +676,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 5.133]
+          "position": [2.6, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -689,7 +688,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [13.04, 0.12, -3.0],
+          "position": [5.2, 0.12, -3.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -701,8 +700,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [15.52, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, 0.667]
         }
       }
     },
@@ -713,8 +711,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [18.0, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, 3.0]
         }
       }
     },
@@ -725,8 +722,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [20.48, 0.12, -3.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, 5.333]
         }
       }
     },
@@ -737,7 +733,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [22.96, 0.12, -3.0],
+          "position": [12.8, 0.12, -3.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -749,7 +745,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 0.867]
+          "position": [15.4, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -760,7 +757,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 3.0]
+          "position": [18.0, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -771,7 +769,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 5.133]
+          "position": [20.6, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -782,7 +781,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 0.867]
+          "position": [23.2, 0.12, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -793,7 +793,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 3.0]
+          "position": [9.0, 0.12, 0.667]
         }
       }
     },
@@ -804,7 +804,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 5.133]
+          "position": [9.0, 0.12, 3.0]
         }
       }
     },
@@ -815,8 +815,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-22.96, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [9.0, 0.12, 5.333]
         }
       }
     },
@@ -827,8 +826,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-20.48, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, 0.667]
         }
       }
     },
@@ -839,8 +837,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-18.0, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, 3.0]
         }
       }
     },
@@ -851,8 +848,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-15.52, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, 5.333]
         }
       }
     },
@@ -863,7 +859,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-13.04, 0.12, 9.0],
+          "position": [-23.2, 0.12, 9.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -875,7 +871,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 13.04]
+          "position": [-20.6, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -886,7 +883,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 15.52]
+          "position": [-18.0, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -897,7 +895,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 18.0]
+          "position": [-15.4, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -908,7 +907,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 20.48]
+          "position": [-12.8, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -919,7 +919,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-27.0, 0.12, 22.96]
+          "position": [-27.0, 0.12, 12.8]
         }
       }
     },
@@ -930,7 +930,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 13.04]
+          "position": [-27.0, 0.12, 15.4]
         }
       }
     },
@@ -941,7 +941,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 15.52]
+          "position": [-27.0, 0.12, 18.0]
         }
       }
     },
@@ -952,7 +952,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 18.0]
+          "position": [-27.0, 0.12, 20.6]
         }
       }
     },
@@ -963,7 +963,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 20.48]
+          "position": [-27.0, 0.12, 23.2]
         }
       }
     },
@@ -974,7 +974,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 22.96]
+          "position": [-9.0, 0.12, 12.8]
         }
       }
     },
@@ -985,8 +985,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [13.04, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, 15.4]
         }
       }
     },
@@ -997,8 +996,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [15.52, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, 18.0]
         }
       }
     },
@@ -1009,8 +1007,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [18.0, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, 20.6]
         }
       }
     },
@@ -1021,8 +1018,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [20.48, 0.12, 9.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [-9.0, 0.12, 23.2]
         }
       }
     },
@@ -1033,7 +1029,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [22.96, 0.12, 9.0],
+          "position": [12.8, 0.12, 9.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1045,7 +1041,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 13.04]
+          "position": [15.4, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -1056,7 +1053,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 15.52]
+          "position": [18.0, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -1067,7 +1065,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 18.0]
+          "position": [20.6, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -1078,7 +1077,8 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 20.48]
+          "position": [23.2, 0.12, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
         }
       }
     },
@@ -1089,7 +1089,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [9.0, 0.12, 22.96]
+          "position": [9.0, 0.12, 12.8]
         }
       }
     },
@@ -1100,7 +1100,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 13.04]
+          "position": [9.0, 0.12, 15.4]
         }
       }
     },
@@ -1111,7 +1111,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 15.52]
+          "position": [9.0, 0.12, 18.0]
         }
       }
     },
@@ -1122,7 +1122,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 18.0]
+          "position": [9.0, 0.12, 20.6]
         }
       }
     },
@@ -1133,7 +1133,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 20.48]
+          "position": [9.0, 0.12, 23.2]
         }
       }
     },
@@ -1144,7 +1144,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, 22.96]
+          "position": [27.0, 0.12, 12.8]
         }
       }
     },
@@ -1155,8 +1155,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-22.96, 0.12, 27.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, 15.4]
         }
       }
     },
@@ -1167,8 +1166,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-20.48, 0.12, 27.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, 18.0]
         }
       }
     },
@@ -1179,8 +1177,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-18.0, 0.12, 27.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, 20.6]
         }
       }
     },
@@ -1191,8 +1188,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-15.52, 0.12, 27.0],
-          "rotation": [0.0, 90.0, 0.0]
+          "position": [27.0, 0.12, 23.2]
         }
       }
     },
@@ -1203,7 +1199,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-13.04, 0.12, 27.0],
+          "position": [-23.2, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1215,7 +1211,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-4.96, 0.12, 27.0],
+          "position": [-20.6, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1227,7 +1223,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [-2.48, 0.12, 27.0],
+          "position": [-18.0, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1239,7 +1235,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [0.0, 0.12, 27.0],
+          "position": [-15.4, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1251,7 +1247,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [2.48, 0.12, 27.0],
+          "position": [-12.8, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1263,7 +1259,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [4.96, 0.12, 27.0],
+          "position": [-5.2, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1275,7 +1271,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [13.04, 0.12, 27.0],
+          "position": [-2.6, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1287,7 +1283,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [15.52, 0.12, 27.0],
+          "position": [0.0, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1299,7 +1295,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [18.0, 0.12, 27.0],
+          "position": [2.6, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1311,7 +1307,7 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [20.48, 0.12, 27.0],
+          "position": [5.2, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
@@ -1323,7 +1319,55 @@
       "prefab": "prefabs/platform.prefab.json",
       "components": {
         "Transform": {
-          "position": [22.96, 0.12, 27.0],
+          "position": [12.8, 0.12, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0160173",
+      "name": "Platform 116",
+      "parent": "e_c0160000",
+      "prefab": "prefabs/platform.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [15.4, 0.12, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0160174",
+      "name": "Platform 117",
+      "parent": "e_c0160000",
+      "prefab": "prefabs/platform.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.12, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0160175",
+      "name": "Platform 118",
+      "parent": "e_c0160000",
+      "prefab": "prefabs/platform.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [20.6, 0.12, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0160176",
+      "name": "Platform 119",
+      "parent": "e_c0160000",
+      "prefab": "prefabs/platform.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [23.2, 0.12, 27.0],
           "rotation": [0.0, 90.0, 0.0]
         }
       }
