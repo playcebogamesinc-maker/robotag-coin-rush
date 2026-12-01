@@ -1,21 +1,26 @@
 # The level look: Egyptian pyramid tunnels
 
 Built from basic shapes (boxes and low-poly turned shapes) with stone textures, matching Vlad's
-reference images (Nov 27 2026) and "Look and feel" in [gameplay.md](gameplay.md). Static
+reference images (Nov 27 2026) and "Look and feel" in [gameplay.md](gameplay.md). Rebuilt on
+Dec 1 2026 for the expedition labyrinth ([maze.md](maze.md): curved corridors 5 m wide, ramps):
+walls, stone courses, floor and ceiling now follow the corridor outline and the floor height. Static
 scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 / M20 features
 (baked lamps, directional lightmaps, denoiser, fog, textures, corner darkening, outlines).
 
 ## What's there
 
-- **Tunnel:** the maze walls ("Wall NN", [maze.md](maze.md)) are 5.6 m tall and a ceiling
-  closes the tunnel at 5.6 m. The ceiling faces down only, so the top-down menu view still
-  looks into the maze. The lit wall faces are part of Env Architecture, 2 cm in front of the
-  "Wall NN" boxes (which stay for the menu view and the hunter markers' wall checks, not Static). While playing the
-  boxes are hidden behind those faces but still drawn, so their `wall` material is cheap: the
-  stone projected from above (their tops in the menu), no normal map.
-- **Every corridor:** pillar pairs every ~3 m (base, shaft, capital) with a ceiling beam, heavy
-  lintels where it opens into a junction, stone courses along the walls (skirting, two bands,
-  cornice), a floor of 1 m slabs (the rails sit on the slab seams).
+- **Tunnel:** a ceiling closes the tunnel 5.6 m above the floor (it follows the ramps). The
+  ceiling faces down only, so the top-down menu view still looks into the maze. The lit wall
+  faces (Env Walls) run along the corridor outline, curves included, 2 cm in front of the rock
+  ("Maze Walls", made by `tools/maze_layout.py`, not Static: it stays for the menu view). While
+  playing the rock is hidden behind those faces but still drawn, so its `wall` material is
+  cheap: the stone projected from above (its tops in the menu), no normal map. The hunter
+  markers' wall checks use the `Wall NNN` boxes (Transform only).
+- **Every corridor** (a rail's straight part; the 5 m curves at turns and junctions stay
+  clear): pillar pairs every ~3 m (base, shaft, capital) with a ceiling beam, heavy lintels
+  where it opens into a junction. Along every wall, curves and ramps included: stone courses
+  (skirting, two bands, cornice) as connected strips cut into ~8 m pieces (`STRIP_PIECE`: one
+  lightmap chart each), a floor of 1 m slabs.
 - **Rails:** the engine's grooved wheel track (`RailNetwork.profile` "grooved", engine request
   #11, like Vlad's reference image): two dark iron lips, a darker groove the wheel runs in, a
   low foot; at T, X and corner junctions the grooves cut through the other rails' lips. The
@@ -31,7 +36,7 @@ scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 /
   (`face_uv` in the tool), the same picture triplanar mapping gave on these boxes, with 2
   texture reads per pixel instead of 6 (materials `mapping` "uv"; the floor slabs "world").
 - **Torches:** iron bracket, cup and flame on every other pillar pair, fire bowls in the glyph
-  corridors. Each flame has a baked `PointLight` (warm, range 7.5 m; fire bowls 7 m), 128 in
+  corridors. Each flame has a baked `PointLight` (warm, range 7.5 m; fire bowls 7 m), 103 in
   all, grouped under "Env Lights" (layer `lights`), each an instance of
   `prefabs/torch_light.prefab.json` or `prefabs/bowl_light.prefab.json`: change the prefab to
   change every lamp of that kind, then re-bake ([scene.md](scene.md)). The flames themselves are emissive (they glow and bloom,
@@ -59,12 +64,15 @@ follow camera rides about 3.9 m up).
 
 ## How it's built
 
-`tools/environment.py` reads the maze (the "Wall NN" boxes and `main.rails.json`) and writes:
+`tools/environment.py` imports `tools/maze_layout.py` (the nodes, rails, corridor outline and
+floor heights) and writes:
 
 | File / entity | What | Lighting |
 |---|---|---|
-| `models/env/architecture/*.glb` (Env Architecture 1-1) | wall faces, pillars, beams, lintels, floors, ceilings | bake (Static) |
-| `models/env/trim/*.glb` (Env Trim 1-1) | wall courses, gate inlays | bake (Static) |
+| `models/env/walls/*.glb` (Env Walls 1-1) | the lit wall faces along the outline | bake (Static, `lightmap_scale` 0.6) |
+| `models/env/architecture/*.glb` (Env Architecture 1-1) | pillars, beams, lintels, floor slabs | bake (Static) |
+| `models/env/ceiling/*.glb` (Env Ceiling 1-1) | the ceiling | bake (Static, `lightmap_scale` 0.25) |
+| `models/env/trim/*.glb` (Env Trim 1-1) | wall courses, gate inlays | bake (Static, `lightmap_scale` 1.5: the 0.14 m fronts bake dark under about one texel) |
 | `models/env/props/*.glb` (Env Props 1-1) | blocks, steps, statues, glyph panels | bake (Static) |
 | `models/env/details/*.glb` (Env Details 1-1) | small things: iron, pots, gold, small blocks | bake (Static, `lightmap_scale` 0.4) |
 | `models/env/flames/*.glb` (Env Flames 1-1) | torch and fire-bowl flames | emissive (glows) |
@@ -72,15 +80,18 @@ follow camera rides about 3.9 m up).
 | `materials/env/*.material.json` | one per slot (the `.glb.import.json` maps them) | |
 | Atmosphere, Ambient Light, Floor | scene entities / settings | |
 
-Everything is merged into five meshes (`models/env/<kind>/<kind>_11.glb`, entities
-"Env <Kind> 1-1"): five kinds instead of thousands of draws, about 25k triangles in all. The
+Everything is merged into seven meshes (`models/env/<kind>/<kind>_11.glb`, entities
+"Env <Kind> 1-1"): seven draws instead of thousands, about 62k triangles in all (the
+labyrinth is about twice the old grid; the Low profile's triangle budget went from 140k to
+180k for the top-down menu view, which sees everything). The
 tool can split them into regions (`REGIONS`): 3 x 3 was tried on Nov 29 2026 and dropped,
 because 9x the draw calls cost far more in the editor (a Debug build) than the overdraw it
 saved. Worth another try once the engine culls draws off screen (engine request #12,
 [performance.md](engine-requests/performance.md)). Every face of a Static mesh is a
 lightmap chart, so hidden faces (against walls, floor, ceiling) are left out and the small
-details get a lower lightmap density. The bake fits 1400 x 1400 (about 6.8 texels per metre,
-3.5 MB on a phone with ASTC, inside the 4 MB budget). Lightmap UVs are made by the engine
+details get a lower lightmap density. The bake fits 1400 x 1400 (3.3 texels per metre on the
+labyrinth, from 6.8 on the old grid: walls 2, stone courses 5, floor and pillars 3.3; 3.5 MB on
+a phone with ASTC, inside the 4 MB budget). Lightmap UVs are made by the engine
 (xatlas) when it bakes; the .glb files carry none. Textures are 6 x 512 px (about 2 MB on a
 phone).
 

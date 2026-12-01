@@ -25,7 +25,7 @@ from scene_file import load_scene
 JUNCTION_RADIUS = 5.0   # Turn radius of every junction / corner (rails RailNode.junction_radius).
 HALF = 2.5              # Corridor half width: walls this far from a rail's centre line.
 RAIL_Y = 0.12           # Rail centre line above the floor (tools/environment.py: `depth`).
-WALL_TOP = 6.5          # Wall tops (one height everywhere: 6.5 m over the ground, less on the gallery).
+WALL_TOP = 7.7          # Rock top: above the highest ceiling (gallery +2 m, tools/environment.py CEIL_Y 5.6).
 WALL_FOOT = -2.0        # Walls start below the lowest floor.
 ROCK = 3.0              # Outer wall thickness around the corridors.
 UP, DOWN = 2.0, -1.5    # The raised gallery (north) and the sunken hall (east).
@@ -374,28 +374,15 @@ if __name__ == "__main__":
             "id": "e_e1a73001", "name": "Maze Walls", "layer": "maze", "components": {
                 "Transform": {}, "Mesh": {"mesh": "models/maze/walls.glb",
                                           "material": "materials/wall.material.json"},
-                "Static": {}}}},
+            }}},
         {"cmd": "component.set", "id": ids["Floor"], "component": "Transform",
          "value": {"position": [0.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0]}},
         {"cmd": "component.set", "id": ids["Floor"], "component": "Mesh",
          "value": {"mesh": "models/maze/floor.glb", "material": "materials/floor.material.json"}},
         {"cmd": "component.set", "id": ids["Main Camera"], "component": "Transform",
          "value": {"position": [0.0, 205.0, 48.0], "rotation": [-77.0, 0.0, 0.0]}},
-        # A plain daylight look until the tunnel look is redone for this shape: a low sun,
-        # brighter ambient, fog only far away.
-        {"cmd": "entity.create", "entity": {
-            "id": "e_e1a73002", "name": "Sun", "components": {
-                "Transform": {"rotation": [-50.0, -35.0, 0.0]},
-                "DirectionalLight": {"color": [1.0, 0.92, 0.8], "intensity": 0.9}}}},
-        {"cmd": "component.set", "id": ids["Ambient Light"], "component": "AmbientLight",
-         "value": {"color": [0.6, 0.65, 0.8], "intensity": 0.4}},
-        {"cmd": "component.set", "id": ids["Atmosphere"], "component": "Look",
-         "value": {"exposure": 1.0, "fog_start": 35.0, "fog_end": 110.0,
-                   "fog_color": [0.32, 0.27, 0.22]}},
     ]
-    floor = next(e for e in scene["entities"] if e["id"] == ids["Floor"])
-    if "Static" not in floor["components"]:
-        cmds.append({"cmd": "component.add", "id": ids["Floor"], "component": "Static", "value": {}})
+    # The look (tunnel, stone, torches, atmosphere) is tools/environment.py's: run it next.
     # The player starts at the junction inside the entrance, facing into the maze.
     door = next(n for name, role, _, n in spots if role == "entrance")
     start = nb[door][0]

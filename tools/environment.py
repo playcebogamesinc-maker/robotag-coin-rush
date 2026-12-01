@@ -1,40 +1,46 @@
 #!/usr/bin/env python3
 """Coin Rush's level look: Egyptian pyramid tunnels built from basic shapes (docs/environment.md).
 
-Reads the maze (the "Wall NN" boxes in the scene and the rails) and writes:
+Reads the labyrinth (tools/maze_layout.py's nodes, rails, corridor outline and floor heights)
+and writes:
   - content/models/env/<kind>/<kind>_<column><row>.glb: every pillar, beam, tile, prop
     and torch flame merged into five kinds of mesh (models/env/<kind>/, REGIONS);
-  - OUT/scene.json: rt commands that raise the walls into a tunnel, add the ceiling, the four
-    environment entities, the light and the look (ids e_e9a7...; a rerun replaces them).
+  - OUT/scene.json: rt commands for the environment entities, the lamps, the light and the
+    look (ids e_e9a7...; a rerun replaces them).
 Only static scenery: rails, coins, robots and UI are never touched.
 
 Usage (from the engine root):
   python3 games/coin-rush/tools/environment.py games/coin-rush OUT
   build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json OUT/scene.json
 
-Corridors: every rail is a corridor 4 m wide (walls 2 m from the rail). Its station points
-every ~3 m carry a pillar pair and a ceiling beam; the bays between them get props by the
-corridor's theme (THEMES), so neighbouring corridors look different. Nothing comes closer
-than 1.05 m to a rail (torch cups), the junction squares stay empty."""
+Walls, stone courses, floor slabs and ceiling follow the corridor outline (curves, ramps).
+Every rail's straight part is a corridor 5 m wide: station points every ~3 m carry a pillar
+pair and a ceiling beam; the bays between them get props by the corridor's theme (THEMES), so
+neighbouring corridors look different. The curves and junctions stay free of props."""
 import json, math, os, random, struct, sys
 
 from scene_file import load_scene
 
-WALL_H = 5.6         # Walls reach the ceiling.
-CEIL_Y = 5.6
-WALL_SKIN = 0.02     # The lit wall faces sit this far in front of the "Wall NN" boxes.
-HALF = 2.0           # Rail centre to wall face.
+# The labyrinth's geometry comes from tools/maze_layout.py (imported: the same nodes, rails,
+# corridor outline and floor heights it built the railway and the rock from).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import maze_layout as ml  # noqa: E402
+import shapely  # noqa: E402
+from shapely.geometry.polygon import orient  # noqa: E402
+
+CEIL_Y = 5.6         # Ceiling height over the floor (walls reach it; it follows the ramps).
+WALL_SKIN = 0.02     # The lit wall faces sit this far in front of the rock ("Maze Walls").
+HALF = ml.HALF       # Rail centre to wall face (2.5 m).
 STATION = 3.0        # Pillar spacing along a corridor.
-END = 3.0            # First / last pillar this far from a junction node.
-TILE = 1.0           # Floor tile size (rails sit on tile seams).
+END = 2.0            # First / last pillar this far in from the end of a corridor's straight part.
 SEED = 7
-MAZE_MIN = -27.0     # The maze spans -27..27 m on x and z (tools/maze_layout.py).
+MAZE_MIN = -72.0     # The labyrinth spans about -70..70 m on x and z (tools/maze_layout.py).
 # Scenery split into REGIONS x REGIONS squares of REGION m (Mesh.regions). 1 = one mesh per
 # kind: 3 x 3 cut overdraw a little but cost 9x the draw calls, which the Debug editor pays for
 # dearly (Nov 29 2026). The engine culls off-screen draws now, but from a corridor 2-3 regions
 # per kind stay in view, so 3 x 3 still means more draws than 1: keep 1 while the editor is a
 # Debug build (engine request #12 A).
-REGION = 54.0
+REGION = 144.0
 REGIONS = 1
 AMBIENT = 0.1        # Cool dim fill everywhere (the scene has no sun); the torches are warm.
 AMBIENT_COLOR = [0.5, 0.6, 0.85]
@@ -119,11 +125,13 @@ class Mesh:
     def __init__(self):
         self.parts = {}
 
-    def poly(self, mat, pts, n):
-        pos, nor, idx = self.parts.setdefault(mat, ([], [], []))
+    def poly(self, mat, pts, n, uvs=None):
+        """`uvs`: one per point (metres); none = projected along the face's main axis."""
+        pos, nor, idx, uv = self.parts.setdefault(mat, ([], [], [], []))
         base = len(pos)
         pos.extend(pts)
         nor.extend([n] * len(pts))
+        uv.extend(uvs if uvs else [face_uv(p, n) for p in pts])
         for i in range(1, len(pts) - 1):
             idx.extend([base, base + i, base + i + 1])
 
@@ -181,18 +189,19 @@ class Mesh:
         whatever order its triangles come), and each region can be skipped when the engine
         culls draws that are off screen."""
         out = {}
-        for mat, (pos, nor, idx) in self.parts.items():
+        for mat, (pos, nor, idx, uv) in self.parts.items():
             for k in range(0, len(idx), 3):
                 tri = idx[k:k + 3]
-                cx = sum(pos[i][0] for i in tri) / 3
+                cx = sum(pos[i][0] for i in tri) / 3  # noqa
                 cz = sum(pos[i][2] for i in tri) / 3
                 key = (min(max(int((cx - MAZE_MIN) // REGION), 0), REGIONS - 1),
                        min(max(int((cz - MAZE_MIN) // REGION), 0), REGIONS - 1))
-                dst = out.setdefault(key, Mesh()).parts.setdefault(mat, ([], [], []))
+                dst = out.setdefault(key, Mesh()).parts.setdefault(mat, ([], [], [], []))
                 for i in tri:
                     dst[2].append(len(dst[0]))
                     dst[0].append(pos[i])
                     dst[1].append(nor[i])
+                    dst[3].append(uv[i])
         return out
 
 
@@ -251,9 +260,9 @@ def write_glb(path, mesh, origin=(0.0, 0.0, 0.0)):
         blob.extend(data)
         return len(views) - 1
 
-    for i, (name, (pos, nor, idx)) in enumerate(sorted(mesh.parts.items())):
+    for i, (name, (pos, nor, idx, uv)) in enumerate(sorted(mesh.parts.items())):
         r = lambda v: round(v, 4)
-        uvs = [tuple(map(r, face_uv(p, n))) for p, n in zip(pos, nor)]
+        uvs = [tuple(map(r, t)) for t in uv]
         pos = [tuple(r(p[k] - origin[k]) for k in range(3)) for p in pos]
         nor = [tuple(map(r, n)) for n in nor]
         pv = view(b"".join(struct.pack("<3f", *p) for p in pos), 34962)
@@ -294,26 +303,26 @@ project, out_dir = sys.argv[1], sys.argv[2]
 content = os.path.join(project, "content")
 scene_path = os.path.join(content, "scenes/main.scene.json")
 scene = load_scene(scene_path)  # With its layer files.
-rails = json.load(open(os.path.join(content, "scenes/main.rails.json")))
-nodes = {n["id"]: n for n in rails["nodes"]}
-# Port angles (unrotated nodes): 0 north (-z), 90 west (-x), 180 south (+z), 270 east (+x).
-ANGLE_DIR = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}
 
 
-def node_dirs(n):
-    return {ANGLE_DIR[int(round(a)) % 360] for a in n["ports"]}
+def ground(x, z):
+    """Floor height under a world point (the ramps' smoothstep, ml.height_at)."""
+    return ml.height_at(x + ml.CX, z + ml.CY)
 
 
+# Corridors: one per rail, its straight part (the curves at turning nodes and junctions take
+# JUNCTION_RADIUS at each end; a dead end runs to its end).
 corridors = []
-for e in rails["edges"]:
-    a, b = nodes[e["from"][0]], nodes[e["to"][0]]
-    ax, az, bx, bz = a["position"][0], a["position"][2], b["position"][0], b["position"][2]
-    assert ax == bx or az == bz, "corridors must be straight: " + e["id"]
-    if (bx, bz) < (ax, az):
-        a, b, ax, az, bx, bz = b, a, bx, bz, ax, az
-    length = abs(bx - ax) + abs(bz - az)
-    d = ((bx - ax) / length, (bz - az) / length)
-    corridors.append({"a": a, "b": b, "o": (ax, az), "d": d, "s": (-d[1], d[0]), "L": length})
+for a, b in ml.edges:
+    (ax, ay), (bx, by) = ml.flat(a), ml.flat(b)
+    if (bx, by) < (ax, ay):
+        a, b, ax, ay, bx, by = b, a, bx, by, ax, ay
+    length = math.dist((ax, ay), (bx, by))
+    d = ((bx - ax) / length, (by - ay) / length)
+    trim = lambda n: ml.JUNCTION_RADIUS if n in ml.turning else (0.0 if len(ml.nb[n]) > 1 else -0.6)
+    corridors.append({"a": a, "b": b, "o": (ax - ml.CX, ay - ml.CY), "d": d, "s": (-d[1], d[0]),
+                      "L": length, "t0": trim(a), "t1": length - trim(b),
+                      "h": (ml.nodes[a][2], ml.nodes[b][2])})
 
 rng = random.Random(SEED)
 order = list(range(len(corridors)))
@@ -324,14 +333,21 @@ for k, i in enumerate(order):
 
 # Every mesh but the flames is Static, lit by the bake (the torch lamps). Every face is a
 # lightmap chart, so the small details get a lower lightmap density (DETAIL_SCALE).
-arch, props, trim, details = Mesh(), Mesh(), Mesh(), Mesh()     # Static.
+arch, props, trim, details, ceiling, walls = Mesh(), Mesh(), Mesh(), Mesh(), Mesh(), Mesh()  # Static.
 flames = Mesh()                                                 # Emissive, live.
 lamps = []                                                      # (name, position, PointLight)
 DETAIL_SCALE = 0.4
+# Lightmap density per mesh kind (Static.lightmap_scale): the 868 m labyrinth has about 4x the
+# old grid's surface, so the dim ceiling and the thin stone courses get fewer texels and the
+# walls and floor (where the torch light pools) keep the most.
+# The stone courses are thin (0.14 m fronts): below about one texel they bake dark, so they
+# get more density than the tall plain walls.
+LIGHTMAP_SCALE = {"details": DETAIL_SCALE, "ceiling": 0.25, "walls": 0.6, "trim": 1.5}
+
 
 class Frame:
     """Corridor-local coordinates: t along the rail from its first node, o across (+-HALF =
-    the walls), y up; w = distance in from the wall on side `side` (+1 / -1)."""
+    the walls), y up from the floor at t; w = distance in from the wall on side `side`."""
 
     def __init__(self, c):
         self.c = c
@@ -339,6 +355,18 @@ class Frame:
     def world(self, t, o):
         (ox, oz), (dx, dz), (sx, sz) = self.c["o"], self.c["d"], self.c["s"]
         return (ox + dx * t + sx * o, oz + dz * t + sz * o)
+
+    def y(self, t):
+        """Floor height at t (smoothstep between the ends' heights, like the rail)."""
+        ha, hb = self.c["h"]
+        u = max(0.0, min(1.0, t / self.c["L"]))
+        return ha + (hb - ha) * (3 * u * u - 2 * u * u * u)
+
+    def lift(self, t0, t1, y0, y1):
+        """Local heights -> world: floor things sink into a ramp, ceiling things reach up."""
+        lo, hi = min(self.y(t0), self.y(t1)), max(self.y(t0), self.y(t1))
+        return (y0 + lo - (0.06 if y0 <= 0.0 and hi > lo else 0.0),
+                y1 + (hi if y1 >= CEIL_Y - 1e-6 else lo))
 
     def dirs(self, side, names):
         """Local face names -> world normals: front (toward the rail), back (the wall),
@@ -353,12 +381,14 @@ class Frame:
 
     def box(self, mesh, mat, t0, t1, o0, o1, y0, y1, faces=None):
         p, q = self.world(t0, o0), self.world(t1, o1)
+        y0, y1 = self.lift(t0, t1, y0, y1)
         mesh.box(mat, (min(p[0], q[0]), y0, min(p[1], q[1])),
                  (max(p[0], q[0]), y1, max(p[1], q[1])), self.dirs(1, faces))
 
     def wbox(self, mesh, mat, side, t0, t1, w0, w1, y0, y1, faces=None):
         p = self.world(t0, side * (HALF - w0))
         q = self.world(t1, side * (HALF - w1))
+        y0, y1 = self.lift(t0, t1, y0, y1)
         mesh.box(mat, (min(p[0], q[0]), y0, min(p[1], q[1])),
                  (max(p[0], q[0]), y1, max(p[1], q[1])), self.dirs(side, faces))
 
@@ -366,16 +396,15 @@ class Frame:
         return self.world(t, side * (HALF - w))
 
 
-
-
 def torch(f, side, t, w):
     """A wall torch on a face `w` in from the wall: iron bracket, cup, flame."""
     f.wbox(details, "iron", side, t - 0.09, t + 0.09, w - 0.02, w + 0.2, 2.42, 2.62)
     f.wbox(details, "iron", side, t - 0.05, t + 0.05, w - 0.02, w + 0.12, 2.1, 2.42)
     x, z = f.at(side, t, w + 0.26)
-    details.lathe("iron", x, z, 2.56, [(0.07, 0), (0.12, 0.08), (0.19, 0.24)], 8)
-    flames.lathe("flame", x, z, 2.74, [(0.14, 0), (0.15, 0.12), (0.0, 0.55)], 5)
-    lamps.append(("Torch", (x, 3.0, z), TORCH_LIGHT))
+    y = f.y(t)
+    details.lathe("iron", x, z, y + 2.56, [(0.07, 0), (0.12, 0.08), (0.19, 0.24)], 8)
+    flames.lathe("flame", x, z, y + 2.74, [(0.14, 0), (0.15, 0.12), (0.0, 0.55)], 5)
+    lamps.append(("Torch", (x, y + 3.0, z), TORCH_LIGHT))
 
 
 def brazier(f, side, t):
@@ -383,9 +412,10 @@ def brazier(f, side, t):
     f.wbox(details, "iron", side, t - 0.14, t + 0.14, 0.31, 0.59, 0.0, 0.62)
     f.wbox(details, "iron", side, t - 0.22, t + 0.22, 0.23, 0.67, 0.0, 0.08)
     x, z = f.at(side, t, 0.45)
-    details.lathe("iron", x, z, 0.6, [(0.12, 0), (0.24, 0.1), (0.3, 0.24)], 8)
-    flames.lathe("flame", x, z, 0.78, [(0.23, 0), (0.25, 0.15), (0.0, 0.75)], 5)
-    lamps.append(("Fire Bowl", (x, 1.2, z), BOWL_LIGHT))
+    y = f.y(t)
+    details.lathe("iron", x, z, y + 0.6, [(0.12, 0), (0.24, 0.1), (0.3, 0.24)], 8)
+    flames.lathe("flame", x, z, y + 0.78, [(0.23, 0), (0.25, 0.15), (0.0, 0.75)], 5)
+    lamps.append(("Fire Bowl", (x, y + 1.2, z), BOWL_LIGHT))
 
 
 def blocks(f, side, t, rng):
@@ -411,10 +441,10 @@ def pots(f, side, t, rng):
         s = rng.uniform(0.75, 1.25)
         tc = t + (k - 1) * 0.62 + rng.uniform(-0.1, 0.1)
         x, z = f.at(side, tc, 0.38)
-        details.lathe("clay", x, z, 0.0, [(0.12 * s, 0), (0.25 * s, 0.13 * s),
-                                          (0.29 * s, 0.32 * s), (0.22 * s, 0.52 * s),
-                                          (0.11 * s, 0.62 * s), (0.14 * s, 0.7 * s)], 8,
-                      rng.random())
+        details.lathe("clay", x, z, f.y(tc) - 0.04, [(0.12 * s, 0), (0.25 * s, 0.13 * s),
+                                                     (0.29 * s, 0.32 * s), (0.22 * s, 0.52 * s),
+                                                     (0.11 * s, 0.62 * s), (0.14 * s, 0.7 * s)],
+                      8, rng.random())
 
 
 def statue(f, side, t):
@@ -443,39 +473,128 @@ def steps(f, side, t):
         f.wbox(props, "block", side, t - a, t + a, 0, w, 0.3 * k, 0.3 * (k + 1), "front ends top")
 
 
-# --- build ----------------------------------------------------------------------------------
+# --- build: the walls, floor and ceiling follow the corridor outline (curves, ramps) ----------
+def wall_rings():
+    """The corridor outline's rings in world (x, z), corridor on the left of travel."""
+    poly_all = orient(ml.corridors.simplify(0.02), 1.0)
+    for poly in getattr(poly_all, "geoms", [poly_all]):
+        for ring in [poly.exterior] + list(poly.interiors):
+            pts = [(x - ml.CX, y - ml.CY) for x, y in ring.coords]
+            out = [pts[0]]
+            for (x1, z1), (x2, z2) in zip(pts, pts[1:]):
+                # Split only where the floor climbs (ramps), so the courses follow it.
+                n = 1
+                if abs(ground(x1, z1) - ground(x2, z2)) > 0.01:
+                    n = max(1, math.ceil(math.hypot(x2 - x1, z2 - z1) / 2.0))
+                out += [(x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n) for k in range(1, n + 1)]
+            yield out
+
+
+STRIP_PIECE = 8.0  # Wall strips are cut into lightmap charts about this long.
+
+
+def strip(mesh, mat, row_a, row_b, normals, uv_a, uv_b):
+    """Quads between two rows of points along a wall (a_i, a_i+1, b_i+1, b_i), with shared
+    vertices: one connected surface, so the bake lays it out as one lightmap chart instead of
+    a sliver per quad, and smooth normals round the curves."""
+    # Pieces of about STRIP_PIECE m: a whole ring as one chart (100 m and more, thin) is
+    # squeezed to fit the lightmap and bakes nearly black.
+    pos, nor, idx, uv = mesh.parts.setdefault(mat, ([], [], [], []))
+    cuts, run = [0], 0.0
+    for i in range(1, len(row_a)):
+        run += math.dist(row_a[i - 1], row_a[i])
+        if run >= STRIP_PIECE and i < len(row_a) - 1:
+            cuts.append(i)
+            run = 0.0
+    cuts.append(len(row_a) - 1)
+    for s0, s1 in zip(cuts, cuts[1:]):
+        base = len(pos)
+        for row, uvs in ((row_a, uv_a), (row_b, uv_b)):
+            pos.extend(row[s0:s1 + 1])
+            nor.extend(normals[s0:s1 + 1])
+            uv.extend(uvs[s0:s1 + 1])
+        n = s1 - s0 + 1
+        for i in range(n - 1):
+            a0, a1, b0, b1 = base + i, base + i + 1, base + n + i, base + n + i + 1
+            idx.extend([a0, a1, b1, a0, b1, b0])
+
+
+def band(mesh, mat, ring, depth, y0, y1, faces=("front", "top", "bottom")):
+    """A strip along a wall ring: its front `depth` in from the wall, from y0 to y1 above the
+    floor. UVs: metres along the wall, -y."""
+    pts = [p for i, p in enumerate(ring) if i == 0 or math.dist(p, ring[i - 1]) > 1e-6]
+    closed = math.dist(pts[0], pts[-1]) < 1e-6
+    seg_n = []
+    for (x1, z1), (x2, z2) in zip(pts, pts[1:]):
+        l = math.hypot(x2 - x1, z2 - z1)
+        seg_n.append((-(z2 - z1) / l, (x2 - x1) / l))   # Into the corridor (left of travel).
+    vn, front, run, runs = [], [], 0.0, []
+    for i, (x, z) in enumerate(pts):
+        prev = seg_n[i - 1] if i > 0 else (seg_n[-1] if closed else seg_n[0])
+        nxt = seg_n[i] if i < len(seg_n) else (seg_n[0] if closed else seg_n[-1])
+        nx, nz = prev[0] + nxt[0], prev[1] + nxt[1]
+        l = math.hypot(nx, nz) or 1.0
+        nx, nz = nx / l, nz / l
+        miter = depth / max(0.5, nx * nxt[0] + nz * nxt[1])   # Keeps the depth round a corner.
+        vn.append((nx, 0.0, nz))
+        front.append((x + nx * miter, z + nz * miter))
+        if i > 0:
+            run += math.dist(pts[i - 1], pts[i])
+        runs.append(run)
+    hs = [ground(x, z) for x, z in pts]
+    lo = [h + y0 - (0.05 if y0 <= 0 else 0) for h in hs]
+    hi = [h + y1 for h in hs]
+    if "front" in faces:
+        strip(mesh, mat, [(f[0], y, f[1]) for f, y in zip(front, lo)],
+              [(f[0], y, f[1]) for f, y in zip(front, hi)], vn,
+              [(u, -y) for u, y in zip(runs, lo)], [(u, -y) for u, y in zip(runs, hi)])
+    up = [(0.0, 1.0, 0.0)] * len(pts)
+    if depth > 0 and "top" in faces:
+        strip(mesh, mat, [(f[0], y, f[1]) for f, y in zip(front, hi)],
+              [(p[0], y, p[1]) for p, y in zip(pts, hi)], up,
+              [(u, depth) for u in runs], [(u, 0.0) for u in runs])
+    if depth > 0 and "bottom" in faces:
+        strip(mesh, mat, [(p[0], y, p[1]) for p, y in zip(pts, lo)],
+              [(f[0], y, f[1]) for f, y in zip(front, lo)], [(0.0, -1.0, 0.0)] * len(pts),
+              [(u, 0.0) for u in runs], [(u, depth) for u in runs])
+
+
+for ring in wall_rings():
+    # The lit wall face (the "Maze Walls" rock behind it is not Static: its tops and outer
+    # faces would fill the lightmap without ever being seen from the tunnel), then the stone
+    # courses: skirting, two bands, cornice.
+    band(walls, "wall", ring, WALL_SKIN, 0.0, CEIL_Y, ("front",))
+    band(trim, "trim", ring, 0.1, 0.0, 0.35, ("front", "top"))
+    band(trim, "trim", ring, 0.07, 1.6, 1.74, ("front", "top"))  # The camera rides above.
+    band(trim, "trim", ring, 0.07, 3.2, 3.34, ("front", "top"))
+    band(trim, "trim", ring, 0.2, 5.2, CEIL_Y, ("front", "bottom"))
+
+# Floor slabs and ceiling over the whole corridor outline. The ceiling faces down only, so the
+# top-down menu view still looks into the maze.
+for poly in getattr(ml.corridors, "geoms", [ml.corridors]):
+    for c in ml.triangles(shapely.segmentize(poly, 1.0)):
+        pts = [(x - ml.CX, ml.height_at(x, y), y - ml.CY) for x, y in c]
+        n = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0]))
+        up = list(pts) if n[1] > 0 else [pts[0], pts[2], pts[1]]
+        arch.poly("tile", [(p[0], p[1] + 0.004, p[2]) for p in up], (0.0, 1.0, 0.0))
+        ceiling.poly("ceiling", [(p[0], p[1] + CEIL_Y, p[2]) for p in reversed(up)], (0.0, -1.0, 0.0))
+
 for ci, c in enumerate(corridors):
     f = Frame(c)
-    L, theme = c["L"], c["theme"]
+    theme = c["theme"]
     rng = random.Random(SEED * 1000 + ci)
     pillar_mat = "stone" if ci % 2 else "stone_b"
-    # Wall courses: skirting, two stone bands, cornice. A side runs on to the node where the
-    # node has no exit that way (T junctions, corners), so the courses stay unbroken.
-    for side in (1, -1):
-        ext = []
-        for node, t_end, sign in ((c["a"], 0.0, -1), (c["b"], L, 1)):
-            sd = (round(c["s"][0] * side), round(c["s"][1] * side))
-            if sd in node_dirs(node):
-                ext.append(t_end - sign * HALF)       # Stops at the block's corner.
-            elif len(node["ports"]) == 2:
-                ext.append(t_end + sign * HALF)       # Outer corner: up to the next wall.
-            else:
-                ext.append(t_end)                     # Wall runs on past the T junction.
-        t0, t1 = ext
-        # The lit wall face (the "Wall NN" box behind it is not Static: its tops, ends and
-        # back faces would fill the lightmap without ever being seen from the tunnel).
-        f.wbox(arch, "wall", side, t0, t1, WALL_SKIN, WALL_SKIN, 0, WALL_H, "front")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.1, 0, 0.35, "front top ends")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.07, 1.6, 1.74, "front top bottom ends")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.07, 3.2, 3.34, "front top bottom ends")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.2, 5.2, CEIL_Y, "front bottom ends")
-    # Heavy lintels where the corridor opens into a junction.
-    for tl in (HALF, L - HALF):
-        f.box(arch, "stone_b", tl - 0.3, tl + 0.3, -HALF, HALF, 4.45, CEIL_Y, "ends bottom")
+    t_lo, t_hi = c["t0"] + END, c["t1"] - END
+    # Heavy lintels where the corridor opens into a junction's curves.
+    for node, tl in ((c["a"], c["t0"] + 0.3), (c["b"], c["t1"] - 0.3)):
+        if len(ml.nb[node]) > 2:
+            f.box(arch, "stone_b", tl - 0.3, tl + 0.3, -HALF, HALF, 4.45, CEIL_Y, "ends bottom")
+    if t_hi - t_lo < 0:
+        continue
     # Stations: pillar pairs + a beam; the middle one of a long corridor is a gate (pylons).
-    n = int(round((L - 2 * END) / STATION)) + 1
-    ts = [END + k * (L - 2 * END) / (n - 1) for k in range(n)]
-    gate = n // 2 if (L >= 18 and theme in ("hall", "gallery", "steps")) else -1
+    n = max(1, int(round((t_hi - t_lo) / STATION)) + 1)
+    ts = [t_lo + k * (t_hi - t_lo) / (n - 1) for k in range(n)] if n > 1 else [(t_lo + t_hi) / 2]
+    gate = n // 2 if (t_hi - t_lo >= 12 and theme in ("hall", "gallery", "steps")) else -1
     for k, t in enumerate(ts):
         heavy = k == gate
         wf = 0.72 if heavy else 0.45   # Pillar front face, in from the wall.
@@ -514,23 +633,12 @@ for ci, c in enumerate(corridors):
                 steps(f, side, tb)
             elif r < (0.35 if theme == "gallery" else 0.5):
                 blocks(f, side, tb, rng)
-    # The corridor's floor and ceiling (lightmapped; the ground plane under the walls is not).
-    # The ceiling faces down only, so the top-down menu view still looks into the maze.
-    f.box(arch, "tile", HALF, L - HALF, -HALF, HALF, 0.0, 0.003, "top")
-    f.box(arch, "ceiling", HALF, L - HALF, -HALF, HALF, CEIL_Y - 0.003, CEIL_Y, "bottom")
-
-# Junction squares' floors and ceilings.
-for n in nodes.values():
-    x, z = n["position"][0], n["position"][2]
-    arch.box("tile", (x - HALF, 0.0, z - HALF), (x + HALF, 0.003, z + HALF), {(0, 1, 0)})
-    arch.box("ceiling", (x - HALF, CEIL_Y - 0.003, z - HALF), (x + HALF, CEIL_Y, z + HALF),
-             {(0, -1, 0)})
 
 models = os.path.join(content, "models/env")
 os.makedirs(models, exist_ok=True)
 os.makedirs(os.path.join(content, "materials/env"), exist_ok=True)
 MESHES = {"architecture": arch, "props": props, "flames": flames, "trim": trim,
-          "details": details}
+          "details": details, "ceiling": ceiling, "walls": walls}
 for old in ("grout.glb", "grout.glb.import.json"):     # Made by an earlier version.
     if os.path.exists(os.path.join(models, old)):
         os.remove(os.path.join(models, old))
@@ -584,15 +692,13 @@ scene_floor = next(e for e in scene["entities"] if e["name"] == "Floor")
 # Deleting a group deletes its children too.
 cmds = [{"cmd": "entity.delete", "id": e["id"]} for e in scene["entities"]
         if e["id"].startswith("e_e9a7") and not e.get("parent", "").startswith("e_e9a7")]
+# The rock ("Maze Walls", tools/maze_layout.py) stays for the menu view, behind the lit wall
+# faces: not Static (Env Architecture holds the lit faces), the cheap `wall` material.
 for e in scene["entities"]:
-    if e["name"].startswith("Wall "):
-        p = e["components"]["Transform"]["position"]
-        s = e["components"]["Transform"]["scale"]
-        cmds.append({"cmd": "component.set", "id": e["id"], "component": "Transform",
-                     "value": {"position": [p[0], WALL_H / 2, p[2]],
-                               "scale": [s[0], WALL_H / 2, s[2]]}})
-        if "Static" in e["components"]:  # Env Architecture holds the lit wall faces.
-            cmds.append({"cmd": "component.remove", "id": e["id"], "component": "Static"})
+    if e["name"] == "Maze Walls" and "Static" in e["components"]:
+        cmds.append({"cmd": "component.remove", "id": e["id"], "component": "Static"})
+    if "DirectionalLight" in e["components"] and "AmbientLight" not in e["components"]:
+        cmds.append({"cmd": "entity.delete", "id": e["id"]})  # No sun underground.
 
 
 def entity(n, name, comps, layer=""):
@@ -604,7 +710,7 @@ names = list(MESHES)
 for name, key, path in PIECES:
     comps = {"Transform": {"position": list(region_centre(key))}, "Mesh": {"mesh": path}}
     if name != "flames":
-        comps["Static"] = {"lightmap_scale": DETAIL_SCALE} if name == "details" else {}
+        comps["Static"] = {"lightmap_scale": LIGHTMAP_SCALE[name]} if name in LIGHTMAP_SCALE else {}
     entity(0x200 + names.index(name) * 0x10 + key[0] * REGIONS + key[1],
            f"Env {name.capitalize()} {key[0] + 1}-{key[1] + 1}", comps, "scenery")
 # Dark, warm tomb air: no sun (a dungeon), a dim warm fill, fog swallowing the far end of each
@@ -635,7 +741,7 @@ if light["name"] != "Ambient Light":
 railway = next(e for e in scene["entities"] if "RailNetwork" in e["components"])
 cmds.append({"cmd": "component.set", "id": railway["id"], "component": "RailNetwork",
              "value": RAILWAY})
-if "Static" in scene_floor["components"]:  # The ground under the walls needs no lightmap.
+if "Static" in scene_floor["components"]:  # Under the lit slabs: needs no lightmap.
     cmds.append({"cmd": "component.remove", "id": ids["Floor"], "component": "Static"})
 json.dump(cmds, open(os.path.join(out_dir, "scene.json"), "w"), indent=1)
 print(f"{len(corridors)} corridors, {len(lamps)} lamps, "

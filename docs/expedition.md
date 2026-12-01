@@ -51,7 +51,7 @@ rails from the entrance.
 | # | Milestone | State |
 |---|---|---|
 | E0 | Lock the rules (this page) | done |
-| E1 | Pyramid labyrinth with dead ends, entrance and exits | done: [maze.md](maze.md); plain walls and daylight until the tunnel look is redone for the new shape; hunters already turn at dead ends |
+| E1 | Pyramid labyrinth with dead ends, entrance and exits | done: [maze.md](maze.md), with the Egyptian tunnel look rebuilt for curves and ramps ([environment.md](environment.md)); hunters already turn at dead ends |
 | E2 | Artifacts: meshes, Take rule, carried artifact, HUD slot | |
 | E3 | Escape and the expedition run, results screen | |
 | E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | |
