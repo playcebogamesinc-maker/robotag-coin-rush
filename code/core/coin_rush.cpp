@@ -7,12 +7,12 @@
 #include <cstdlib>
 #include <memory>
 #include <optional>
-#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "core/artifacts.hpp"
+#include "core/collection.hpp"
 #include "core/expeditions.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
@@ -36,10 +36,11 @@ const T* find_component(const scene::Entity& e) {
     return nullptr;
 }
 
-// The collection: the artifacts escaped with (ids). Kept while the app runs (Play Again, the
-// editor's Play / Stop); saving it on the phone is milestone E5 and waits for the engine's save
-// data (docs/engine-requests/save-data.md).
-std::set<std::string> g_collection;
+// The collection (code/core/collection.hpp): the artifacts escaped with. Kept while the app runs
+// (Play Again, the editor's Play / Stop); saving it across launches waits for the engine's save
+// data (engine request #6, docs/engine-requests/save-data.md): then load it with
+// Collection::from_text at start and save to_text() when it grows.
+Collection g_collection;
 
 // The run flow (milestone 5, docs/run-flow.md): the start screen, a 3-2-1 countdown with
 // everything frozen, play, pause, and the results screen with Play Again.
@@ -495,7 +496,7 @@ private:
             robots::trigger_robot_anim("victory", player_);
             if (carried >= 0) {
                 new_artifact_ =
-                    g_collection.insert(std::string(pedestals_->item(carried).looks->id)).second;
+                    g_collection.add(std::string(pedestals_->item(carried).looks->id));
             }
         } else if (carried >= 0) {
             if (scene::Entity* e = scene.find(artifacts_[static_cast<size_t>(carried)].id))
@@ -601,6 +602,25 @@ private:
         return out + "]";
     }
 
+    // The collection for the menu and its screen: `points`, `unlock_points` (Location 2),
+    // `location2` (unlocked) and `artifacts`: the table with what is owned,
+    // [{"id", "name", "rarity", "points", "owned"}, ...] (Common to Legendary).
+    static std::string collection_fields() {
+        std::string list = "[";
+        for (const ArtifactInfo& a : artifacts()) {
+            if (list.size() > 1) list += ',';
+            list += "{\"id\":\"" + std::string(a.id) + "\",\"name\":\"" + std::string(a.name) +
+                    "\",\"rarity\":\"" + std::string(rarity_id(a.rarity)) +
+                    "\",\"points\":" + std::to_string(rarity_points(a.rarity)) +
+                    ",\"owned\":" + (g_collection.has(std::string(a.id)) ? "true" : "false") + "}";
+        }
+        list += "]";
+        return ",\"points\":" + std::to_string(g_collection.points()) +
+               ",\"unlock_points\":" + std::to_string(kLocation2Points) +
+               ",\"location2\":" + (g_collection.location2_unlocked() ? "true" : "false") +
+               ",\"artifacts\":" + list;
+    }
+
     void publish() const {
         const int count = phase_ == Phase::Countdown
                               ? static_cast<int>((countdown_ + 59) / 60)  // 3, 2, 1.
@@ -610,6 +630,7 @@ private:
             "run", "{\"outcome\":\"" + outcome_ + "\"" +
                        ",\"time\":" + std::to_string(ticks_ / 60) +
                        ",\"collection\":" + std::to_string(g_collection.size()) +
+                       collection_fields() +
                        ",\"new_artifact\":" + flag(new_artifact_) +
                        ",\"exit_offer\":" + flag(exit_offer_) +
                        ",\"caught\":" + flag(caught_) + ",\"caught_by\":\"" + caught_by_ + "\"" +

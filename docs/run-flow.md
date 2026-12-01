@@ -9,7 +9,7 @@ the old coin chase's flow was milestone 5). Code: the `Run` system in
 
 | Phase | What you see | Robots | Leaves by |
 |---|---|---|---|
-| `menu` | Start screen: "Location: Egyptian Pyramid", one-line rules, the collection (N / 5), one card per expedition (title, one line, its hunters as coloured dots, **Start**) | all held | Start on a card |
+| `menu` | Expedition select: "Egyptian Pyramid", one-line rules, one card per expedition (title, one line, its hunters as coloured dots, **Start**), the Location 2 card (locked / coming soon), **Collection N / 5 · P points** (opens the collection screen, [expedition.md](expedition.md) "Collection") | all held | Start on a card |
 | `countdown` | Dark overlay with 3, 2, 1 (one second each) | all held; the player is already at the entrance | after 3 s -> `playing` |
 | `playing` | HUD: the carried artifact (top: picture in a rarity ring and its name, or "No artifact"), next-turn plate under it, pause button (top right); panels at the bottom: Take, A fake!, Leave | player drives, hunters released on their timers | Pause, an exit, a catch |
 | `paused` | Pause menu: **Resume**, **Restart**, **Menu**; artifacts stop turning | all held | Resume (player and released hunters go again), Restart (= Play), Menu |
@@ -61,6 +61,8 @@ The UI reads one model, `run` (C++ -> TSX), and sends requests back.
 | `outcome` | `escaped`, `lost`, or empty while the run is on |
 | `time` | seconds explored this run (after the countdown) |
 | `collection`, `new_artifact` | artifacts recovered so far; this escape added a new one |
+| `points`, `unlock_points`, `location2` | the collection's points, the points Location 2 needs, unlocked |
+| `artifacts` | the artifact table with what is owned: `id`, `name`, `rarity`, `points`, `owned` (the collection screen) |
 | `exit_offer` | parked at an exit empty-handed: the Leave panel |
 | `caught`, `caught_by` | as in milestone 4 |
 | `hunters` | how many hunters run in this expedition |
@@ -81,7 +83,7 @@ phase, is ignored.
   engine request #6, `engine-requests/save-data.md` (milestone E5).
 - **Auto-pause when the app goes to the background** needs a signal from the engine (same
   request, part B).
-- The start screen lists the two expeditions (E4); the locked Location 2 card is E5.
+- Location 2 has no content: unlocked, its card says "Coming soon!".
 - The next-turn arrow is one of four images (`content/ui/icons/turn_*.png`) that changes with the plan; the rotating animation is polish.
 
 Crash reports (engine): the run leaves breadcrumbs (run started where, artifact taken, fake
