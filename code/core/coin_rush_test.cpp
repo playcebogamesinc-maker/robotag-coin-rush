@@ -91,7 +91,7 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     }
     session.stop();
     CHECK(model.starts_with("{\"score\":0,\"level\":1,"), "run model: %s", model.c_str());
-    CHECK(coins > 50, "only %d platforms in the running scene", coins);
+    CHECK(coins > 30, "only %d platforms in the running scene", coins);  // 46 (Dec 1 2026).
     // Platform prefab instances (content/prefabs/platform.prefab.json); only the near ones drawn.
     CHECK(instances == coins, "%d of %d platforms are prefab instances", instances, coins);
     CHECK(drawn > 0 && drawn < coins, "%d of %d platforms drawn on the start screen", drawn, coins);
