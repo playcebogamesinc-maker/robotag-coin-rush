@@ -1,10 +1,12 @@
 #pragma once
 
-// Coins and levels (docs/gameplay.md "Coins, levels and scoring"): coins line every rail of the
-// maze at even spacing, the player picks them up by driving over them, and clearing the board
-// starts the next level, where every coin comes back in the same spot, in a new colour and
-// worth twice as much. Clearing level 5 wins the run. No scene or graphics here: the run
-// (coin_rush.cpp) puts the coins in the scene and feeds the player's position in.
+// Platforms and levels (docs/gameplay.md "Coins, levels and scoring", docs/platforms.md): the
+// coins became platform buttons (Vlad, Dec 1 2026). Platforms line every rail of the maze at
+// even spacing, the player lights them up by driving over them, and once all are lit they go
+// dark and the next level (round) starts, where they light up in a new colour and are worth
+// twice as much. Clearing level 5 wins the run. The code keeps the coin names ("coin" = one
+// platform spot). No scene or graphics here: the run (coin_rush.cpp) puts the platforms in the
+// scene and feeds the player's position in.
 
 #include <array>
 #include <string>
@@ -16,34 +18,41 @@
 
 namespace coin_rush {
 
-// Metres between coins along a rail (each rail gets a whole number of coins, as close to
-// this as fits, the end ones half a gap from its nodes).
-inline constexpr float kCoinSpacing = 3.0f;
-// Coins float this high above the track (where the wheel rides: rails::ride_height).
-inline constexpr float kCoinHeight = 0.5f;
-// A coin is picked up when the player robot is this close to it (on the ground plane).
+// Metres between platforms along a rail (each rail gets a whole number of them, as close to
+// this as fits, the end ones half a gap from its nodes). Coins were 3 m apart; a platform is
+// 1.3 m long, so 6 m keeps the track readable.
+inline constexpr float kCoinSpacing = 6.0f;
+// Platforms sit on the track where the wheel rides (rails::ride_height): their origin is the
+// groove floor (tools/platform.py).
+inline constexpr float kCoinHeight = 0.0f;
+// A platform lights up when the player robot is this close to its middle (on the ground plane).
 inline constexpr float kPickupRadius = 1.0f;
+// The platforms' glow while off (content/materials/, tools/platform.py).
+inline constexpr const char* kPlatformOff = "materials/platform_off.material.json";
 
 struct Level {
     int points;            // Per coin.
     const char* colour;    // As the design names it.
-    const char* material;  // The coins' material (content/).
+    const char* material;  // The lit platforms' glow material (content/).
+    const char* effect;    // Played where a platform lights up (content/fx/<effect>.fx.json).
 };
 
 // The five levels of a run, in order.
 inline constexpr std::array<Level, 5> kLevels = {{
-    {1, "yellow", "materials/coin_yellow.material.json"},
-    {2, "green", "materials/coin_green.material.json"},
-    {4, "blue", "materials/coin_blue.material.json"},
-    {8, "red", "materials/coin_red.material.json"},
-    {16, "violet", "materials/coin_violet.material.json"},
+    {1, "yellow", "materials/platform_yellow.material.json", "platform_yellow"},
+    {2, "green", "materials/platform_green.material.json", "platform_green"},
+    {4, "blue", "materials/platform_blue.material.json", "platform_blue"},
+    {8, "red", "materials/platform_red.material.json", "platform_red"},
+    {16, "violet", "materials/platform_violet.material.json", "platform_violet"},
 }};
 
-// Where a coin sits: `s` metres along rail `rail`, at `position` (world, above the rail).
+// Where a platform sits: `s` metres along rail `rail`, at `position` (world, on the rail),
+// facing along the rail (`forward`, the direction of travel).
 struct CoinSpot {
     std::string rail;
     float s = 0.0f;
     glm::vec3 position{0.0f};
+    glm::vec3 forward{0.0f, 0.0f, -1.0f};
 };
 
 // Every coin of a maze: along each rail (not the corner rails inside junctions), in rail order.
