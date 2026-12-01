@@ -2,10 +2,10 @@
   "type": "model_import",
   "version": 1,
   "materials": {
-    "block": "materials/env/block.material.json",
-    "clay": "materials/env/clay.material.json",
-    "gold": "materials/env/gold.material.json",
-    "iron": "materials/env/iron.material.json",
-    "statue": "materials/env/statue.material.json"
+    "door": "materials/env/door.material.json",
+    "frame": "materials/env/frame.material.json",
+    "hazard": "materials/env/hazard.material.json",
+    "orange": "materials/env/orange.material.json",
+    "white": "materials/env/white.material.json"
   }
 }

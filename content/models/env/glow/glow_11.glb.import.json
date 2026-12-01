@@ -2,6 +2,6 @@
   "type": "model_import",
   "version": 1,
   "materials": {
-    "trim": "materials/env/trim.material.json"
+    "screen": "materials/env/screen.material.json"
   }
 }

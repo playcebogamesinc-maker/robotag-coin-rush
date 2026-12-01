@@ -50,6 +50,14 @@ inline constexpr std::array<Level, 5> kLevels = {{
     {16, "violet", "materials/platform_violet.material.json", "platform_violet"},
 }};
 
+// The ceiling lamp strips (tools/environment.py, docs/environment.md): the entities whose mesh
+// is in this folder glow in the round's colour, like the platforms (Vlad, Dec 1 2026).
+inline constexpr const char* kCeilingLightsFolder = "models/env/ceiling_lights/";
+// The strips' material for a level: materials/env/ceiling_light_<colour>.material.json.
+inline std::string ceiling_material(const Level& level) {
+    return std::string("materials/env/ceiling_light_") + level.colour + ".material.json";
+}
+
 // Where a platform sits: `s` metres along rail `rail`, at `position` (world, on the rail),
 // facing along the rail (`forward`, the direction of travel).
 struct CoinSpot {

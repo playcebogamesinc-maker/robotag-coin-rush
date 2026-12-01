@@ -29,8 +29,8 @@
           "rotation": [-45.0, -40.0, 0.0]
         },
         "AmbientLight": {
-          "color": [0.5, 0.6, 0.85],
-          "intensity": 0.1
+          "color": [0.55, 0.65, 0.9],
+          "intensity": 0.04
         }
       }
     },
@@ -55,15 +55,15 @@
           "ao_distance": 0.8
         },
         "Look": {
-          "exposure": 0.6,
-          "contrast": 1.12,
-          "saturation": 0.95,
-          "vignette": 0.4,
-          "bloom": 0.5,
+          "exposure": 0.65,
+          "contrast": 1.1,
+          "saturation": 1.0,
+          "vignette": 0.45,
+          "bloom": 0.6,
           "fog": 1.0,
-          "fog_start": 7.0,
+          "fog_start": 8.0,
           "fog_end": 34.0,
-          "fog_color": [0.016, 0.009, 0.005],
+          "fog_color": [0.004, 0.005, 0.008],
           "fog_from_sky": false
         }
       }
