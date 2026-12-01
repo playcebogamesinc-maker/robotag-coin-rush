@@ -1,0 +1,10 @@
+{
+  "type": "material",
+  "version": 2,
+  "family": "unlit",
+  "base_color": [
+    0.3,
+    0.22,
+    0.17
+  ]
+}

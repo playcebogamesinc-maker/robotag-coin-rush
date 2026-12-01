@@ -1,0 +1,27 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "entities": [
+    {
+      "id": "e_c0150001",
+      "name": "Platform",
+      "components": {
+        "Mesh": {
+          "mesh": "models/platform/platform.glb",
+          "material": "materials/platform.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_c0150002",
+      "name": "Glow",
+      "parent": "e_c0150001",
+      "components": {
+        "Mesh": {
+          "mesh": "models/platform/platform_glow.glb",
+          "material": "materials/platform_off.material.json"
+        }
+      }
+    }
+  ]
+}

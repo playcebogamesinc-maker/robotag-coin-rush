@@ -1,0 +1,8 @@
+{
+  "type": "model_import",
+  "version": 1,
+  "lods": 0,
+  "materials": {
+    "platform_glow": "materials/platform_off.material.json"
+  }
+}
