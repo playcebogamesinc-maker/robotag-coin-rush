@@ -13,9 +13,9 @@ after coins: one "coin" = one platform spot; `docs/coins.md` for the levels and 
   instances of `prefabs/platform.prefab.json` under the "Platforms" group. Move, add or delete
   them freely; the game takes every instance in the scene (in name order) as one spot and only
   changes its Glow's material. `tools/platform_layout.py` lays them out from scratch (it
-  replaces the layer): 115 platforms, one every ~2.5 m along each rail, on the track
+  replaces the layer): 119 platforms, one every ~2.5 m along each rail, on the track
   (ride height) and turned along it (`CoinSpot::forward`), only on the plain segment: never on a
-  junction or its entrance (each end keeps the node's `junction_radius` + 0.8 m clear,
+  junction or its entrance (each end keeps the node's `junction_radius` + 0.5 m clear,
   `kJunctionGap`). Every junction and corner has radius 2 (Dec 1 2026).
 - Driving within 1 m of a platform's middle lights it (`kPickupRadius`): its Glow takes the
   level's material (`Level::material`, `platform_<colour>`), `fx/platform_<colour>.fx.json` plays
@@ -25,7 +25,12 @@ after coins: one "coin" = one platform spot; `docs/coins.md` for the levels and 
   them in the next colour (yellow, green, blue, red, violet), worth double. Level 5 cleared = win.
 - Platforms farther than 30 m from the player aren't drawn (`kCoinDrawDistance`).
 
-## Look (option A, chosen Dec 1 2026)
+## Look (option A, chosen Dec 1 2026; trimmed to the groove plate the same day)
+
+After the first playtest only the part inside the rails stayed: a dark gold plate in the groove
+that the wheel rolls over, with its glowing middle (0.26 x 0.6 m). The stone and gold frame
+described below was dropped.
+
 
 A Clash of Clans TH9 wall laid flat: dark purple stone blocks on both sides of the track, a gold
 frame with gold corner spikes, light strips along the track and a glowing plate in the groove the

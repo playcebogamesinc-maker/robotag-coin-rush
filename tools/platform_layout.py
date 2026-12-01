@@ -13,7 +13,7 @@ The maze's rails are straight node to node (tools/maze_layout.py).
 import json, math, os, re, sys
 
 SPACING = 2.5        # Metres between platforms (was 6 when spawned: too rare).
-JUNCTION_GAP = 0.8   # Half a platform (0.38 m) + a gap past the junction curves.
+JUNCTION_GAP = 0.5   # Half a platform (0.3 m) + a small gap past the junction curves.
 PREFAB = "prefabs/platform.prefab.json"
 GROUP_ID = "e_c0160000"
 SCENE_ID = "s_c014a001"

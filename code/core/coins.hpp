@@ -27,8 +27,8 @@ inline constexpr float kCoinSpacing = 2.5f;
 inline constexpr float kCoinHeight = 0.0f;
 // Platforms stay this far past the end of a junction's curves (the node's junction_radius: a
 // 90 degree turn leaves each arm that far from the node), so none sits on a junction or its
-// entrance (Vlad, Dec 1 2026): half a platform (0.38 m) + a gap.
-inline constexpr float kJunctionGap = 0.8f;
+// entrance (Vlad, Dec 1 2026): half a platform (0.3 m) + a small gap.
+inline constexpr float kJunctionGap = 0.5f;
 // A platform lights up when the player robot is this close to its middle (on the ground plane).
 inline constexpr float kPickupRadius = 1.0f;
 // The platforms' glow while off (content/materials/, tools/platform.py).
