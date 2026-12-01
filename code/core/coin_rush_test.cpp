@@ -149,6 +149,26 @@ void test_coin_spots(const coin_rush::Maze& maze) {
     std::printf("coin_rush_test: %zu platforms on %zu rails\n", spots.size(), per_rail.size());
 }
 
+// The platforms placed in the editor (layer "platforms", tools/platform_layout.py): plenty of
+// them, on the rails' height, none on a junction or its entrance (past the junction curves +
+// half a platform).
+void test_placed_platforms(const coin_rush::Maze& maze, const scene::Scene& scene) {
+    int placed = 0;
+    for (const scene::Entity& e : scene.entities) {
+        if (e.prefab != "prefabs/platform.prefab.json") continue;
+        ++placed;
+        const glm::vec3 p = e.transform.position;
+        for (const rails::Node& n : maze.graph.nodes) {
+            const glm::vec2 d(p.x - n.data.position.x, p.z - n.data.position.z);
+            CHECK(glm::length(d) >= n.data.junction_radius + 0.38f,
+                  "%s is %.2f m from junction %s", e.name.c_str(),
+                  static_cast<double>(glm::length(d)), n.id.c_str());
+        }
+    }
+    CHECK(placed > 100, "only %d platforms placed in the scene", placed);
+    std::printf("coin_rush_test: %d platforms placed in the scene\n", placed);
+}
+
 // Levels: clearing the board brings every coin back worth double, level 5 wins, a coin is
 // picked up only once.
 void test_levels(const coin_rush::Maze& maze) {
@@ -198,7 +218,7 @@ void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& con
             model = run_model(session, model);
         }
         // Platforms far from the player aren't drawn (fog), so count only the ones nearby: a 4 s
-        // drive stays well inside that distance. A Glow's place is its platform's (its parent).
+        // drive stays well inside that distance. A Glow's place is its platform's (its instance).
         glm::vec3 player{0.0f};
         std::map<std::string, glm::vec3> platforms;
         for (const scene::Entity& e : session.scene().entities) {
@@ -207,7 +227,7 @@ void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& con
         }
         int lit = 0;
         for (const scene::Entity& e : session.scene().entities) {
-            const auto p = platforms.find(e.parent);
+            const auto p = platforms.find(e.instance);
             if (e.name == "Glow" && p != platforms.end() && e.mesh &&
                 e.mesh->material == std::string(coin_rush::kLevels[0].material) &&
                 glm::length(p->second - player) < 25.0f) {
@@ -803,6 +823,7 @@ int main() {
         test_maze_rules(*maze, *scene);
         test_maze_check_catches_dead_end(*maze);
         test_coin_spots(*maze);
+        test_placed_platforms(*maze, *scene);
         test_levels(*maze);
         test_drive_picks_up_coins(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);

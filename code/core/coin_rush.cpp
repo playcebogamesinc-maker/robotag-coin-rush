@@ -35,8 +35,9 @@ const T* find_component(const scene::Entity& e) {
 
 // The platform prefab (content/prefabs/platform.prefab.json, the model from tools/platform.py,
 // docs/platforms.md): the root is the stone and gold body, its child "Glow" the parts that light
-// up; lighting a platform only changes the Glow's material. Spawned with runtime::spawn_prefab
-// when a run starts, turned along its rail.
+// up; lighting a platform only changes the Glow's material. The platforms are placed in the
+// editor (layer "platforms", tools/platform_layout.py; Vlad, Dec 1 2026): every instance of this
+// prefab in the scene is one.
 constexpr const char* kCoinPrefab = "prefabs/platform.prefab.json";
 
 // The platform's look as the prefab has it (read from the first spawned platform); the built-in
@@ -165,8 +166,8 @@ public:
             }
         }
         if (maze_) {
-            board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
-            spawn_coins(scene);
+            find_platforms(scene);
+            board_.emplace(spots_);
             start_hunters();
             paths_.emplace(maze_->graph);
             walls_ = wall_rects(scene);
@@ -285,41 +286,36 @@ private:
         for (const HunterBot& h : hunters_) robots::set_top_speed(h.id, speed);
     }
 
-    // One platform prefab instance per board spot, turned along its rail. Without the prefab (a
-    // scene with no content folder) plain entities with the built-in look stand in.
-    void spawn_coins(scene::Scene& scene) {
-        const bool prefab = runtime::preload_prefab(scene, kCoinPrefab);
-        for (size_t i = 0; i < board_->spots().size(); ++i) {
-            const CoinSpot& spot = board_->spots()[i];
-            const float yaw = glm::degrees(std::atan2(-spot.forward.x, -spot.forward.z));
-            std::string id = prefab ? runtime::spawn_prefab(scene, kCoinPrefab, spot.position, yaw)
-                                    : "";
+    // The platforms placed in the scene (prefab instances, in name order): one board spot each,
+    // with its Glow child. All dark to start with.
+    void find_platforms(scene::Scene& scene) {
+        std::vector<const scene::Entity*> found;
+        for (const scene::Entity& e : scene.entities) {
+            if (e.prefab == kCoinPrefab) found.push_back(&e);
+        }
+        std::sort(found.begin(), found.end(),
+                  [](const scene::Entity* a, const scene::Entity* b) { return a->name < b->name; });
+        for (const scene::Entity* e : found) {
+            CoinSpot spot;
+            spot.position = e->transform.position;
+            spots_.push_back(spot);
+            coins_.push_back(e->id);
             std::string glow;
-            if (id.empty()) {
-                scene::Entity& body = scene.add_entity("Platform " + std::to_string(i + 1));
-                body.transform.position = spot.position;
-                body.transform.rotation = {0.0f, yaw, 0.0f};
-                id = body.id;
-                scene::Entity& child = scene.add_entity("Glow");
-                child.parent = id;
-                glow = child.id;
-            } else {
-                for (const scene::Entity& e : scene.entities) {
-                    if (e.parent == id) glow = e.id;
-                }
-                if (i == 0) {
-                    const scene::Entity* first = scene.find(id);
-                    const scene::Entity* light = scene.find(glow);
-                    if (first && first->mesh) coin_look_.body = *first->mesh;
-                    if (light && light->mesh) coin_look_.glow = *light->mesh;
-                }
+            for (const scene::Entity& c : scene.entities) {
+                if (c.instance == e->id) glow = c.id;  // The prefab's only part.
             }
-            if (scene::Entity* coin = scene.find(id)) {
-                coin->name = "Platform " + std::to_string(i + 1);
-                show_coin(*coin, scene.find(glow), coin_look_, nullptr);
-            }
-            coins_.push_back(std::move(id));
             glows_.push_back(std::move(glow));
+        }
+        if (!coins_.empty()) {  // The look as the prefab has it (edits in the editor count).
+            const scene::Entity* first = scene.find(coins_.front());
+            const scene::Entity* light = scene.find(glows_.front());
+            if (first && first->mesh) coin_look_.body = *first->mesh;
+            if (light && light->mesh) coin_look_.glow = *light->mesh;
+        }
+        for (size_t i = 0; i < coins_.size(); ++i) {
+            if (scene::Entity* glow = scene.find(glows_[i])) {
+                if (glow->mesh) glow->mesh->material = kPlatformOff;
+            }
         }
     }
 
@@ -351,7 +347,7 @@ private:
     // a random central spawn, then the countdown. Everything is held until "go".
     void new_run(scene::Scene& scene) {
         if (!board_) return;
-        board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
+        board_.emplace(spots_);
         draw_near_coins(scene);  // Every platform dark again.
         robots::set_held("", true);
         for (HunterBot& h : hunters_) {
@@ -534,7 +530,8 @@ private:
     std::optional<RailPaths> paths_;  // Rail distances for the hunter markers.
     std::vector<WallRect> walls_;     // What hides a hunter from the camera.
     std::vector<float> last_distance_;  // Each hunter's rail distance at the last marks.
-    std::vector<std::string> coins_;  // Platform (body) entity per board spot...
+    std::vector<CoinSpot> spots_;     // The placed platforms (board spots)...
+    std::vector<std::string> coins_;  // ...their (body) entities...
     std::vector<std::string> glows_;  // ...and its Glow child.
     CoinLook coin_look_;              // The platform prefab's meshes.
     int coins_drawn_ = 0;             // Platforms drawn after the last draw_near_coins.

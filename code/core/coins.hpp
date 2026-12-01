@@ -18,10 +18,10 @@
 
 namespace coin_rush {
 
-// Metres between platforms along a rail (each rail gets a whole number of them, as close to
-// this as fits, the end ones half a gap from its nodes). Coins were 3 m apart; a platform is
-// 1.3 m long, so 6 m keeps the track readable.
-inline constexpr float kCoinSpacing = 6.0f;
+// Metres between platforms along a rail in coin_spots (each rail gets a whole number of them, as
+// close to this as fits). The game uses the platforms placed in the editor
+// (tools/platform_layout.py lays them out with the same rule and spacing; Vlad, Dec 1 2026).
+inline constexpr float kCoinSpacing = 2.5f;
 // Platforms sit on the track where the wheel rides (rails::ride_height): their origin is the
 // groove floor (tools/platform.py).
 inline constexpr float kCoinHeight = 0.0f;
