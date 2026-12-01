@@ -7,7 +7,7 @@ and writes:
     and torch flame merged into five kinds of mesh (models/env/<kind>/, REGIONS);
   - OUT/scene.json: rt commands for the environment entities, the lamps, the light and the
     look (ids e_e9a7...; a rerun replaces them).
-Only static scenery: rails, coins, robots and UI are never touched.
+Only static scenery: rails, artifacts, robots and UI are never touched.
 
 Usage (from the engine root):
   python3 games/coin-rush/tools/environment.py games/coin-rush OUT

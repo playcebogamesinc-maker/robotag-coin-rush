@@ -1,11 +1,11 @@
 // Coin Rush's game UI, from the game code's "run" model (code/core/coin_rush.cpp) and back to
-// it with requests ("play", "pause", "resume", "menu", "take"). The run flow (docs/run-flow.md): start
-// screen -> 3-2-1 countdown -> play (HUD: score, pause button, premove arrow) <-> pause menu ->
-// results (Caught! / Cleared!, score, best, Play Again, Menu). Hunter badges show where the four
+// it with requests ("play", "pause", "resume", "menu", "take", "escape"). The expedition run
+// (docs/run-flow.md, docs/expedition.md): start screen -> 3-2-1 countdown -> exploring (HUD: the
+// carried artifact, pause button, next turn; Take / A fake! / Leave panels) <-> pause menu ->
+// results (Escaped! / Lost!, the artifact, time, Play Again, Menu). Hunter badges show where the
 // hunters are: on the screen edges when off screen, over the robots when on screen (markers.tsx,
-// docs/markers.md). The score is the only running total in play (docs/gameplay.md); the level
-// shows only as the coins' colour. Built by
-// `rt ui build games/coin-rush` (the editor rebuilds it on save). Skill: add-ui-screen.
+// docs/markers.md). No coins since E3. Built by `rt ui build games/coin-rush` (the editor
+// rebuilds it on save). Skill: add-ui-screen.
 import { mount, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
 import { Hud } from "./hud";
 import { HunterTag } from "./markers";
@@ -14,17 +14,16 @@ import { Countdown, PauseMenu, Results, StartScreen } from "./screens";
 declare module "@robotag/ui" {
     interface Models {
         run: {
-            score: number;
-            level: number;
-            coins_left: number;
-            won: boolean; // The last coin of level 5 is gone: Cleared!
-            caught: boolean; // A hunter touched the player: Caught!
+            outcome: "" | "escaped" | "lost"; // How the run ended ("" while it's on).
+            time: number; // Seconds explored this run.
+            collection: number; // Artifacts recovered so far (while the app runs, until E5).
+            new_artifact: boolean; // Escaped with an artifact not in the collection before.
+            exit_offer: boolean; // Parked at an exit empty-handed: the Leave panel.
+            caught: boolean; // A hunter touched the player: Lost!
             caught_by: string;
             hunters: number;
             phase: "menu" | "countdown" | "playing" | "paused" | "over";
             countdown: number; // 3, 2, 1 in the countdown, else 0.
-            best: number; // Best score so far.
-            new_best: boolean; // This run beat it (results).
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.
             spawn: string; // The node this run started on.
             // The artifacts (docs/artifacts.md): parked at one, the Take button offers it.

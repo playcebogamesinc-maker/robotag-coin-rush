@@ -4,7 +4,7 @@ Built from basic shapes (boxes and low-poly turned shapes) with stone textures, 
 reference images (Nov 27 2026) and "Look and feel" in [gameplay.md](gameplay.md). Rebuilt on
 Dec 1 2026 for the expedition labyrinth ([maze.md](maze.md): curved corridors 5 m wide, ramps):
 walls, stone courses, floor and ceiling now follow the corridor outline and the floor height. Static
-scenery only: rails, coins, robots and UI are untouched. Uses the engine's M19 / M20 features
+scenery only: rails, artifacts, robots and UI are untouched. Uses the engine's M19 / M20 features
 (baked lamps, directional lightmaps, denoiser, fog, textures, corner darkening, outlines).
 
 ## What's there

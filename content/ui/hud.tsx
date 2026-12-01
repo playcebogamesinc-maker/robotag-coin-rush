@@ -1,10 +1,10 @@
-// The HUD in play, in the tunnels' style (dark bronze plates with gold rims): the score at the
-// top centre with a coin, a round pause button in the top right corner, the next turn (the
-// premove queued for the next intersection) in a round plate under the score, and the
-// off-screen hunters' badges on the screen edges under them (markers.tsx, docs/markers.md).
-// The expedition's artifact (docs/artifacts.md): a round slot right of the score holds the
-// carried artifact (its picture in a ring of its rarity colour); parked at an artifact, a panel
-// at the bottom shows its name and rarity with the Take button; a fake shows "A fake!".
+// The HUD in play, in the tunnels' style (dark bronze plates with gold rims): the carried
+// artifact at the top centre (its picture in a ring of its rarity colour and its name, or "No
+// artifact"), a round pause button in the top right corner, the next turn (the premove queued
+// for the next intersection) in a round plate under it, and the off-screen hunters' badges on
+// the screen edges (markers.tsx, docs/markers.md). Panels at the bottom: parked at an artifact,
+// its name and rarity with the Take button (docs/artifacts.md); a fake shows "A fake!"; parked
+// at an exit empty-handed, "Leave without an artifact?" (docs/run-flow.md).
 // Touches outside the buttons pass through to the game (swipes).
 import { useModel, request, theme, SafeArea, Show, createSignal, type ElementProps } from "@robotag/ui";
 import { EdgeMarkers } from "./markers";
@@ -16,8 +16,6 @@ const kStyle = {
     rimInner: "#6e4a1c", // Dark gold line inside the rim.
     text: "#ffecbe",
     label: "#ebd2a0",
-    coin: "#ffcd28",
-    coinLine: "#784c0a",
     turn: "#46e1cd", // Turquoise, like the map's rails.
     fake: "#ff8a6a",
 };
@@ -31,30 +29,35 @@ const kRarity: Record<string, string> = {
 };
 const rarityName = (r: string) => r.toUpperCase();
 
-// The carried artifact: an empty dim slot, or its picture in a ring of its rarity colour.
-function ArtifactSlot() {
+// The carried artifact: its picture in a ring of its rarity colour and its name; dim when none.
+function ArtifactPlate() {
     const run = useModel("run");
     const carried = () => run()?.carried ?? "";
+    const color = () => kRarity[run()?.carried_rarity || "common"];
     return (
-        <view style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
-            <Plate width={46} height={46} style={{ opacity: carried() ? 1 : 0.55 }}>
+        <Plate width={210} height={46} style={{ flexDirection: "row", gap: 10, paddingLeft: 6, justifyContent: "flex-start" }}>
+            <view
+                style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 18,
+                    borderColor: carried() ? color() : kStyle.rimInner,
+                    borderWidth: 2.5,
+                    alignItems: "center",
+                    justifyContent: "center",
+                }}
+            >
                 <Show when={carried() !== ""}>
-                    <view
-                        style={{
-                            position: "absolute",
-                            left: 4,
-                            top: 4,
-                            right: 4,
-                            bottom: 4,
-                            borderRadius: 19,
-                            borderColor: kRarity[run()?.carried_rarity ?? "common"],
-                            borderWidth: 2.5,
-                        }}
-                    />
-                    <image src={`ui/icons/artifact_${run()?.carried_icon}.png`} style={{ width: 32, height: 32 }} />
+                    <image src={`ui/icons/artifact_${run()?.carried_icon}.png`} style={{ width: 28, height: 28 }} />
                 </Show>
-            </Plate>
-        </view>
+            </view>
+            <Show
+                when={carried() !== ""}
+                fallback={<text style={{ color: kStyle.label, fontSize: 14, fontWeight: 600, opacity: 0.6 }}>No artifact</text>}
+            >
+                <text style={{ color: color(), fontSize: 15, fontWeight: 700 }}>{carried()}</text>
+            </Show>
+        </Plate>
     );
 }
 
@@ -100,6 +103,28 @@ function TakePanel() {
                 <Plate width={270} height={44}>
                     <text style={{ color: kStyle.label, fontSize: 14, fontWeight: 600 }}>One artifact per expedition</text>
                 </Plate>
+            </Show>
+            <Show when={run()?.exit_offer ?? false}>
+                <view
+                    style={{
+                        alignItems: "center",
+                        gap: 6,
+                        paddingTop: 12,
+                        paddingBottom: 14,
+                        paddingLeft: 22,
+                        paddingRight: 22,
+                        borderRadius: 18,
+                        backgroundColor: kStyle.plate,
+                        borderColor: kStyle.rim,
+                        borderWidth: 2,
+                    }}
+                >
+                    <text style={{ color: kStyle.rim, fontSize: 11, fontWeight: 700 }}>EXIT</text>
+                    <text style={{ color: kStyle.text, fontSize: 17, fontWeight: 600 }}>Leave without an artifact?</text>
+                    <Plate width={150} height={48} style={{ marginTop: 4 }} onPress={() => request("escape")}>
+                        <text style={{ color: kStyle.rim, fontSize: 20, fontWeight: 700 }}>LEAVE</text>
+                    </Plate>
+                </view>
             </Show>
             <Show when={offer() === "" && (run()?.fake ?? "") !== ""}>
                 <view
@@ -172,27 +197,9 @@ export function Hud() {
                 {/* Hunters off screen: badges on the edges, under the plates. */}
                 <EdgeMarkers />
                 <SafeArea style={{ flex: 1, alignItems: "center" }}>
-                    {/* Score: a gold coin and the number; the carried artifact's slot right of it. */}
-                    <view style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: theme.space.lg + 4 }}>
-                    <view style={{ width: 46 }} />
-                    <Plate width={124} height={46} style={{ flexDirection: "row", gap: 12 }}>
-                        <view
-                            style={{
-                                width: 22,
-                                height: 22,
-                                borderRadius: 11,
-                                backgroundColor: kStyle.coin,
-                                borderColor: kStyle.coinLine,
-                                borderWidth: 1.5,
-                                alignItems: "center",
-                                justifyContent: "center",
-                            }}
-                        >
-                            <view style={{ width: 12, height: 12, borderRadius: 6, borderColor: "#c88c14", borderWidth: 1 }} />
-                        </view>
-                        <text style={{ color: kStyle.text, fontSize: 26, fontWeight: 600 }}>{String(run()?.score ?? 0)}</text>
-                    </Plate>
-                    <ArtifactSlot />
+                    {/* The carried artifact. */}
+                    <view style={{ marginTop: theme.space.lg + 4 }}>
+                        <ArtifactPlate />
                     </view>
                     {/* Next turn: the queued premove, empty plate when none. */}
                     <view style={{ alignItems: "center", gap: 3, marginTop: 12 }}>

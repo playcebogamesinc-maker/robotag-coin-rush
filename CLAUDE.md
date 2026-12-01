@@ -21,13 +21,12 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `coin_rush.rtproject`: name, start scene, `"game": "coin_rush"`, app id `com.playcebo.coinrush`, launcher icon `content/app/icon.png`.
 - `content/`: scenes, materials, robots, settings, `ui/` (paths in documents are relative to it).
 - `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots|artifacts>.layer.json`;
-  `content/prefabs/`: coin, robot, hunter, torch / fire-bowl lights (`docs/scene.md`).
+  `content/prefabs/`: robot, hunter, torch / fire-bowl lights (`docs/scene.md`).
   Python tools read the scene with its layers via `tools/scene_file.py`.
 - `content/settings/quality.json`: quality profiles and perf budgets (`rt perf`, CI).
 - `code/`: the game's C++ (`rt_add_game(coin_rush ...)`), built with the engine; tests run in
   ctest (`-L game:coin_rush`).
-- `code/core/coins.hpp`: coins along the rails, pickup, levels and score (`docs/coins.md`).
-- `code/core/coin_rush.cpp`: the `Run` system: run flow (menu, countdown, play, pause, results), the `run` UI model and requests (`docs/run-flow.md`).
+- `code/core/coin_rush.cpp`: the `Run` system: the expedition run (menu, countdown, play, pause, results; exits = escape, caught = lost; no coins since E3), the `run` UI model and requests (`docs/run-flow.md`).
 - `code/core/hunters.hpp`: the hunters' brains: targets, exit choice, release, scatter / chase,
   speed per level, catches (`docs/hunters.md`).
 - `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, player spawns).
@@ -39,8 +38,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `code/core/maze.hpp`: the maze's places (entrance, exits, pedestals, homes) and rules (`check_maze`, `entrance_start`).
 - `tools/environment.py`: the level look (Egyptian tunnels from basic shapes, built on the labyrinth from `maze_layout.py`; run it after it) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
-- `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
-- `tools/coin_sound.py`: the coin pickup sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` when a coin is taken (`docs/coins.md` "Pickup").
+- `tools/coin_sound.py`: the "blip" sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` on Take (`docs/artifacts.md`; it was the coins' pickup sound).
 
 ## Milestones
 
@@ -48,7 +46,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 |---|---|---|
 | 1 | Project setup: project, test track, player robot, first system (`run` model -> score HUD), test | done |
 | 2 | The maze: the real rail labyrinth (loops, 12 / 18 / 24 m corridors, corner homes, central spawns) | done: `docs/maze.md`, `tools/maze_layout.py`, `MazeSpot`, `code/core/maze.hpp` (random spawn: `robots::place_robot` exists now, wired with the run flow in M5) |
-| 3 | Coins and score: coins along rails, pickup, 5 levels with doubling value and colours | done: `docs/coins.md`, `code/core/coins.hpp` (`coin_spots`, `CoinBoard`), coin materials; win after level 5 is only a flag until the run flow (M5) |
+| 3 | Coins and score: coins along rails, pickup, 5 levels with doubling value and colours | done, then removed in E3 (Vlad, Dec 1 2026: no coins in the expedition) |
 | 4 | Hunters: Blinky, Pinky, Inky, Clyde | done: `docs/hunters.md`, brains in `code/core/hunters.hpp`, driven with the engine's `set_driver` / `set_held` / `set_top_speed`, contact group "hunters", a catch ends the run |
 | 5 | Run flow and HUD: start screen, countdown, pause, results, best score, premove arrow | done: `docs/run-flow.md`, `Run` phases in `code/core/coin_rush.cpp`, screens in `content/ui/` (`hud.tsx`, `screens.tsx`), random spawn with `place_robot`; best score saved across launches waits for engine request #6 (`docs/engine-requests/save-data.md`) |
 | 6 | Hold-to-view map, then hunter markers | the map (and a minimap) failed playtests (Nov 30 2026) and is gone; replaced by hunter badges on the screen edges / over the robots, `docs/markers.md`; no engine change |
@@ -56,7 +54,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 7 | Playtest and tune on a phone | replaced by the expedition prototype (E0-E6, `docs/expedition.md`) |
 
-Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules, E1 labyrinth with dead ends done: `docs/maze.md`; E2 artifacts done: `docs/artifacts.md`; E3 escape next).
+Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules, E1 labyrinth with dead ends done: `docs/maze.md`; E2 artifacts done: `docs/artifacts.md`; E3 escape done, coins removed: `docs/run-flow.md`; E4 enemies per expedition next).
 
 ## Checks (from the engine root, `cd ../..`)
 

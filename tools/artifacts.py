@@ -9,7 +9,8 @@ stand on, their rarity glow and their HUD icons, placed on the labyrinth's pedes
   <out>/scene.json                      rt commands: layer "artifacts" with the pedestals and,
                                         per pedestal, "Artifact <item>" (the model, spinning)
                                         and "Artifact Glow <item>" (a LightShaft up from it in
-                                        its rarity colour)
+                                        its rarity colour); per exit "Exit Light <n>" (daylight
+                                        falling in at its end)
 
 The artifacts are drawn `unlit` (materials/artifact.material.json): they move (spin, carried
 over the robot) so neither the bake nor the probes light them, and the tunnels are dark. The
@@ -50,6 +51,10 @@ LOOKS = {"fake_common": "scarab", "fake_uncommon": "mask", "fake_rare": "crown",
 GLOW = {"common": [0.9, 0.88, 0.82], "uncommon": [0.25, 0.95, 0.35],
         "rare": [0.25, 0.55, 1.0], "legendary": [1.0, 0.72, 0.15]}  # = rarity_color()
 
+# The exits' daylight (a LightShaft from the ceiling down onto the robot's stop).
+EXIT_TOP = 5.5
+EXIT_LIGHT = {"color": [0.8, 0.9, 1.0], "intensity": 0.35, "size": [4.6, 5.5, 2.6], "fade": 0.4,
+              "softness": 0.7}
 PEDESTAL_TOP = 1.1   # The artifact stands on it, this high over the floor.
 SPIN = 40.0          # Degrees per second on the pedestal.
 SCALE = 1.35         # The models are drawn this much bigger (they read better next to the robot).
@@ -437,6 +442,21 @@ def main():
                                   "rotation": [180.0, 0.0, 0.0]},
                     "LightShaft": {"color": GLOW[RARITY[looks]], "intensity": 1.6,
                                    "size": [0.9, 3.6, 0.9], "fade": 1.4, "softness": 0.9}}}}]
+    # The exits: daylight falling in at the end, so an exit reads as a way out from down the
+    # corridor (docs/run-flow.md "Escape").
+    exits = [n for _, role, _, n in ml.spots if role == "exit"]
+    for i, n in enumerate(exits):
+        u = ml.unit(ml.nb[n][0], n)
+        x, y, z = ml.world(n)
+        floor = y - ml.RAIL_Y
+        yaw = math.degrees(math.atan2(-u[0], -u[1]))
+        cmds.append({"cmd": "entity.create", "entity": {
+            "id": f"e_a271{0x300 + i:04x}", "name": f"Exit Light {i + 1}", "layer": "artifacts",
+            "components": {
+                # A LightShaft runs down its -Y from the entity: from the ceiling to the floor.
+                "Transform": {"position": [r3(x + u[0] * 0.3), r3(floor + EXIT_TOP), r3(z + u[1] * 0.3)],
+                              "rotation": [0.0, r3(yaw), 0.0]},
+                "LightShaft": EXIT_LIGHT}}})
     json.dump(cmds, open(os.path.join(out_dir, "scene.json"), "w"), indent=1)
     print(f"{len(pedestals())} pedestals")
 

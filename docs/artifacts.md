@@ -30,7 +30,10 @@ Code: `code/core/artifacts.hpp` (`artifacts()`, `item_info`, `rarity_points`,
 - A **fake** is revealed the first time you stop on it: it turns dull grey, stops turning, its
   glow goes out and "A FAKE! Just a copy of the ..." shows for 2.5 s. It can't be taken.
 - Play Again puts everything back (artifacts on their pedestals, fakes unrevealed, nothing
-  carried). What happens to the carried artifact when you escape or are caught is E3.
+  carried). Escaping with it adds it to the collection, being caught loses it
+  ([run-flow.md](run-flow.md) "Escape and loss").
+- Take plays the "blip" sound (`content/fx/coin_pickup.fx.json`, `content/sounds/coin.wav`,
+  made by `tools/coin_sound.py`; once the coins' pickup sound, kept for Take).
 
 The `run` UI model (`content/ui/main.tsx`) carries `offer`, `offer_rarity`, `blocked`,
 `carried`, `carried_rarity`, `carried_icon` and `fake`; the request is `take`. The HUD parts

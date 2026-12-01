@@ -17,7 +17,6 @@
 
 #include "all_modules.hpp"
 #include "core/artifacts.hpp"
-#include "core/coins.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
 #include "core/maze.hpp"
@@ -74,124 +73,20 @@ std::string field(const std::string& json, const std::string& name) {
     return json.substr(begin, json.find_first_of(",}", begin) - begin);
 }
 
-// The run starts on level 1 with a score of 0 and puts its coins in the scene.
+// The run opens on the start screen with the run model published; no coins in the maze (E3).
 void test_run(const scene::Scene& scene, const std::string& content) {
     runtime::Session session;
     session.start(scene, content);
     for (int i = 0; i < 120; ++i) session.tick();
     const std::string model = run_model(session);
-    int coins = 0, drawn = 0, instances = 0;
+    int coins = 0;
     for (const scene::Entity& e : session.scene().entities) {
-        if (!e.name.starts_with("Coin ")) continue;
-        ++coins;
-        drawn += e.mesh ? 1 : 0;
-        instances += e.prefab == "prefabs/coin.prefab.json" ? 1 : 0;
+        if (e.name.starts_with("Coin")) ++coins;
     }
     session.stop();
-    CHECK(model.starts_with("{\"score\":0,\"level\":1,"), "run model: %s", model.c_str());
-    CHECK(coins > 100, "only %d coins in the running scene", coins);
-    // Coin prefab instances (content/prefabs/coin.prefab.json); only the near ones drawn.
-    CHECK(instances == coins, "%d of %d coins are coin prefab instances", instances, coins);
-    CHECK(drawn > 0 && drawn < coins, "%d of %d coins drawn on the start screen", drawn, coins);
-}
-
-// Coins line every rail at even spacing, off the nodes, one rail's coins in a row.
-void test_coin_spots(const coin_rush::Maze& maze) {
-    const std::vector<coin_rush::CoinSpot> spots = coin_rush::coin_spots(maze.graph);
-    rails::BakeCache bakes;
-    bakes.update(maze.graph);
-    std::map<std::string, std::vector<float>> per_rail;
-    for (const coin_rush::CoinSpot& c : spots) per_rail[c.rail].push_back(c.s);
-    CHECK(per_rail.size() == maze.graph.edges.size(), "coins on %zu of %zu rails", per_rail.size(),
-          maze.graph.edges.size());
-    for (const auto& [rail, s] : per_rail) {
-        const rails::EdgeBake* bake = bakes.find(rail);
-        if (!bake) continue;
-        const float gap = bake->length / static_cast<float>(s.size());
-        CHECK(gap > 2.5f && gap < 3.5f, "rail %s: coins %.2f m apart", rail.c_str(),
-              static_cast<double>(gap));
-        CHECK(s.front() > 1.0f && bake->length - s.back() > 1.0f, "rail %s: a coin on a node",
-              rail.c_str());
-    }
-    for (const rails::Node& n : maze.graph.nodes) {  // Nothing sits on a node (spawns).
-        for (const coin_rush::CoinSpot& c : spots) {
-            const glm::vec2 d(c.position.x - n.data.position.x, c.position.z - n.data.position.z);
-            CHECK(glm::length(d) > coin_rush::kPickupRadius,
-                  "coin on rail %s within reach of node %s", c.rail.c_str(), n.id.c_str());
-        }
-    }
-    std::printf("coin_rush_test: %zu coins on %zu rails\n", spots.size(), per_rail.size());
-}
-
-// Levels: clearing the board brings every coin back worth double, level 5 wins, a coin is
-// picked up only once.
-void test_levels(const coin_rush::Maze& maze) {
-    coin_rush::CoinBoard board(coin_rush::coin_spots(maze.graph));
-    const int n = static_cast<int>(board.spots().size());
-    const glm::vec3 first = board.spots()[0].position;
-    CHECK(board.collect(first).points == 1, "the first coin isn't worth 1");
-    CHECK(board.collect(first).points == 0, "a coin was picked up twice");
-    CHECK(board.collect(glm::vec3(1000.0f)).taken.empty(), "a coin out of reach was picked up");
-    int expected = 0;
-    for (int level = 1; level <= 5; ++level) {
-        CHECK(board.level() == level, "level %d, expected %d", board.level(), level);
-        CHECK(board.level_info().points == 1 << (level - 1), "level %d is worth %d", level,
-              board.level_info().points);
-        expected += n << (level - 1);
-        bool cleared = false;
-        for (int i = 0; i < n; ++i) {
-            if (board.out(i))
-                cleared |=
-                    board.collect(board.spots()[static_cast<size_t>(i)].position).level_cleared;
-        }
-        CHECK(cleared, "level %d didn't clear", level);
-        CHECK(board.score() == expected, "score %d after level %d, expected %d", board.score(),
-              level, expected);
-        if (level < 5)
-            CHECK(board.left() == n, "level %d: %d coins back of %d", level + 1, board.left(), n);
-    }
-    CHECK(board.won(), "clearing level 5 didn't win the run");
-    CHECK(board.collect(first).points == 0, "a coin was picked up after the win");
-}
-
-// Driving picks coins up: the player swipes away from the spawn, the score goes up and the
-// coins it drove over are gone from the scene.
-void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& content) {
-    int best = 0;
-    for (const float dy : {-300.0f, 300.0f}) {
-        runtime::Session session;
-        session.start(scene, content);
-        start_playing(session);
-        const float w = 540.0f, h = 1170.0f;
-        session.pointer({runtime::PointerEvent::Type::Down, 270.0f, 600.0f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Move, 270.0f, 600.0f + dy * 0.5f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Up, 270.0f, 600.0f + dy, w, h});
-        std::string model;
-        for (int i = 0; i < 4 * 60; ++i) {
-            session.tick();
-            model = run_model(session, model);
-        }
-        // Coins far from the player aren't drawn (fog), so count only the ones nearby: a 4 s
-        // drive stays well inside that distance.
-        glm::vec3 player{0.0f};
-        for (const scene::Entity& e : session.scene().entities) {
-            if (e.name == "Player") player = e.transform.position;
-        }
-        int hidden = 0;
-        for (const scene::Entity& e : session.scene().entities) {
-            if (e.name.starts_with("Coin ") && !e.mesh &&
-                glm::length(e.transform.position - player) < 25.0f) {
-                ++hidden;
-            }
-        }
-        session.stop();
-        int score = 0;
-        std::sscanf(model.c_str(), "{\"score\":%d", &score);
-        CHECK(score == hidden, "score %d but %d coins gone", score, hidden);
-        best = score > best ? score : best;
-    }
-    std::printf("coin_rush_test: a 4 s drive picked up %d coins\n", best);
-    CHECK(best >= 3, "driving from the spawn picked up %d coins", best);
+    CHECK(field(model, "phase") == "menu" && field(model, "outcome").empty(), "run model: %s",
+          model.c_str());
+    CHECK(coins == 0, "%d coins in the running scene", coins);
 }
 
 // The start scene's maze keeps every layout rule (docs/expedition.md: one entrance, two exits,
@@ -559,17 +454,16 @@ void test_run_with_hunters(const scene::Scene& scene, const std::string& content
             model = run_model(session, model);
         }
         CHECK(model == model_at_catch, "the run changed after the catch: %s", model.c_str());
-        CHECK(field(model, "phase") == "over" && field(model, "best") == field(model, "score"),
+        CHECK(field(model, "phase") == "over" && field(model, "outcome") == "lost",
               "results: %s", model.c_str());
         for (size_t i = 0; i < 4; ++i) {
             CHECK(glm::distance(where(names[i]), at_catch[i]) < 0.01f,
                   "%s kept moving after the catch", names[i]);
         }
-        // Play Again: a fresh run on level 1 with score 0; the best stays.
-        const std::string best = field(model, "best");
+        // Play Again: a fresh run.
         model = start_playing(session, model);
-        CHECK(field(model, "phase") == "playing" && field(model, "score") == "0" &&
-                  field(model, "caught") == "false" && field(model, "best") == best,
+        CHECK(field(model, "phase") == "playing" &&
+                  field(model, "caught") == "false" && field(model, "outcome").empty(),
               "Play Again: %s", model.c_str());
     }
     session.stop();
@@ -655,8 +549,8 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     for (int run = 0; run < 8; ++run) {
         session.ui_request("play", "{}");
         run_for(3 * 60 + 1 + run * 7, model);
-        CHECK(field(model, "phase") == "playing" && field(model, "score") == "0", "run %d: %s", run,
-              model.c_str());
+        CHECK(field(model, "phase") == "playing" && field(model, "outcome").empty(), "run %d: %s",
+              run, model.c_str());
         spawns.insert(field(model, "spawn"));
         session.ui_request("pause", "{}");
         run_for(1, model);
@@ -879,6 +773,80 @@ void test_take_in_run(const scene::Scene& scene, const std::string& content,
     session.stop();
 }
 
+// Escaping (milestone E3, docs/run-flow.md): parked at an exit empty-handed the HUD asks
+// first and "escape" ends the run as Escaped; with an artifact the expedition escapes at once and
+// the artifact joins the collection ("New!" only the first time); caught while carrying = Lost,
+// the artifact vanishes and the collection stays as it was.
+void test_escape(const scene::Scene& scene, const std::string& content,
+                 const coin_rush::Maze& maze) {
+    runtime::Session session;
+    session.start(scene, content);
+    std::string player;
+    for (const scene::Entity& e : session.scene().entities) {
+        if (e.name == "Player") player = e.id;
+    }
+    std::string model;
+    auto run_for = [&](int ticks) {
+        for (int i = 0; i < ticks; ++i) {
+            session.tick();
+            model = run_model(session, model);
+        }
+    };
+    auto node_of = [&](const std::string& item) {
+        for (const coin_rush::Pedestal& p : maze.pedestals)
+            if (p.item == item) return p.node;
+        return std::string();
+    };
+    auto park = [&](const std::string& node) {
+        robots::place_robot(player, node, 0);
+        run_for(10);
+    };
+    CHECK(!maze.exits.empty(), "no exits");
+    if (maze.exits.empty()) return;
+    const int collection0 = std::atoi(field(run_model(session), "collection").c_str());
+
+    // Empty-handed: the exit asks; leaving escapes.
+    model = start_playing(session, model);
+    run_for(30);
+    park(maze.exits[0]);
+    CHECK(field(model, "phase") == "playing" && field(model, "exit_offer") == "true",
+          "parked at an exit empty-handed: %s", model.c_str());
+    session.ui_request("escape", "{}");
+    run_for(1);
+    CHECK(field(model, "phase") == "over" && field(model, "outcome") == "escaped" &&
+              field(model, "new_artifact") == "false" &&
+              std::atoi(field(model, "collection").c_str()) == collection0,
+          "left empty-handed: %s", model.c_str());
+
+    // With the scarab: escapes at once, new in the collection.
+    for (int round = 0; round < 2; ++round) {
+        model = start_playing(session, model);
+        park(node_of("scarab"));
+        session.ui_request("take", "{}");
+        run_for(1);
+        CHECK(field(model, "carried") == "Golden Scarab", "round %d: %s", round, model.c_str());
+        park(maze.exits[maze.exits.size() - 1]);
+        CHECK(field(model, "outcome") == "escaped" &&
+                  field(model, "new_artifact") == (round == 0 ? "true" : "false") &&
+                  std::atoi(field(model, "collection").c_str()) == collection0 + 1,
+              "round %d, escaped with the scarab: %s", round, model.c_str());
+    }
+
+    // Caught while carrying the mask: Lost, the mask gone, the collection unchanged.
+    model = start_playing(session, model);
+    park(node_of("mask"));
+    session.ui_request("take", "{}");
+    run_for(1);
+    for (int i = 0; i < 120 * 60 && field(model, "phase") == "playing"; ++i) run_for(1);
+    CHECK(field(model, "outcome") == "lost" &&
+              std::atoi(field(model, "collection").c_str()) == collection0 + 1,
+          "caught carrying the mask: %s", model.c_str());
+    for (const scene::Entity& e : session.scene().entities) {
+        if (e.name == "Artifact mask") CHECK(!e.mesh, "the lost mask is still drawn");
+    }
+    session.stop();
+}
+
 int main() {
     doc::Registry registry;
     modules::register_all_modules(registry);
@@ -906,11 +874,9 @@ int main() {
     if (maze) {
         test_maze_rules(*maze, *scene);
         test_maze_check_catches_dead_end(*maze);
-        test_coin_spots(*maze);
-        test_levels(*maze);
         test_pedestal_rules(*maze);
         test_take_in_run(*scene, project->content, *maze);
-        test_drive_picks_up_coins(*scene, project->content);
+        test_escape(*scene, project->content, *maze);
         test_run_flow(*scene, project->content, *maze);
         test_marker_math(*maze, *scene);
         test_marks_model(*scene, project->content);
