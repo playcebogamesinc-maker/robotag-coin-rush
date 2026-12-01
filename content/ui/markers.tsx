@@ -80,67 +80,49 @@ function pointer(bearing: number): string {
 
 // The badge: a dark plate with a rim in the hunter's colour and a robot head, an optional
 // pointer around it. Ghost = hidden behind a wall: see-through plate, dashed rim.
-// Laid out once at the biggest size (kBig) and drawn smaller with `scale` by its holder: no
-// size changes per update, so a marks update never lays the HUD out again (docs/perf-plan.md P1).
-const kBig = kMaxSize;
-const kBigBox = kBox * kBig;
-function Badge(props: { color: string; point?: string; ghost?: boolean }) {
-    const plate = kBadge * kBig;
+function Badge(props: { color: string; point?: string; ghost?: boolean; size?: number }) {
+    const s = () => props.size ?? 1;
+    const box = () => kBox * s();
+    const plate = () => kBadge * s();
     return (
-        <view style={{ width: kBigBox, height: kBigBox, alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+        <view style={{ width: box(), height: box(), alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
             <Show when={props.point}>
                 <image
                     src={props.point!}
-                    style={{ position: "absolute", left: 0, top: 0, width: kBigBox, height: kBigBox, tintColor: props.color, opacity: props.ghost ? 0.7 : 1 }}
+                    style={{ position: "absolute", left: 0, top: 0, width: box(), height: box(), tintColor: props.color, opacity: props.ghost ? 0.7 : 1 }}
                 />
             </Show>
             <view
                 style={{
-                    width: plate,
-                    height: plate,
-                    borderRadius: plate / 2,
+                    width: plate(),
+                    height: plate(),
+                    borderRadius: plate() / 2,
                     backgroundColor: props.ghost ? kGhostPlate : kPlate,
-                    // Hidden rim instead of borderWidth 0: a width change would mean a new layout.
-                    borderColor: props.ghost ? "#00000000" : props.color,
-                    borderWidth: 3 * kBig,
+                    borderColor: props.color,
+                    borderWidth: props.ghost ? 0 : 3 * s(),
                     alignItems: "center",
                     justifyContent: "center",
                 }}
             >
-                <image src="ui/icons/hunter_head.png" style={{ width: 24 * kBig, height: 24 * kBig, tintColor: props.color, opacity: props.ghost ? 0.8 : 1 }} />
+                <Show when={props.ghost}>
+                    <image src="ui/icons/ring_dashed.png" style={{ position: "absolute", left: 0, top: 0, width: plate(), height: plate(), tintColor: props.color }} />
+                </Show>
+                <image src="ui/icons/hunter_head.png" style={{ width: 24 * s(), height: 24 * s(), tintColor: props.color, opacity: props.ghost ? 0.8 : 1 }} />
             </view>
-            <Show when={props.ghost}>
-                <image
-                    src="ui/icons/ring_dashed.png"
-                    style={{ position: "absolute", left: (kBigBox - plate) / 2, top: (kBigBox - plate) / 2, width: plate, height: plate, tintColor: props.color }}
-                />
-            </Show>
         </view>
     );
 }
 
 // Over a hunter on screen (WorldUI view "hunter_tag", props {"name": ...}): the badge pointing
-// down at the robot, sized by distance. The engine puts the bottom centre on the anchor; the
-// badge shrinks around its centre, so it is moved down to keep its tip on the robot.
+// down at the robot, sized by distance. The engine puts the bottom centre on the anchor.
 export function HunterTag(props: Record<string, unknown>) {
     const marks = useModel("hunter_marks");
     const mark = () => marks()?.list.find((m) => m.name === props.name);
     const color = () => kHunterColors[String(props.name)] ?? "#ffffff";
-    const k = () => sizeFor(mark()!.d) / kBig;
     return (
         <Show when={mark()}>
-            <view
-                style={{
-                    width: kBigBox,
-                    height: kBigBox,
-                    opacity: inRange(mark()!.d) ? 1 : 0,
-                    scale: k(),
-                    translateY: (kBigBox * (1 - k())) / 2,
-                    transition: kFade,
-                    pointerEvents: "none",
-                }}
-            >
-                <Badge color={color()} point="ui/icons/edge_8.png" ghost={!mark()!.seen} />
+            <view style={{ opacity: inRange(mark()!.d) ? 1 : 0, transition: kFade, pointerEvents: "none" }}>
+                <Badge color={color()} point="ui/icons/edge_8.png" ghost={!mark()!.seen} size={sizeFor(mark()!.d)} />
             </view>
         </Show>
     );
@@ -221,7 +203,7 @@ export function EdgeMarkers() {
                     const gw = () => (along() ? 320 : 150), gh = () => (along() ? 150 : 320);
                     const edgeX = () => (sp().side === "left" ? 0 : sp().side === "right" ? (screen()?.width ?? 0) : sp().x);
                     const edgeY = () => (along() ? (screen()?.height ?? 0) : sp().y);
-                    // Placed with translate / scale only (no layout per update, docs/perf-plan.md P1).
+                    const box = () => kBox * sp().size;
                     return (
                         <view style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
                             <Show when={sp().danger && sp().shown}>
@@ -229,33 +211,18 @@ export function EdgeMarkers() {
                                     src="ui/icons/glow.png"
                                     style={{
                                         position: "absolute",
-                                        left: 0,
-                                        top: 0,
+                                        left: edgeX() - gw() / 2,
+                                        top: edgeY() - gh() / 2,
                                         width: gw(),
                                         height: gh(),
-                                        translateX: edgeX() - gw() / 2,
-                                        translateY: edgeY() - gh() / 2,
                                         tintColor: sp().color,
                                         opacity: pulse() ? 0.85 : 0.4,
                                         transition: "opacity:0.3",
                                     }}
                                 />
                             </Show>
-                            <view
-                                style={{
-                                    position: "absolute",
-                                    left: 0,
-                                    top: 0,
-                                    width: kBigBox,
-                                    height: kBigBox,
-                                    translateX: sp().x - kBigBox / 2,
-                                    translateY: sp().y - kBigBox / 2,
-                                    scale: sp().size / kBig,
-                                    opacity: sp().shown ? 1 : 0,
-                                    transition: kFade,
-                                }}
-                            >
-                                <Badge color={sp().color} point={sp().point} />
+                            <view style={{ position: "absolute", left: sp().x - box() / 2, top: sp().y - box() / 2, width: box(), height: box(), opacity: sp().shown ? 1 : 0, transition: kFade }}>
+                                <Badge color={sp().color} point={sp().point} size={sp().size} />
                             </view>
                         </view>
                     );

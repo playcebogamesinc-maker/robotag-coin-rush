@@ -14,34 +14,30 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
   `docs/engine-requests/` and tell Vlad; he builds it in the engine project.
 - **Milestones.** Gameplay first, with simple meshes and no environment art. Polish only after
   the gameplay is confirmed. Status below.
-- The design: **new direction (Nov 30 2026): the expedition prototype, `docs/expedition.md`** (milestones E0-E6); the old coin chase: `docs/gameplay.md`; the maze: `docs/maze.md`. Units are metres.
+- The design: `docs/gameplay.md`; the maze: `docs/maze.md`. Units are metres.
 
 ## Layout
 
 - `coin_rush.rtproject`: name, start scene, `"game": "coin_rush"`, app id `com.playcebo.coinrush`, launcher icon `content/app/icon.png`.
 - `content/`: scenes, materials, robots, settings, `ui/` (paths in documents are relative to it).
-- `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots|artifacts|expeditions>.layer.json`;
-  `content/prefabs/`: robot, hunter, torch / fire-bowl lights (`docs/scene.md`).
+- `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots>.layer.json`;
+  `content/prefabs/`: coin, robot, hunter, torch / fire-bowl lights (`docs/scene.md`).
   Python tools read the scene with its layers via `tools/scene_file.py`.
 - `content/settings/quality.json`: quality profiles and perf budgets (`rt perf`, CI).
 - `code/`: the game's C++ (`rt_add_game(coin_rush ...)`), built with the engine; tests run in
   ctest (`-L game:coin_rush`).
-- `code/core/coin_rush.cpp`: the `Run` system: the expedition run (menu, countdown, play, pause, results; exits = escape, caught = lost; no coins since E3), the `run` UI model and requests (`docs/run-flow.md`).
-- `code/core/hunters.hpp`: the hunters' names, release, scatter / chase, catches;
-  `code/core/chase.hpp`: their brains: rail routes, the player's likely route, roles (chaser,
-  ambusher, cutter, guard), cunning (`docs/hunters.md`).
-- `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, entrance, exits, pedestals; `Expedition`: one expedition's hunters and timing).
+- `code/core/coins.hpp`: coins along the rails, pickup, levels and score (`docs/coins.md`).
+- `code/core/coin_rush.cpp`: the `Run` system: run flow (menu, countdown, play, pause, results), the `run` UI model and requests (`docs/run-flow.md`).
+- `code/core/hunters.hpp`: the hunters' brains: targets, exit choice, release, scatter / chase,
+  speed per level, catches (`docs/hunters.md`).
+- `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, player spawns).
 - `code/core/markers.hpp`: the hunter markers' maths: rail distances, walls hiding hunters, directions, danger (`docs/markers.md`); badges in `content/ui/markers.tsx`.
 - `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.
-- `tools/maze_layout.py`: the expedition labyrinth (nodes, branches, homes) -> rail + scene commands and the wall / floor meshes `content/models/maze/*.glb` (`docs/maze.md`).
-- `code/core/artifacts.hpp`: the artifact table (names, rarity, points, fakes) and the pedestal rules (stop, Take, Swap, places kept between runs, fakes revealed) (`docs/artifacts.md`); wired in `coin_rush.cpp`, HUD slot and Take panel in `content/ui/hud.tsx`.
-- `tools/artifacts.py`: the artifact models, pedestals, rarity glows (LightShaft) and HUD icons, on the maze's pedestal alcoves; run it after `environment.py` -> `content/models/artifacts/*.glb`, `content/ui/icons/artifact_*.png`, rt commands (layer `artifacts`).
-- `code/core/expeditions.hpp`: the expeditions (`Expedition` components in the scene layer `expeditions`: which hunters run, speed, release, scatter), read at run start (`docs/expedition.md` "Expeditions").
-- `code/core/collection.hpp`: the collection (recovered artifacts, rarity points, Location 2 unlock at 4, saved text form); expedition select and collection screen in `content/ui/screens.tsx` (`docs/expedition.md` "Collection").
-- `code/core/maze.hpp`: the maze's places (entrance, exits, pedestals, homes) and rules (`check_maze`, `entrance_start`).
-- `tools/environment.py`: the level look (Egyptian tunnels from basic shapes, built on the labyrinth from `maze_layout.py`; run it after it) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
+- `tools/maze_layout.py`: the maze layout as ASCII -> rt commands (`docs/maze.md`).
+- `tools/environment.py`: the level look (Egyptian tunnels from basic shapes) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
-- `tools/coin_sound.py`: the "blip" sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` on Take (`docs/artifacts.md`; it was the coins' pickup sound).
+- `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
+- `tools/coin_sound.py`: the coin pickup sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` when a coin is taken (`docs/coins.md` "Pickup").
 
 ## Milestones
 
@@ -49,17 +45,13 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 |---|---|---|
 | 1 | Project setup: project, test track, player robot, first system (`run` model -> score HUD), test | done |
 | 2 | The maze: the real rail labyrinth (loops, 12 / 18 / 24 m corridors, corner homes, central spawns) | done: `docs/maze.md`, `tools/maze_layout.py`, `MazeSpot`, `code/core/maze.hpp` (random spawn: `robots::place_robot` exists now, wired with the run flow in M5) |
-| 3 | Coins and score: coins along rails, pickup, 5 levels with doubling value and colours | done, then removed in E3 (Vlad, Dec 1 2026: no coins in the expedition) |
+| 3 | Coins and score: coins along rails, pickup, 5 levels with doubling value and colours | done: `docs/coins.md`, `code/core/coins.hpp` (`coin_spots`, `CoinBoard`), coin materials; win after level 5 is only a flag until the run flow (M5) |
 | 4 | Hunters: Blinky, Pinky, Inky, Clyde | done: `docs/hunters.md`, brains in `code/core/hunters.hpp`, driven with the engine's `set_driver` / `set_held` / `set_top_speed`, contact group "hunters", a catch ends the run |
 | 5 | Run flow and HUD: start screen, countdown, pause, results, best score, premove arrow | done: `docs/run-flow.md`, `Run` phases in `code/core/coin_rush.cpp`, screens in `content/ui/` (`hud.tsx`, `screens.tsx`), random spawn with `place_robot`; best score saved across launches waits for engine request #6 (`docs/engine-requests/save-data.md`) |
 | 6 | Hold-to-view map, then hunter markers | the map (and a minimap) failed playtests (Nov 30 2026) and is gone; replaced by hunter badges on the screen edges / over the robots, `docs/markers.md`; no engine change |
 | 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery UV-mapped (not triplanar) for speed, far coins not drawn (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
-| 7 | Playtest and tune on a phone | replaced by the expedition prototype (E0-E6, `docs/expedition.md`) |
-
-Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules, E1 labyrinth with dead ends done: `docs/maze.md`; E2 artifacts done: `docs/artifacts.md`; E3 escape done, coins removed: `docs/run-flow.md`; E4 enemies per expedition done: `docs/expedition.md` "Expeditions"; E5 collection, expedition select, Location 2 done in game code: `docs/expedition.md` "Collection", saving waits for engine request #6; E6 phone playtest next, needs engine request #14).
-
-Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws, brains every tick); waits for Vlad's OK.
+| 7 | Playtest and tune on a phone | |
 
 ## Checks (from the engine root, `cd ../..`)
 

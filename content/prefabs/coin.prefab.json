@@ -1,0 +1,23 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "entities": [
+    {
+      "id": "e_c0140001",
+      "name": "Coin",
+      "components": {
+        "Mesh": {
+          "mesh": "models/coin/coin.glb",
+          "material": "materials/coin_yellow.material.json"
+        },
+        "Spin": {
+          "speed": [
+            0.0,
+            120.0,
+            0.0
+          ]
+        }
+      }
+    }
+  ]
+}

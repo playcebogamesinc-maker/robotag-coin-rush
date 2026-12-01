@@ -9,18 +9,12 @@ add_library(coin_rush_core STATIC
     core/coin_rush.cpp
     core/maze.hpp
     core/maze.cpp
+    core/coins.hpp
+    core/coins.cpp
     core/hunters.hpp
     core/hunters.cpp
-    core/chase.hpp
-    core/chase.cpp
     core/markers.hpp
     core/markers.cpp
-    core/artifacts.hpp
-    core/artifacts.cpp
-    core/expeditions.hpp
-    core/expeditions.cpp
-    core/collection.hpp
-    core/collection.cpp
 )
 target_include_directories(coin_rush_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})  # "core/..."
 # The game's own components (MazeSpot, ...).

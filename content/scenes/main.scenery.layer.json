@@ -39,9 +39,7 @@
         "Mesh": {
           "mesh": "models/env/trim/trim_11.glb"
         },
-        "Static": {
-          "lightmap_scale": 1.5
-        }
+        "Static": {}
       }
     },
     {
@@ -53,30 +51,6 @@
         },
         "Static": {
           "lightmap_scale": 0.4
-        }
-      }
-    },
-    {
-      "id": "e_e9a70250",
-      "name": "Env Ceiling 1-1",
-      "components": {
-        "Mesh": {
-          "mesh": "models/env/ceiling/ceiling_11.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.25
-        }
-      }
-    },
-    {
-      "id": "e_e9a70260",
-      "name": "Env Walls 1-1",
-      "components": {
-        "Mesh": {
-          "mesh": "models/env/walls/walls_11.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.6
         }
       }
     }

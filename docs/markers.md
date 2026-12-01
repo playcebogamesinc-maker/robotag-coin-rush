@@ -63,14 +63,6 @@ No engine change.
 with the screen's shape (the follow camera's 60 degree vertical field of view) to decide what's
 on screen and where an edge badge goes.
 
-## Cost (docs/perf-plan.md P1)
-
-The model goes out 30 times a second, so the badges must stay cheap: hunters past 50 m along
-the rails (`kMarkSendRadius` in `coin_rush.cpp`) are left out, and the badges are laid out once
-at their biggest size and only moved (`translateX` / `translateY`), sized (`scale`) and faded
-per update, never resized with `width` / `left` / `borderWidth` (those lay the whole HUD out
-again). Keep it that way when changing them.
-
 ## Tuning
 
 `kDangerDistance`, `kNearDistance`, `kCameraBehind` in `markers.hpp`; `kTopClear`,

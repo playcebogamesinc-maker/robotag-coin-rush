@@ -1,9 +1,0 @@
-{
-  "type": "model_import",
-  "version": 1,
-  "materials": {
-    "block": "materials/env/block.material.json",
-    "gold": "materials/env/gold.material.json",
-    "trim": "materials/env/trim.material.json"
-  }
-}
