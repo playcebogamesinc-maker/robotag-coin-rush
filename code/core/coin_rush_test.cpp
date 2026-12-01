@@ -13,6 +13,7 @@
 #include <queue>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "all_modules.hpp"
@@ -90,7 +91,7 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     }
     session.stop();
     CHECK(model.starts_with("{\"score\":0,\"level\":1,"), "run model: %s", model.c_str());
-    CHECK(coins > 50, "only %d platforms in the running scene", coins);
+    CHECK(coins > 30, "only %d platforms in the running scene", coins);  // 46 (Dec 1 2026).
     // Platform prefab instances (content/prefabs/platform.prefab.json); only the near ones drawn.
     CHECK(instances == coins, "%d of %d platforms are prefab instances", instances, coins);
     CHECK(drawn > 0 && drawn < coins, "%d of %d platforms drawn on the start screen", drawn, coins);
@@ -110,11 +111,24 @@ void test_coin_spots(const coin_rush::Maze& maze) {
     for (const auto& [rail, s] : per_rail) {
         const rails::EdgeBake* bake = bakes.find(rail);
         if (!bake) continue;
-        const float gap = bake->length / static_cast<float>(s.size());
-        CHECK(gap > 0.7f * coin_rush::kCoinSpacing && gap < 1.4f * coin_rush::kCoinSpacing,
-              "rail %s: platforms %.2f m apart", rail.c_str(), static_cast<double>(gap));
-        CHECK(s.front() > 1.5f && bake->length - s.back() > 1.5f, "rail %s: a platform on a node",
-              rail.c_str());
+        for (size_t i = 1; i < s.size(); ++i) {
+            const float gap = s[i] - s[i - 1];
+            CHECK(gap > 0.6f * coin_rush::kCoinSpacing && gap < 1.5f * coin_rush::kCoinSpacing,
+                  "rail %s: platforms %.2f m apart", rail.c_str(), static_cast<double>(gap));
+        }
+        // Not on a junction or its entrance: past the curves (junction_radius) + half a platform.
+        const rails::Edge* edge = nullptr;
+        for (const rails::Edge& e : maze.graph.edges) {
+            if (e.id == rail) edge = &e;
+        }
+        if (!edge) continue;
+        for (const auto& [end, at] : {std::pair{edge->from.node, s.front()},
+                                      std::pair{edge->to.node, bake->length - s.back()}}) {
+            const rails::Node* node = maze.graph.find_node(end);
+            CHECK(node && at >= node->data.junction_radius + 0.5f,
+                  "rail %s: a platform %.2f m from junction %s", rail.c_str(),
+                  static_cast<double>(at), end.c_str());
+        }
     }
     for (const rails::Node& n : maze.graph.nodes) {  // Nothing sits on a node (spawns).
         for (const coin_rush::CoinSpot& c : spots) {
@@ -211,9 +225,14 @@ void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& con
 }
 
 // The start scene's maze keeps every layout rule, and the player starts on a spawn.
+// Every junction and corner turns with radius 2 (Vlad, Dec 1 2026).
 void test_maze_rules(const coin_rush::Maze& maze, const scene::Scene& scene) {
     for (const std::string& problem : coin_rush::check_maze(maze)) {
         CHECK(false, "maze: %s", problem.c_str());
+    }
+    for (const rails::Node& n : maze.graph.nodes) {
+        CHECK(std::abs(n.data.junction_radius - 2.0f) < 0.001f, "node %s: junction radius %.1f",
+              n.id.c_str(), static_cast<double>(n.data.junction_radius));
     }
     CHECK(maze.spawns.size() >= 2, "only %zu spawns", maze.spawns.size());
     std::set<std::string> picked;
