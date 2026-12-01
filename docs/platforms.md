@@ -2,9 +2,22 @@
 
 Replacing the coins (Vlad, Dec 1 2026): pads on the rails the player rolls over to light them
 up. When every platform is lit, they all go dark and the next round lights them in a new colour
-(yellow first, then green, blue, red, violet, like the coin levels). This file covers the
-**look**; the gameplay comes next (it reuses the coin spots, rounds and pickup flow from
-`code/core/coins.hpp`).
+(yellow first, then green, blue, red, violet, like the coin levels). In the game since Dec 1 2026.
+
+## Gameplay
+
+The platforms took the coins' place and reuse their code (`code/core/coins.hpp`, still named
+after coins: one "coin" = one platform spot; `docs/coins.md` for the levels and scoring):
+
+- One platform every ~6 m along each rail (`kCoinSpacing`; coins were 3 m apart), on the track
+  (ride height) and turned along it (`CoinSpot::forward`), off the junctions.
+- Driving within 1 m of a platform's middle lights it (`kPickupRadius`): its Glow takes the
+  level's material (`Level::material`, `platform_<colour>`), `fx/platform_<colour>.fx.json` plays
+  (sparks, ring, light flash) with the old pickup sound, and the score goes up by the level's
+  points. A lit platform stays lit (it isn't taken away like a coin).
+- All lit = the level is cleared: every platform goes dark (`platform_off`), the next level lights
+  them in the next colour (yellow, green, blue, red, violet), worth double. Level 5 cleared = win.
+- Platforms farther than 30 m from the player aren't drawn (`kCoinDrawDistance`).
 
 ## Look (option A, chosen Dec 1 2026)
 

@@ -1,3 +1,6 @@
+> **Dec 1 2026: the coins became platform buttons** (docs/platforms.md). The levels, scoring and
+> board below still hold; what is drawn and the spacing changed.
+
 # Coins and score
 
 Milestone 3. The rules come from [gameplay.md](gameplay.md) ("Coins, levels and scoring"); this

@@ -20,7 +20,7 @@ std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_heigh
         for (int i = 0; i < count; ++i) {
             const float s = (static_cast<float>(i) + 0.5f) * gap;
             const rails::RailFrame f = bake->at(s);
-            spots.push_back({edge.id, s, f.position + f.up * (ride_height + kCoinHeight)});
+            spots.push_back({edge.id, s, f.position + f.up * (ride_height + kCoinHeight), f.tangent});
         }
     }
     return spots;

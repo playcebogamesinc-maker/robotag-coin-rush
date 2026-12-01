@@ -26,7 +26,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `content/settings/quality.json`: quality profiles and perf budgets (`rt perf`, CI).
 - `code/`: the game's C++ (`rt_add_game(coin_rush ...)`), built with the engine; tests run in
   ctest (`-L game:coin_rush`).
-- `code/core/coins.hpp`: coins along the rails, pickup, levels and score (`docs/coins.md`).
+- `code/core/coins.hpp`: the platform buttons (once coins, names kept) along the rails, lighting them, levels and score (`docs/coins.md`, `docs/platforms.md`).
 - `code/core/coin_rush.cpp`: the `Run` system: run flow (menu, countdown, play, pause, results), the `run` UI model and requests (`docs/run-flow.md`).
 - `code/core/hunters.hpp`: the hunters' brains: targets, exit choice, release, scatter / chase,
   speed per level, catches (`docs/hunters.md`).

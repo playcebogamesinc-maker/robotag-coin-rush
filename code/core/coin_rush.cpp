@@ -33,30 +33,42 @@ const T* find_component(const scene::Entity& e) {
     return nullptr;
 }
 
-// The coin prefab (content/prefabs/coin.prefab.json, the model from tools/coin.py): its root's
-// Mesh and Spin are the coin's look; the level only changes the material. Spawned with
-// runtime::spawn_prefab when a run starts.
-constexpr const char* kCoinPrefab = "prefabs/coin.prefab.json";
+// The platform prefab (content/prefabs/platform.prefab.json, the model from tools/platform.py,
+// docs/platforms.md): the root is the stone and gold body, its child "Glow" the parts that light
+// up; lighting a platform only changes the Glow's material. Spawned with runtime::spawn_prefab
+// when a run starts, turned along its rail.
+constexpr const char* kCoinPrefab = "prefabs/platform.prefab.json";
 
-// The coin's look as the prefab has it (read from the first spawned coin); the built-in look
-// when the prefab can't be loaded (a scene made in a test, with no content folder).
+// The platform's look as the prefab has it (read from the first spawned platform); the built-in
+// look when the prefab can't be loaded (a scene made in a test, with no content folder).
 struct CoinLook {
-    scene::Mesh mesh = [] {
+    scene::Mesh body = [] {
         scene::Mesh m;
-        m.mesh = "models/coin/coin.glb";
+        m.mesh = "models/platform/platform.glb";
+        m.material = "materials/platform.material.json";
         return m;
     }();
-    scene::Spin spin = [] {
-        scene::Spin s;
-        s.speed = {0.0f, 120.0f, 0.0f};
-        return s;
+    scene::Mesh glow = [] {
+        scene::Mesh m;
+        m.mesh = "models/platform/platform_glow.glb";
+        m.material = kPlatformOff;
+        return m;
     }();
 };
 
-// A coin as drawn: the prefab's mesh in the level's material.
-void show_coin(scene::Entity& e, const CoinLook& look, const Level& level) {
-    e.mesh = look.mesh;
-    e.mesh->material = level.material;
+// A platform as drawn: the body, and the glow dark or lit in a level's colour.
+// Only what changed is written (this runs for the near platforms every 0.1 s).
+void show_coin(scene::Entity& body, scene::Entity* glow, const CoinLook& look, const Level* lit) {
+    if (!body.mesh) body.mesh = look.body;
+    if (!glow) return;
+    const char* material = lit ? lit->material : kPlatformOff;
+    if (!glow->mesh) glow->mesh = look.glow;
+    if (glow->mesh->material != material) glow->mesh->material = material;
+}
+
+void hide_coin(scene::Entity& body, scene::Entity* glow) {
+    body.mesh.reset();
+    if (glow) glow->mesh.reset();
 }
 
 // The best score so far. Kept while the app runs (Play Again, the editor's Play / Stop); saving
@@ -84,10 +96,9 @@ const char* phase_name(Phase phase) {
 }
 
 constexpr int64_t kCountdownTicks = 3 * 60;  // 3-2-1, one second each.
-// Coins farther than this from the player aren't drawn: the fog has swallowed
-// them (Look fog_end 34 m from the camera, which rides a few metres behind), and each coin is a
-// draw call of its own (the engine's frustum culling only skips coins off screen, not the ones
-// down a corridor in front).
+// Platforms farther than this from the player aren't drawn: the fog has swallowed
+// them (Look fog_end 34 m from the camera, which rides a few metres behind). They are instanced
+// (one draw for all bodies), but every instance still costs vertices and outline work.
 constexpr float kCoinDrawDistance = 30.0f;
 
 // The way of the player's queued premove ("left early" -> "left"; "" = none).
@@ -161,7 +172,6 @@ public:
             walls_ = wall_rects(scene);
         }
         robots::set_held("", true);  // The start screen: nothing moves until Play.
-        spin_coins(scene, true);
         publish();
     }
 
@@ -170,7 +180,7 @@ public:
         ++clock_;
         if (!board_ || player_.empty()) return;
         if (clock_ % 6 == 0) draw_near_coins(scene);
-        perf::set_counter("coins_drawn", coins_drawn_);  // Coins with a mesh (draws).
+        perf::set_counter("coins_drawn", coins_drawn_);  // Platforms with a mesh.
         perf::set_counter("coins_left", board_->left());
         if (phase_ == Phase::Countdown) {
             if (--countdown_ <= 0) go();
@@ -190,11 +200,15 @@ public:
         std::string plan = rider ? plan_way(rider->plan) : "";
         bool changed = plan != plan_;
         plan_ = std::move(plan);
+        const Level lit = board_->level_info();  // The colour these platforms light up in.
         const CoinBoard::Pickup pickup = board_->collect(player->transform.position);
         for (int i : pickup.taken) {
-            if (scene::Entity* coin = scene.find(coins_[static_cast<size_t>(i)])) {
-                coin->mesh.reset();  // Gone at once (Vlad, Nov 30 2026: no pickup animation).
-                // The pickup sound (content/fx/coin_pickup.fx.json, docs/coins.md "Pickup").
+            const auto k = static_cast<size_t>(i);
+            if (scene::Entity* coin = scene.find(coins_[k])) {
+                show_coin(*coin, scene.find(glows_[k]), coin_look_, &lit);
+                // The light-up burst in the level's colour and the pickup sound
+                // (content/fx/platform_<colour>.fx.json, coin_pickup.fx.json; docs/platforms.md).
+                runtime::play_effect(lit.effect, "", coin->transform.position);
                 runtime::play_effect("coin_pickup", "", coin->transform.position);
             }
             changed = true;
@@ -203,13 +217,10 @@ public:
             end_run(true);
             return;
         }
-        if (pickup.level_cleared) {  // Every coin back, next colour.
+        if (pickup.level_cleared) {  // Every platform goes dark; the next colour.
             crash::breadcrumb("level " + std::to_string(board_->level()) + " started");
             crash::set_context("level", std::to_string(board_->level()));
-            for (const std::string& id : coins_) {
-                if (scene::Entity* coin = scene.find(id))
-                    show_coin(*coin, coin_look_, board_->level_info());
-            }
+            draw_near_coins(scene);
             set_hunter_speed();
         }
         if (changed) publish();
@@ -228,7 +239,6 @@ public:
         } else if (name == "menu" && (phase_ == Phase::Over || phase_ == Phase::Paused)) {
             phase_ = Phase::Menu;
             robots::set_held("", true);
-            spin_coins(scene, true);
             publish();
         }
     }
@@ -275,60 +285,66 @@ private:
         for (const HunterBot& h : hunters_) robots::set_top_speed(h.id, speed);
     }
 
-    // One coin prefab instance per board spot. Without the prefab (a scene with no content
-    // folder) plain entities with the built-in look stand in.
+    // One platform prefab instance per board spot, turned along its rail. Without the prefab (a
+    // scene with no content folder) plain entities with the built-in look stand in.
     void spawn_coins(scene::Scene& scene) {
         const bool prefab = runtime::preload_prefab(scene, kCoinPrefab);
         for (size_t i = 0; i < board_->spots().size(); ++i) {
-            const glm::vec3 at = board_->spots()[i].position;
-            std::string id = prefab ? runtime::spawn_prefab(scene, kCoinPrefab, at) : "";
+            const CoinSpot& spot = board_->spots()[i];
+            const float yaw = glm::degrees(std::atan2(-spot.forward.x, -spot.forward.z));
+            std::string id = prefab ? runtime::spawn_prefab(scene, kCoinPrefab, spot.position, yaw)
+                                    : "";
+            std::string glow;
             if (id.empty()) {
-                scene::Entity& coin = scene.add_entity("Coin " + std::to_string(i + 1));
-                coin.transform.position = at;
-                id = coin.id;
-            } else if (i == 0) {
-                const scene::Entity* first = scene.find(id);
-                if (first && first->mesh) coin_look_.mesh = *first->mesh;
-                if (first && first->spin) coin_look_.spin = *first->spin;
+                scene::Entity& body = scene.add_entity("Platform " + std::to_string(i + 1));
+                body.transform.position = spot.position;
+                body.transform.rotation = {0.0f, yaw, 0.0f};
+                id = body.id;
+                scene::Entity& child = scene.add_entity("Glow");
+                child.parent = id;
+                glow = child.id;
+            } else {
+                for (const scene::Entity& e : scene.entities) {
+                    if (e.parent == id) glow = e.id;
+                }
+                if (i == 0) {
+                    const scene::Entity* first = scene.find(id);
+                    const scene::Entity* light = scene.find(glow);
+                    if (first && first->mesh) coin_look_.body = *first->mesh;
+                    if (light && light->mesh) coin_look_.glow = *light->mesh;
+                }
             }
             if (scene::Entity* coin = scene.find(id)) {
-                coin->name = "Coin " + std::to_string(i + 1);
-                show_coin(*coin, coin_look_, board_->level_info());
+                coin->name = "Platform " + std::to_string(i + 1);
+                show_coin(*coin, scene.find(glow), coin_look_, nullptr);
             }
             coins_.push_back(std::move(id));
+            glows_.push_back(std::move(glow));
         }
     }
 
-    // The coins still out near the player get their mesh, the far ones lose it (fewer draws).
-    // The start screen too: coins past the fog can't be seen from any camera.
+    // The platforms near the player get their meshes (lit or dark), the far ones lose them.
+    // The start screen too: platforms past the fog can't be seen from any camera.
     void draw_near_coins(scene::Scene& scene) {
         const scene::Entity* player = scene.find(player_);
         if (!player) return;
         const glm::vec3 at = player->transform.position;
+        const Level lit = board_->level_info();
         int drawn = 0;
         for (size_t i = 0; i < coins_.size(); ++i) {
             scene::Entity* coin = scene.find(coins_[i]);
             if (!coin) continue;
-            const bool show = board_->out(static_cast<int>(i)) &&
-                              glm::length(coin->transform.position - at) < kCoinDrawDistance;
-            if (show && !coin->mesh) show_coin(*coin, coin_look_, board_->level_info());
-            if (!show && coin->mesh) coin->mesh.reset();
+            scene::Entity* glow = scene.find(glows_[i]);
+            const bool show = glm::length(coin->transform.position - at) < kCoinDrawDistance;
+            if (show) {
+                show_coin(*coin, glow, coin_look_,
+                          board_->out(static_cast<int>(i)) ? nullptr : &lit);
+            } else if (coin->mesh) {
+                hide_coin(*coin, glow);
+            }
             drawn += show ? 1 : 0;
         }
         coins_drawn_ = drawn;
-    }
-
-    // Coins turn on the menu, in play and on the results; they stop while paused.
-    void spin_coins(scene::Scene& scene, bool on) {
-        for (const std::string& id : coins_) {
-            scene::Entity* coin = scene.find(id);
-            if (!coin) continue;
-            if (on) {
-                coin->spin = coin_look_.spin;
-            } else {
-                coin->spin.reset();
-            }
-        }
     }
 
     // Play / Play Again: a fresh board on level 1, score 0, the hunters back home, the player on
@@ -336,11 +352,7 @@ private:
     void new_run(scene::Scene& scene) {
         if (!board_) return;
         board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
-        for (const std::string& id : coins_) {
-            if (scene::Entity* coin = scene.find(id))
-                show_coin(*coin, coin_look_, board_->level_info());
-        }
-        spin_coins(scene, true);
+        draw_near_coins(scene);  // Every platform dark again.
         robots::set_held("", true);
         for (HunterBot& h : hunters_) {
             h.released = false;
@@ -380,21 +392,19 @@ private:
         last_contact_ = newest_contact();  // Touches from before the run don't count.
     }
 
-    void pause(scene::Scene& scene) {
+    void pause(scene::Scene& /*scene*/) {
         phase_ = Phase::Paused;
         robots::set_held("", true);
-        spin_coins(scene, false);
         publish();
     }
 
     // Back to play: the player and the hunters already out start again (0.5 s launch).
-    void resume(scene::Scene& scene) {
+    void resume(scene::Scene& /*scene*/) {
         phase_ = Phase::Playing;
         robots::set_held(player_, false);
         for (const HunterBot& h : hunters_) {
             if (h.released) robots::set_held(h.id, false);
         }
-        spin_coins(scene, true);
         publish();
     }
 
@@ -524,9 +534,10 @@ private:
     std::optional<RailPaths> paths_;  // Rail distances for the hunter markers.
     std::vector<WallRect> walls_;     // What hides a hunter from the camera.
     std::vector<float> last_distance_;  // Each hunter's rail distance at the last marks.
-    std::vector<std::string> coins_;  // Coin entity per board spot.
-    CoinLook coin_look_;              // The coin prefab's mesh and spin.
-    int coins_drawn_ = 0;             // Coins drawn after the last draw_near_coins.
+    std::vector<std::string> coins_;  // Platform (body) entity per board spot...
+    std::vector<std::string> glows_;  // ...and its Glow child.
+    CoinLook coin_look_;              // The platform prefab's meshes.
+    int coins_drawn_ = 0;             // Platforms drawn after the last draw_near_coins.
     std::string player_;              // The player robot's entity.
     std::string player_name_;         // ...and its name (contacts name robots).
     float player_speed_ = 9.8f;       // Its top speed (hunter speeds are shares of it).

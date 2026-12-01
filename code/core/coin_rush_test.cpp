@@ -73,28 +73,32 @@ std::string field(const std::string& json, const std::string& name) {
     return json.substr(begin, json.find_first_of(",}", begin) - begin);
 }
 
-// The run starts on level 1 with a score of 0 and puts its coins in the scene.
+// The run starts on level 1 with a score of 0 and puts its platforms (the coins, docs/platforms.md)
+// in the scene, all dark.
 void test_run(const scene::Scene& scene, const std::string& content) {
     runtime::Session session;
     session.start(scene, content);
     for (int i = 0; i < 120; ++i) session.tick();
     const std::string model = run_model(session);
-    int coins = 0, drawn = 0, instances = 0;
+    int coins = 0, drawn = 0, instances = 0, lit = 0;
     for (const scene::Entity& e : session.scene().entities) {
-        if (!e.name.starts_with("Coin ")) continue;
+        if (e.name == "Glow" && e.mesh && e.mesh->material != coin_rush::kPlatformOff) ++lit;
+        if (!e.name.starts_with("Platform ")) continue;
         ++coins;
         drawn += e.mesh ? 1 : 0;
-        instances += e.prefab == "prefabs/coin.prefab.json" ? 1 : 0;
+        instances += e.prefab == "prefabs/platform.prefab.json" ? 1 : 0;
     }
     session.stop();
     CHECK(model.starts_with("{\"score\":0,\"level\":1,"), "run model: %s", model.c_str());
-    CHECK(coins > 100, "only %d coins in the running scene", coins);
-    // Coin prefab instances (content/prefabs/coin.prefab.json); only the near ones drawn.
-    CHECK(instances == coins, "%d of %d coins are coin prefab instances", instances, coins);
-    CHECK(drawn > 0 && drawn < coins, "%d of %d coins drawn on the start screen", drawn, coins);
+    CHECK(coins > 50, "only %d platforms in the running scene", coins);
+    // Platform prefab instances (content/prefabs/platform.prefab.json); only the near ones drawn.
+    CHECK(instances == coins, "%d of %d platforms are prefab instances", instances, coins);
+    CHECK(drawn > 0 && drawn < coins, "%d of %d platforms drawn on the start screen", drawn, coins);
+    CHECK(lit == 0, "%d platforms lit before the run", lit);
 }
 
-// Coins line every rail at even spacing, off the nodes, one rail's coins in a row.
+// Platforms line every rail at even spacing, off the nodes, one rail's in a row, on the track
+// and turned along it.
 void test_coin_spots(const coin_rush::Maze& maze) {
     const std::vector<coin_rush::CoinSpot> spots = coin_rush::coin_spots(maze.graph);
     rails::BakeCache bakes;
@@ -107,9 +111,9 @@ void test_coin_spots(const coin_rush::Maze& maze) {
         const rails::EdgeBake* bake = bakes.find(rail);
         if (!bake) continue;
         const float gap = bake->length / static_cast<float>(s.size());
-        CHECK(gap > 2.5f && gap < 3.5f, "rail %s: coins %.2f m apart", rail.c_str(),
-              static_cast<double>(gap));
-        CHECK(s.front() > 1.0f && bake->length - s.back() > 1.0f, "rail %s: a coin on a node",
+        CHECK(gap > 0.7f * coin_rush::kCoinSpacing && gap < 1.4f * coin_rush::kCoinSpacing,
+              "rail %s: platforms %.2f m apart", rail.c_str(), static_cast<double>(gap));
+        CHECK(s.front() > 1.5f && bake->length - s.back() > 1.5f, "rail %s: a platform on a node",
               rail.c_str());
     }
     for (const rails::Node& n : maze.graph.nodes) {  // Nothing sits on a node (spawns).
@@ -119,7 +123,16 @@ void test_coin_spots(const coin_rush::Maze& maze) {
                   "coin on rail %s within reach of node %s", c.rail.c_str(), n.id.c_str());
         }
     }
-    std::printf("coin_rush_test: %zu coins on %zu rails\n", spots.size(), per_rail.size());
+    for (const coin_rush::CoinSpot& c : spots) {
+        const rails::EdgeBake* bake = bakes.find(c.rail);
+        if (!bake) continue;
+        const rails::RailFrame f = bake->at(c.s);
+        CHECK(glm::length(c.position - f.position) < 0.01f, "platform on rail %s is off the track",
+              c.rail.c_str());
+        CHECK(glm::dot(c.forward, f.tangent) > 0.99f, "platform on rail %s isn't along it",
+              c.rail.c_str());
+    }
+    std::printf("coin_rush_test: %zu platforms on %zu rails\n", spots.size(), per_rail.size());
 }
 
 // Levels: clearing the board brings every coin back worth double, level 5 wins, a coin is
@@ -153,8 +166,8 @@ void test_levels(const coin_rush::Maze& maze) {
     CHECK(board.collect(first).points == 0, "a coin was picked up after the win");
 }
 
-// Driving picks coins up: the player swipes away from the spawn, the score goes up and the
-// coins it drove over are gone from the scene.
+// Driving lights platforms up: the player swipes away from the spawn, the score goes up and the
+// platforms it drove over glow in the level's colour.
 void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& content) {
     int best = 0;
     for (const float dy : {-300.0f, 300.0f}) {
@@ -170,27 +183,31 @@ void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& con
             session.tick();
             model = run_model(session, model);
         }
-        // Coins far from the player aren't drawn (fog), so count only the ones nearby: a 4 s
-        // drive stays well inside that distance.
+        // Platforms far from the player aren't drawn (fog), so count only the ones nearby: a 4 s
+        // drive stays well inside that distance. A Glow's place is its platform's (its parent).
         glm::vec3 player{0.0f};
+        std::map<std::string, glm::vec3> platforms;
         for (const scene::Entity& e : session.scene().entities) {
             if (e.name == "Player") player = e.transform.position;
+            if (e.name.starts_with("Platform ")) platforms[e.id] = e.transform.position;
         }
-        int hidden = 0;
+        int lit = 0;
         for (const scene::Entity& e : session.scene().entities) {
-            if (e.name.starts_with("Coin ") && !e.mesh &&
-                glm::length(e.transform.position - player) < 25.0f) {
-                ++hidden;
+            const auto p = platforms.find(e.parent);
+            if (e.name == "Glow" && p != platforms.end() && e.mesh &&
+                e.mesh->material == std::string(coin_rush::kLevels[0].material) &&
+                glm::length(p->second - player) < 25.0f) {
+                ++lit;
             }
         }
         session.stop();
         int score = 0;
         std::sscanf(model.c_str(), "{\"score\":%d", &score);
-        CHECK(score == hidden, "score %d but %d coins gone", score, hidden);
+        CHECK(score == lit, "score %d but %d platforms lit", score, lit);
         best = score > best ? score : best;
     }
-    std::printf("coin_rush_test: a 4 s drive picked up %d coins\n", best);
-    CHECK(best >= 3, "driving from the spawn picked up %d coins", best);
+    std::printf("coin_rush_test: a 4 s drive lit %d platforms\n", best);
+    CHECK(best >= 2, "driving from the spawn lit %d platforms", best);
 }
 
 // The start scene's maze keeps every layout rule, and the player starts on a spawn.
