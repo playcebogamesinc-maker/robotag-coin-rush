@@ -9,11 +9,11 @@ the old coin chase's flow was milestone 5). Code: the `Run` system in
 
 | Phase | What you see | Robots | Leaves by |
 |---|---|---|---|
-| `menu` | Start screen: "Expedition: Egyptian Pyramid", one-line rules, the collection (N / 5), **Start** | all held | Start |
+| `menu` | Start screen: "Location: Egyptian Pyramid", one-line rules, the collection (N / 5), one card per expedition (title, one line, its hunters as coloured dots, **Start**) | all held | Start on a card |
 | `countdown` | Dark overlay with 3, 2, 1 (one second each) | all held; the player is already at the entrance | after 3 s -> `playing` |
 | `playing` | HUD: the carried artifact (top: picture in a rarity ring and its name, or "No artifact"), next-turn plate under it, pause button (top right); panels at the bottom: Take, A fake!, Leave | player drives, hunters released on their timers | Pause, an exit, a catch |
 | `paused` | Pause menu: **Resume**, **Restart**, **Menu**; artifacts stop turning | all held | Resume (player and released hunters go again), Restart (= Play), Menu |
-| `over` | Results: **Escaped!** or **Lost!** (caught by who), the artifact (picture, name, rarity; "New in your collection!" the first time; "The artifact is lost." when caught), time, collection, **Play Again**, **Menu** | all held (Escaped! plays the victory pose) | Play Again, Menu |
+| `over` | Results: the expedition's name, **Escaped!** or **Lost!** (caught by who), the artifact (picture, name, rarity; "New in your collection!" the first time; "The artifact is lost." when caught), time, collection, **Play Again**, **Menu** | all held (Escaped! plays the victory pose) | Play Again, Menu |
 
 ## Escape and loss
 
@@ -29,7 +29,9 @@ the old coin chase's flow was milestone 5). Code: the `Run` system in
 - The collection (artifact ids, `g_collection`) lasts while the app runs; saving it is E5
   (engine request #6).
 
-Play / Play Again / Restart all start a fresh run: the artifacts back on their pedestals
+Start on an expedition card picks that expedition; Play Again / Restart replay the last one.
+Each starts a fresh run: the expedition's hunters ([expedition.md](expedition.md)
+"Expeditions"), the artifacts back on their pedestals
 (fakes unrevealed, glows on), hunters parked at home with their release clock at zero, the
 player parked at the start just inside the maze's entrance, facing into the maze
 (`entrance_start`, `maze.hpp`; a maze without an entrance falls back to a random spawn), then
@@ -60,12 +62,15 @@ The UI reads one model, `run` (C++ -> TSX), and sends requests back.
 | `time` | seconds explored this run (after the countdown) |
 | `collection`, `new_artifact` | artifacts recovered so far; this escape added a new one |
 | `exit_offer` | parked at an exit empty-handed: the Leave panel |
-| `caught`, `caught_by`, `hunters` | as in milestone 4 |
+| `caught`, `caught_by` | as in milestone 4 |
+| `hunters` | how many hunters run in this expedition |
+| `expedition`, `expeditions` | the expedition playing / last played (1 = first), and the list for the start screen: `title`, `subtitle`, `hunters` (count) |
 | `offer`, `offer_rarity`, `blocked`, `carried`, `carried_rarity`, `carried_icon`, `fake` | the artifacts ([artifacts.md](artifacts.md)) |
 | `plan` | the queued premove (`up`, `left`, `right`, `down`, or empty): the HUD arrow |
 | `spawn` | the node this run started on |
 
-Requests: `play` (menu, results, pause menu), `pause` (playing), `resume` (paused), `menu`
+Requests: `play` (menu, results, pause menu; `{"expedition": N}` picks one, without it the last
+one again), `pause` (playing), `resume` (paused), `menu`
 (results, pause menu), `take` and `escape` (playing). Anything else, or a request in the wrong
 phase, is ignored.
 
@@ -76,8 +81,7 @@ phase, is ignored.
   engine request #6, `engine-requests/save-data.md` (milestone E5).
 - **Auto-pause when the app goes to the background** needs a signal from the engine (same
   request, part B).
-- The expedition select screen (two expeditions, a locked Location 2) is E5; the start screen
-  stands in for it.
+- The start screen lists the two expeditions (E4); the locked Location 2 card is E5.
 - The next-turn arrow is one of four images (`content/ui/icons/turn_*.png`) that changes with the plan; the rotating animation is polish.
 
 Crash reports (engine): the run leaves breadcrumbs (run started where, artifact taken, fake

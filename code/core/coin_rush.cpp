@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <optional>
 #include <set>
@@ -12,6 +13,7 @@
 #include <vector>
 
 #include "core/artifacts.hpp"
+#include "core/expeditions.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
 #include "core/maze.hpp"
@@ -109,14 +111,19 @@ constexpr int64_t kPulseTicks = 20;
 // Coin Rush's expedition run (docs/expedition.md, docs/run-flow.md): the maze, the artifacts
 // (docs/artifacts.md), the hunters (docs/hunters.md) and their markers (docs/markers.md); no
 // coins since E3 (Vlad, Dec 1 2026). The session opens on the start screen with everything held.
-// Play (or Play Again) resets the artifacts and the hunters, parks the player at the entrance and
-// counts 3-2-1; then each hunter waits at home until its release, scatters to its corner and
-// hunts with its own brain. Parking at an exit escapes ("Escaped": the artifact joins the
+// Play (or Play Again) starts the chosen expedition (code/core/expeditions.hpp: which hunters
+// run, how fast, when): it resets the artifacts and the hunters, parks the player at the
+// entrance and counts 3-2-1; then each of the expedition's hunters waits at home until its
+// release, scatters to its corner and hunts with its own brain; the others stay parked at home,
+// without badges, and can't catch. Parking at an exit escapes ("Escaped": the artifact joins the
 // collection); empty-handed it asks first. A touch from a hunter ends the run as "Lost": the
 // artifact is gone. Everything then stands still and the results show the outcome.
 class Run : public runtime::Instance {
 public:
     Run(scene::Scene& scene, std::optional<Maze> maze) : maze_(std::move(maze)) {
+        std::vector<std::string> problems;
+        expeditions_ = load_expeditions(scene, &problems);
+        for (const std::string& p : problems) std::fprintf(stderr, "coin_rush: %s\n", p.c_str());
         for (const scene::Entity& e : scene.entities) {
             const robots::Robot* robot = find_component<robots::Robot>(e);
             if (!robot) continue;
@@ -179,17 +186,18 @@ public:
         if (changed) publish();
     }
 
-    // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu", "take" (the
+    // The UI's buttons: "play" (start screen: {"expedition": N} picks the Nth expedition, 1 =
+    // first; results / pause: the same one again), "pause", "resume", "menu", "take" (the
     // artifact the player is parked at), "escape" (leave by the exit empty-handed).
     void ui_request(scene::Scene& scene, const std::string& name,
-                    const std::string& /*json*/) override {
+                    const std::string& json) override {
         if (name == "take" && phase_ == Phase::Playing) {
             take_artifact(scene);
         } else if (name == "escape" && phase_ == Phase::Playing && exit_offer_) {
             end_run(scene, true);
         } else if (name == "play" &&
             (phase_ == Phase::Menu || phase_ == Phase::Over || phase_ == Phase::Paused)) {
-            new_run(scene);
+            new_run(scene, chosen_expedition(json));
         } else if (name == "pause" && phase_ == Phase::Playing) {
             pause(scene);
         } else if (name == "resume" && phase_ == Phase::Paused) {
@@ -207,7 +215,7 @@ public:
         if (event.key == "T" && phase_ == Phase::Playing) {
             take_artifact(scene);
         } else if (event.key == "Space" || event.key == "Return") {
-            if (phase_ == Phase::Menu || phase_ == Phase::Over) new_run(scene);
+            if (phase_ == Phase::Menu || phase_ == Phase::Over) new_run(scene, expedition_);
         } else if (event.key == "Escape" || event.key == "P") {
             if (phase_ == Phase::Playing) {
                 pause(scene);
@@ -351,6 +359,7 @@ private:
         Hunter which;
         glm::vec3 home{0.0f};  // Its home corner (where it starts).
         int home_port = 0;     // Robot.start_port: parked at home as if arrived by it.
+        bool active = false;  // It runs in this expedition (else parked at home all run).
         bool released = false;
     };
     // Where each hunter aims (HunterBot order), read by its driver in the Robots tick.
@@ -369,10 +378,22 @@ private:
         set_hunter_speed();
     }
 
+    // The expedition's hunter speed (a share of the player's top speed).
     void set_hunter_speed() {
-        // One speed for now (level 1: well below the player); per expedition in E4.
-        const float speed = hunter_speed(1, player_speed_);
+        const float speed = plan().hunter_speed * player_speed_;
         for (const HunterBot& h : hunters_) robots::set_top_speed(h.id, speed);
+    }
+
+    const ExpeditionPlan& plan() const { return expeditions_[expedition_]; }
+
+    // The expedition a "play" request asks for ({"expedition": N}, 1 = first), else the last one.
+    size_t chosen_expedition(const std::string& json) const {
+        const std::string key = "\"expedition\":";
+        const size_t at = json.find(key);
+        if (at == std::string::npos) return expedition_;
+        const long n = std::strtol(json.c_str() + at + key.size(), nullptr, 10);
+        if (n < 1 || static_cast<size_t>(n) > expeditions_.size()) return expedition_;
+        return static_cast<size_t>(n - 1);
     }
 
     // Artifacts turn on the menu, in play and on the results (not revealed fakes); they stop
@@ -390,14 +411,17 @@ private:
         }
     }
 
-    // Play / Play Again: the artifacts back, the hunters back home, the player at
-    // the entrance (or on a random spawn), then the countdown. Everything is held until "go".
-    void new_run(scene::Scene& scene) {
+    // Play / Play Again: expedition `expedition`, the artifacts back, the hunters back home, the
+    // player at the entrance (or on a random spawn), then the countdown. Everything is held
+    // until "go".
+    void new_run(scene::Scene& scene, size_t expedition) {
         if (!maze_) return;
+        expedition_ = std::min(expedition, expeditions_.size() - 1);
         spin_artifacts(scene, true);
         reset_artifacts(scene);
         robots::set_held("", true);
         for (HunterBot& h : hunters_) {
+            h.active = plan().runs(h.which);
             h.released = false;
             robots::place_robot(h.id, "", h.home_port);
         }
@@ -428,7 +452,8 @@ private:
         countdown_ = kCountdownTicks;
         phase_ = Phase::Countdown;
         // Crash reports (engine crash/): what the player was doing before a crash.
-        crash::breadcrumb("run " + std::to_string(runs_) + " started at " + spawn_);
+        crash::breadcrumb("run " + std::to_string(runs_) + " (" + plan().title + ") started at " +
+                          spawn_);
         publish();
     }
 
@@ -500,11 +525,12 @@ private:
         glm::vec3 blinky = player;
         for (const HunterBot& h : hunters_) {
             const scene::Entity* e = scene.find(h.id);
-            if (e && h.which == Hunter::Blinky) blinky = e->transform.position;
+            if (e && h.active && h.which == Hunter::Blinky) blinky = e->transform.position;
         }
         for (size_t i = 0; i < hunters_.size(); ++i) {
             HunterBot& h = hunters_[i];
-            const HunterMode mode = hunter_mode(h.which, ticks_);
+            if (!h.active) continue;  // Parked at home (held) for the whole run.
+            const HunterMode mode = plan().mode(h.which, ticks_);
             if (mode != HunterMode::Home && !h.released) {
                 h.released = true;
                 robots::set_held(h.id, false);
@@ -535,13 +561,44 @@ private:
             const auto tick = static_cast<int64_t>(c.tick);
             if (tick <= last_contact_) continue;
             newest = std::max(newest, tick);
-            if (!caught_ && is_catch(c.a, c.b, player_name_)) {
+            if (!caught_ && is_catch(c.a, c.b, player_name_) &&
+                hunter_runs(c.a == player_name_ ? c.b : c.a)) {
                 caught_ = true;
                 caught_by_ = c.a == player_name_ ? c.b : c.a;
             }
         }
         last_contact_ = newest;
         return caught_;
+    }
+
+    // The hunter named `name` runs in this expedition (an idle one at home can't catch).
+    bool hunter_runs(const std::string& name) const {
+        const std::optional<Hunter> which = hunter_from_name(name);
+        if (!which) return false;
+        for (const HunterBot& h : hunters_) {
+            if (h.which == *which) return h.active;
+        }
+        return false;
+    }
+
+    // The expeditions for the start screen: [{"title", "subtitle", "hunters": count}, ...].
+    std::string expedition_list() const {
+        const auto quoted = [](const std::string& text) {
+            std::string out = "\"";
+            for (char c : text) {
+                if (c == '"' || c == '\\') out += '\\';
+                out += c;
+            }
+            return out + "\"";
+        };
+        std::string out = "[";
+        for (size_t i = 0; i < expeditions_.size(); ++i) {
+            const ExpeditionPlan& x = expeditions_[i];
+            if (i) out += ',';
+            out += "{\"title\":" + quoted(x.title) + ",\"subtitle\":" + quoted(x.subtitle) +
+                   ",\"hunters\":" + std::to_string(x.hunters.size()) + "}";
+        }
+        return out + "]";
     }
 
     void publish() const {
@@ -556,10 +613,17 @@ private:
                        ",\"new_artifact\":" + flag(new_artifact_) +
                        ",\"exit_offer\":" + flag(exit_offer_) +
                        ",\"caught\":" + flag(caught_) + ",\"caught_by\":\"" + caught_by_ + "\"" +
-                       ",\"hunters\":" + std::to_string(hunters_.size()) + ",\"phase\":\"" +
+                       ",\"hunters\":" + std::to_string(active_hunters()) +
+                       ",\"expedition\":" + std::to_string(expedition_ + 1) +
+                       ",\"expeditions\":" + expedition_list() + ",\"phase\":\"" +
                        phase_name(phase_) + "\",\"countdown\":" + std::to_string(count) +
                        ",\"plan\":\"" + plan_ + "\"" +
                        ",\"spawn\":\"" + spawn_ + "\"" + artifact_fields() + "}");
+    }
+
+    int active_hunters() const {
+        return static_cast<int>(std::count_if(hunters_.begin(), hunters_.end(),
+                                              [](const HunterBot& h) { return h.active; }));
     }
 
     // The hunter markers (docs/markers.md, content/ui/markers.tsx): for each hunter its
@@ -575,6 +639,7 @@ private:
                           ",\"list\":[";
         bool first = true;
         for (size_t i = 0; i < hunters_.size(); ++i) {
+            if (!hunters_[i].active) continue;  // Idle at home in this expedition: no badge.
             const scene::Entity* e = scene.find(hunters_[i].id);
             if (!e) continue;
             const glm::vec2 h(e->transform.position.x, e->transform.position.z);
@@ -608,6 +673,8 @@ private:
     glm::vec3 player_pos_{0.0f};      // Last tick's position...
     glm::vec3 player_forward_{0.0f, 0.0f, -1.0f};  // ...and the way it last moved.
     std::vector<HunterBot> hunters_;  // Blinky, Pinky, Inky, Clyde as found in the scene.
+    std::vector<ExpeditionPlan> expeditions_;  // Never empty (load_expeditions).
+    size_t expedition_ = 0;                    // The one being played / last played.
     std::shared_ptr<Targets> targets_;
     Phase phase_ = Phase::Menu;
     int64_t clock_ = 0;          // Ticks since the session started (the spawn's seed).
@@ -645,6 +712,7 @@ void register_game(doc::Registry& /*registry*/) {
     if (added) return;
     added = true;
     scene::register_component<MazeSpot>();  // Its rules: check_maze (tests, run start).
+    scene::register_component<Expedition>();  // Read by load_expeditions at run start.
     runtime::add_system({"CoinRushRun", nullptr, start_run});
 }
 

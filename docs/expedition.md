@@ -32,6 +32,30 @@ results -> collection.
 | Length | 2 to 4 minutes per expedition. |
 | Not in 0.1 | Multiplayer, player-controlled enemies, upgrades, headquarters, more locations. |
 
+## Expeditions
+
+Milestone E4. Each expedition is data in the scene: an entity with an `Expedition` component in
+the layer `expeditions` (`schemas/coin_rush.schema`, read by `load_expeditions` in
+`code/core/expeditions.hpp`). Change the numbers in the editor's Inspector (select "Expedition 1"
+or "Expedition 2"); the start screen lists them by `order`.
+
+| | First Discovery | Lost Treasure |
+|---|---|---|
+| Hunters (release order) | Blinky | Blinky, Pinky, Inky, Clyde |
+| Speed (share of the player's top speed) | 0.5 | 0.6 |
+| First release after the countdown | 3 s | 1 s |
+| Next releases | | 2 s apart |
+| Scatter to its corner, then chase | 5 s | 5 s |
+
+Hunters not in the expedition stay parked and held at home for the whole run: no badge, and a
+touch from one doesn't catch. They are still drawn there until the engine can switch a robot
+off (engine request #16, [robots-on-off.md](engine-requests/robots-on-off.md)). The brains are
+the same in both ([hunters.md](hunters.md)): never turn back, except at the end of a dead end,
+so a hunter that follows you into a dead end traps you there. `coin_rush_test` plays both: only
+the listed hunters leave home, none stands still once out, Lost Treasure catches a player
+waiting at the start (about 16 s), and in First Discovery Blinky follows a player waiting in
+the vase's dead end and catches them there (about 57 s).
+
 ## Artifacts
 
 | Slot | Artifact | Rarity | Points | Where |
@@ -54,7 +78,7 @@ rails from the entrance.
 | E1 | Pyramid labyrinth with dead ends, entrance and exits | done: [maze.md](maze.md), with the Egyptian tunnel look rebuilt for curves and ramps ([environment.md](environment.md)); hunters already turn at dead ends |
 | E2 | Artifacts: meshes, Take rule, carried artifact, HUD slot | done: [artifacts.md](artifacts.md), pedestals in alcoves at the dead ends, rarity glow, fakes revealed on a stop |
 | E3 | Escape and the expedition run, results screen | done: [run-flow.md](run-flow.md): exits (with an artifact = escape at once, empty-handed = Leave panel), Lost when caught, results (artifact, New!, time, collection), coins removed |
-| E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | |
+| E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | done: "Expeditions" below, `code/core/expeditions.hpp`, start screen cards; idle hunters stay held at home until engine request #16 |
 | E5 | Collection, saving, expedition select, Location 2 unlock | |
 | E6 | Playtest and tune on a phone | |
 

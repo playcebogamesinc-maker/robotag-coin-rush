@@ -21,6 +21,15 @@ speed. A touch from a hunter ends the run: the first player-hunter contact in th
 contact log sets `caught` in the `run` model, every robot is held, the score stays and the HUD
 shows "Caught!". The results screen and Play Again come with milestone 5.
 
+## Per expedition (E4)
+
+Which hunters run, how fast and when they leave home come from the expedition
+([expedition.md](expedition.md) "Expeditions", `ExpeditionPlan` in `code/core/expeditions.hpp`),
+not from `HunterRules` / `kHunterSpeed`: First Discovery runs Blinky alone at half the player's
+speed, Lost Treasure all four at 0.6. Release order is the expedition's list order. Hunters not
+in the expedition stay held at home, get no badge and can't catch (engine request #16 will hide
+them).
+
 ## The brains
 
 `code/core/hunters.hpp`, pure logic with tests in `coin_rush_test`:
