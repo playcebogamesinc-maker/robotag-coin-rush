@@ -17,6 +17,7 @@
 
 #include "all_modules.hpp"
 #include "core/artifacts.hpp"
+#include "core/collection.hpp"
 #include "core/expeditions.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
@@ -815,7 +816,12 @@ void test_escape(const scene::Scene& scene, const std::string& content,
     };
     CHECK(!maze.exits.empty(), "no exits");
     if (maze.exits.empty()) return;
-    const int collection0 = std::atoi(field(run_model(session), "collection").c_str());
+    const std::string model0 = run_model(session);
+    const int collection0 = std::atoi(field(model0, "collection").c_str());
+    const int points0 = std::atoi(field(model0, "points").c_str());
+    CHECK(field(model0, "unlock_points") == "4" &&
+              model0.find("\"artifacts\":[{\"id\":\"vase\",\"name\":\"Ancient Vase\",\"rarity\":\"common\",\"points\":1,\"owned\":") != std::string::npos,
+          "collection fields: %s", model0.c_str());
 
     // Empty-handed: the exit asks; leaving escapes.
     model = start_playing(session, model);
@@ -840,7 +846,8 @@ void test_escape(const scene::Scene& scene, const std::string& content,
         park(maze.exits[maze.exits.size() - 1]);
         CHECK(field(model, "outcome") == "escaped" &&
                   field(model, "new_artifact") == (round == 0 ? "true" : "false") &&
-                  std::atoi(field(model, "collection").c_str()) == collection0 + 1,
+                  std::atoi(field(model, "collection").c_str()) == collection0 + 1 &&
+                  std::atoi(field(model, "points").c_str()) == points0 + 1,
               "round %d, escaped with the scarab: %s", round, model.c_str());
     }
 
@@ -851,7 +858,9 @@ void test_escape(const scene::Scene& scene, const std::string& content,
     run_for(1);
     for (int i = 0; i < 120 * 60 && field(model, "phase") == "playing"; ++i) run_for(1);
     CHECK(field(model, "outcome") == "lost" &&
-              std::atoi(field(model, "collection").c_str()) == collection0 + 1,
+              std::atoi(field(model, "collection").c_str()) == collection0 + 1 &&
+              std::atoi(field(model, "points").c_str()) == points0 + 1 &&
+              model.find("\"id\":\"mask\",\"name\":\"Golden Mask\",\"rarity\":\"uncommon\",\"points\":2,\"owned\":false") != std::string::npos,
           "caught carrying the mask: %s", model.c_str());
     for (const scene::Entity& e : session.scene().entities) {
         if (e.name == "Artifact mask") CHECK(!e.mesh, "the lost mask is still drawn");
@@ -965,6 +974,24 @@ void test_expeditions(const scene::Scene& scene, const std::string& content,
     }
 }
 
+// The collection (docs/expedition.md "Collection", "Unlocks"): only real artifacts, each once;
+// rarity points; Location 2 unlocks at 4 points; the saved text round-trips.
+void test_collection() {
+    coin_rush::Collection c;
+    CHECK(c.size() == 0 && c.points() == 0 && !c.location2_unlocked(), "empty collection");
+    CHECK(c.add("scarab") && !c.add("scarab"), "the scarab is added once");
+    CHECK(!c.add("fake_rare") && !c.add("coin") && c.size() == 1, "fakes and unknown ids aren't collected");
+    CHECK(c.add("vase") && c.points() == 2 && !c.location2_unlocked(), "two commons: 2 points, locked");
+    CHECK(c.add("mask") && c.points() == 4 && c.location2_unlocked(), "+ the mask: 4 points, unlocked");
+    CHECK(c.to_text() == "vase scarab mask", "saved text: %s", c.to_text().c_str());
+    const coin_rush::Collection back = coin_rush::Collection::from_text("anubis old_thing vase anubis");
+    CHECK(back.ids() == std::vector<std::string>({"vase", "anubis"}) && back.points() == 9,
+          "loaded: %s", back.to_text().c_str());
+    coin_rush::Collection rare;
+    rare.add("crown");
+    CHECK(rare.points() == 4 && rare.location2_unlocked(), "one rare unlocks Location 2");
+}
+
 int main() {
     doc::Registry registry;
     modules::register_all_modules(registry);
@@ -986,6 +1013,7 @@ int main() {
     test_run(*scene, project->content);
     test_run_with_hunters(*scene, project->content);
     test_hunter_rules();
+    test_collection();
 
     std::optional<coin_rush::Maze> maze = coin_rush::load_maze(*scene, project->content, error);
     CHECK(maze.has_value(), "%s", error.c_str());

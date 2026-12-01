@@ -56,6 +56,21 @@ the listed hunters leave home, none stands still once out, Lost Treasure catches
 waiting at the start (about 16 s), and in First Discovery Blinky follows a player waiting in
 the vase's dead end and catches them there (about 57 s).
 
+## Collection
+
+Milestone E5 (`code/core/collection.hpp`, screens in `content/ui/screens.tsx`):
+
+- Escaping with a real artifact adds it once; being caught never removes anything.
+- Points: the collected artifacts' rarity points (Common 1, Uncommon 2, Rare 4, Legendary 8),
+  so 1 + 1 + 2 + 4 + 8 = 16 at most. **Location 2** unlocks at `kLocation2Points` = 4.
+- The **expedition select** (the start screen): Egyptian Pyramid with its expeditions, the
+  Location 2 card (locked: "4 points to unlock · you have N" with a progress bar; unlocked:
+  "Coming soon!" on a tap), and the Collection button.
+- The **collection screen**: the five artifacts in rings of their rarity colour; missing ones
+  as dark silhouettes named "???"; points per artifact; how far Location 2 is.
+- Saved as text (`Collection::to_text`, "vase mask") once the engine has save data (request #6,
+  [save-data.md](engine-requests/save-data.md)); until then it lasts while the app runs.
+
 ## Artifacts
 
 | Slot | Artifact | Rarity | Points | Where |
@@ -79,7 +94,7 @@ rails from the entrance.
 | E2 | Artifacts: meshes, Take rule, carried artifact, HUD slot | done: [artifacts.md](artifacts.md), pedestals in alcoves at the dead ends, rarity glow, fakes revealed on a stop |
 | E3 | Escape and the expedition run, results screen | done: [run-flow.md](run-flow.md): exits (with an artifact = escape at once, empty-handed = Leave panel), Lost when caught, results (artifact, New!, time, collection), coins removed |
 | E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | done: "Expeditions" below, `code/core/expeditions.hpp`, start screen cards; idle hunters stay held at home until engine request #16 |
-| E5 | Collection, saving, expedition select, Location 2 unlock | |
+| E5 | Collection, saving, expedition select, Location 2 unlock | done in game code: "Collection" below, `code/core/collection.hpp`, expedition select + collection screen; saving across launches and pausing in the background wait for engine request #6 |
 | E6 | Playtest and tune on a phone | |
 
 ## Success questions (from the design doc)

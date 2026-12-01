@@ -71,5 +71,7 @@ with `set_held` / `place_robot`. Scene switching isn't needed yet (one scene).
 
 ## Game side once it lands
 
-`code/core/coin_rush.cpp`: read `best_score` at run start, save it in `end_run` when it's a new
-best; pause on `app_paused(true)`. About ten lines plus a test.
+Since the expedition prototype (Dec 1 2026) the saved value is the **collection**, not a best
+score: `code/core/coin_rush.cpp` loads `Collection::from_text(load_value("collection"))` at
+start and saves `to_text()` in `end_run` when an escape adds an artifact; pause on
+`app_paused(true)`. About ten lines plus a test.

@@ -36,6 +36,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `code/core/artifacts.hpp`: the artifact table (names, rarity, points, fakes) and the pedestal rules (stop, Take, one per run, fakes revealed) (`docs/artifacts.md`); wired in `coin_rush.cpp`, HUD slot and Take panel in `content/ui/hud.tsx`.
 - `tools/artifacts.py`: the artifact models, pedestals, rarity glows (LightShaft) and HUD icons, on the maze's pedestal alcoves; run it after `environment.py` -> `content/models/artifacts/*.glb`, `content/ui/icons/artifact_*.png`, rt commands (layer `artifacts`).
 - `code/core/expeditions.hpp`: the expeditions (`Expedition` components in the scene layer `expeditions`: which hunters run, speed, release, scatter), read at run start (`docs/expedition.md` "Expeditions").
+- `code/core/collection.hpp`: the collection (recovered artifacts, rarity points, Location 2 unlock at 4, saved text form); expedition select and collection screen in `content/ui/screens.tsx` (`docs/expedition.md` "Collection").
 - `code/core/maze.hpp`: the maze's places (entrance, exits, pedestals, homes) and rules (`check_maze`, `entrance_start`).
 - `tools/environment.py`: the level look (Egyptian tunnels from basic shapes, built on the labyrinth from `maze_layout.py`; run it after it) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
@@ -55,7 +56,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 7 | Playtest and tune on a phone | replaced by the expedition prototype (E0-E6, `docs/expedition.md`) |
 
-Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules, E1 labyrinth with dead ends done: `docs/maze.md`; E2 artifacts done: `docs/artifacts.md`; E3 escape done, coins removed: `docs/run-flow.md`; E4 enemies per expedition done: `docs/expedition.md` "Expeditions"; E5 collection and saving next).
+Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules, E1 labyrinth with dead ends done: `docs/maze.md`; E2 artifacts done: `docs/artifacts.md`; E3 escape done, coins removed: `docs/run-flow.md`; E4 enemies per expedition done: `docs/expedition.md` "Expeditions"; E5 collection, expedition select, Location 2 done in game code: `docs/expedition.md` "Collection", saving waits for engine request #6; E6 phone playtest next, needs engine request #14).
 
 ## Checks (from the engine root, `cd ../..`)
 

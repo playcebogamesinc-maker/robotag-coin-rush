@@ -1,6 +1,17 @@
 // The run flow's screens: start screen, countdown, pause menu and results. Each is a full-screen
 // dark backdrop that takes touches (so swipes don't reach the game behind it) with a card on top.
-import { useModel, request, theme, Button, Label, Panel, Show, type ElementProps } from "@robotag/ui";
+import {
+    useModel,
+    request,
+    theme,
+    Button,
+    Label,
+    Panel,
+    ProgressBar,
+    Show,
+    createSignal,
+    type ElementProps,
+} from "@robotag/ui";
 import { kHunterColors } from "./markers";
 
 function Backdrop(props: { dark?: boolean; children?: ElementProps["children"] }) {
@@ -77,26 +88,135 @@ function ExpeditionCard(props: { index: number; title: string; subtitle: string;
     );
 }
 
+// Shared between the expedition select and the collection screen (client-side only).
+const [collectionOpen, setCollectionOpen] = createSignal(false);
+
+// Location 2: locked until the collection is worth `unlock_points`; unlocked it is "coming
+// soon" (docs/expedition.md "Unlocks"). A tap shows why.
+function Location2Card() {
+    const run = useModel("run");
+    const [note, setNote] = createSignal(false);
+    const open = () => run()?.location2 ?? false;
+    const need = () => run()?.unlock_points ?? 4;
+    const have = () => run()?.points ?? 0;
+    return (
+        <view
+            style={{
+                alignSelf: "stretch",
+                gap: 6,
+                padding: theme.space.md,
+                borderRadius: 14,
+                borderWidth: 1.5,
+                borderColor: open() ? "#f0c46e80" : "#ffffff30",
+                backgroundColor: "#00000040",
+                opacity: open() ? 1 : 0.75,
+            }}
+            onPress={() => setNote(!note())}
+        >
+            <view style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Label variant="title">Location 2</Label>
+                <Label muted>{open() ? "UNLOCKED" : "LOCKED"}</Label>
+            </view>
+            <Show
+                when={open()}
+                fallback={
+                    <view style={{ gap: 6 }}>
+                        <Label muted>
+                            {`${need()} points to unlock · you have ${have()}`}
+                        </Label>
+                        <ProgressBar value={have() / need()} color="#f0c46e" />
+                    </view>
+                }
+            >
+                <Label muted>A new place to explore.</Label>
+            </Show>
+            <Show when={note()}>
+                <Label color={theme.colors.warning}>
+                    {open() ? "Coming soon!" : "Escape with artifacts to earn points: Common 1, Uncommon 2, Rare 4, Legendary 8."}
+                </Label>
+            </Show>
+        </view>
+    );
+}
+
+// The expedition select (milestone E5): the Egyptian Pyramid with its expeditions, the locked
+// Location 2, and the collection (opens the collection screen).
 export function StartScreen() {
     const run = useModel("run");
     return (
-        <Show when={(run()?.phase ?? "menu") === "menu"}>
+        <Show when={(run()?.phase ?? "menu") === "menu" && !collectionOpen()}>
             <Backdrop>
                 <Card>
-                    <Label muted>Location</Label>
+                    <Label muted>Choose an expedition</Label>
                     <Label variant="display" style={{ textAlign: "center" }}>
                         Egyptian Pyramid
                     </Label>
                     <Label muted style={{ textAlign: "center" }}>
-                        Find an artifact in the labyrinth, take one, and escape through an exit. Beware of fakes and
-                        of the hunters.
-                    </Label>
-                    <Label variant="title">
-                        Collection: {String(run()?.collection ?? 0)} / {String(kArtifacts)}
+                        Take one artifact and escape through an exit. Beware of fakes and of the hunters.
                     </Label>
                     {(run()?.expeditions ?? []).map((x, i) => (
                         <ExpeditionCard index={i} title={x.title} subtitle={x.subtitle} hunters={x.hunters} />
                     ))}
+                    <Location2Card />
+                    <Button
+                        variant="secondary"
+                        title={`Collection ${run()?.collection ?? 0} / ${kArtifacts} · ${run()?.points ?? 0} points`}
+                        style={{ alignSelf: "stretch" }}
+                        onPress={() => setCollectionOpen(true)}
+                    />
+                </Card>
+            </Backdrop>
+        </Show>
+    );
+}
+
+// The collection screen: the five artifacts in rarity rings; missing ones as dark silhouettes
+// with "???"; the points and the way to Location 2.
+export function CollectionScreen() {
+    const run = useModel("run");
+    return (
+        <Show when={(run()?.phase ?? "menu") === "menu" && collectionOpen()}>
+            <Backdrop>
+                <Card>
+                    <Label variant="display">Collection</Label>
+                    <Label muted>
+                        {`${run()?.collection ?? 0} / ${kArtifacts} artifacts · ${run()?.points ?? 0} points`}
+                    </Label>
+                    {(run()?.artifacts ?? []).map((a) => (
+                        <view style={{ alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: theme.space.md }}>
+                            <view
+                                style={{
+                                    width: 64,
+                                    height: 64,
+                                    borderRadius: 32,
+                                    borderColor: kRarity[a.rarity],
+                                    borderWidth: 3,
+                                    backgroundColor: a.owned ? "#00000000" : "#d8c8a830",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    opacity: a.owned ? 1 : 0.7,
+                                }}
+                            >
+                                <image
+                                    src={`ui/icons/artifact_${a.id}.png`}
+                                    style={{ width: 50, height: 50, tintColor: a.owned ? "#ffffff" : "#000000" }}
+                                />
+                            </view>
+                            <view style={{ flex: 1, gap: 2 }}>
+                                <Label variant="title" color={a.owned ? kRarity[a.rarity] : undefined}>
+                                    {a.owned ? a.name : "???"}
+                                </Label>
+                                <Label muted>{a.rarity.toUpperCase()}</Label>
+                            </view>
+                            <Label muted>{`${a.points} pt`}</Label>
+                        </view>
+                    ))}
+                    <Label muted style={{ textAlign: "center" }}>
+                        {run()?.location2
+                            ? "Location 2 is unlocked."
+                            : `Location 2 unlocks at ${run()?.unlock_points ?? 4} points.`}
+                    </Label>
+                    <Button title="Back" style={{ alignSelf: "stretch" }} onPress={() => setCollectionOpen(false)} />
                 </Card>
             </Backdrop>
         </Show>
@@ -185,7 +305,8 @@ export function Results() {
                         </Show>
                     </Show>
                     <Label muted>
-                        Time {clock(run()?.time ?? 0)} · Collection {String(run()?.collection ?? 0)} / {String(kArtifacts)}
+                        Time {clock(run()?.time ?? 0)} · Collection {String(run()?.collection ?? 0)} / {String(kArtifacts)} ·{" "}
+                        {String(run()?.points ?? 0)} points
                     </Label>
                     <Button title="Play Again" style={{ alignSelf: "stretch" }} onPress={() => request("play")} />
                     <Button variant="ghost" title="Menu" style={{ alignSelf: "stretch" }} onPress={() => request("menu")} />

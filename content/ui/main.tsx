@@ -1,6 +1,7 @@
 // Coin Rush's game UI, from the game code's "run" model (code/core/coin_rush.cpp) and back to
 // it with requests ("play" {expedition: N}, "pause", "resume", "menu", "take", "escape"). The expedition run
-// (docs/run-flow.md, docs/expedition.md): start screen (pick an expedition) -> 3-2-1 countdown -> exploring (HUD: the
+// (docs/run-flow.md, docs/expedition.md): expedition select (two expeditions, the locked
+// Location 2, the collection screen) -> 3-2-1 countdown -> exploring (HUD: the
 // carried artifact, pause button, next turn; Take / A fake! / Leave panels) <-> pause menu ->
 // results (Escaped! / Lost!, the artifact, time, Play Again, Menu). Hunter badges show where the
 // hunters are: on the screen edges when off screen, over the robots when on screen (markers.tsx,
@@ -9,14 +10,19 @@
 import { mount, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
 import { Hud } from "./hud";
 import { HunterTag } from "./markers";
-import { Countdown, PauseMenu, Results, StartScreen } from "./screens";
+import { CollectionScreen, Countdown, PauseMenu, Results, StartScreen } from "./screens";
 
 declare module "@robotag/ui" {
     interface Models {
         run: {
             outcome: "" | "escaped" | "lost"; // How the run ended ("" while it's on).
             time: number; // Seconds explored this run.
-            collection: number; // Artifacts recovered so far (while the app runs, until E5).
+            collection: number; // Artifacts recovered so far (kept while the app runs until engine request #6).
+            points: number; // Their rarity points (Common 1, Uncommon 2, Rare 4, Legendary 8).
+            unlock_points: number; // Points that unlock Location 2.
+            location2: boolean; // Location 2 unlocked.
+            // The artifact table, Common to Legendary, with what is in the collection.
+            artifacts: { id: string; name: string; rarity: "common" | "uncommon" | "rare" | "legendary"; points: number; owned: boolean }[];
             new_artifact: boolean; // Escaped with an artifact not in the collection before.
             exit_offer: boolean; // Parked at an exit empty-handed: the Leave panel.
             caught: boolean; // A hunter touched the player: Lost!
@@ -53,6 +59,7 @@ function HunterTags() {
 mount("hud", () => <HunterTags />);
 mount("hud", () => <Hud />);
 mount("menu", () => <StartScreen />);
+mount("menu", () => <CollectionScreen />);
 mount("menu", () => <PauseMenu />);
 mount("menu", () => <Results />);
 mount("modal", () => <Countdown />);
