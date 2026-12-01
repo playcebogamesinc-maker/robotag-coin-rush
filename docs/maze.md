@@ -15,7 +15,7 @@ has small height changes.
 | Turns | Every node has `junction_radius` 5 m: every corner and junction turn is a 5 m curve, never a sharp bend. Rails leave at least 2.5x the curve's cut straight (the tool asserts it). |
 | Corridors | 5 m wide (2.5 m each side of the rail), curving with the rail at turns. Rock at least 1 m thick between rails that don't meet. |
 | Height | Raised gallery +2 m (the north row `T1`-`T3`, three ramps of 27 m, about 7%), sunken hall -1.5 m (east, two ramps). Ramps only on straight rails; junctions on flat ground. Rails are cubic curves with flat ends, so a ramp is a smooth S. |
-| Dead ends | 12, every one a place: the **entrance** (south), two **exits** (west and east) and nine **pedestals** (five artifacts, four fakes, see [expedition.md](expedition.md) "Artifacts"). Pedestal branches split a main rail at its middle. |
+| Dead ends | 12, every one a place: the **entrance** (south), two **exits** (west and east) and nine **pedestals** (five artifacts, four fakes, see [artifacts.md](artifacts.md)). Pedestal branches split a main rail at its middle; their corridor runs on 3.2 m past the node into an alcove holding the pedestal (`PEDESTAL_RUN`, `PEDESTAL_AT`). |
 | Hunter homes | Pinky `T1` (north-west), Blinky `T3` (north-east), Inky `C1` (west), Clyde `C4` (sunken hall). |
 | Start | The junction just inside the entrance, facing into the maze (the Player's `start_node` / `start_port`, and every run). |
 
@@ -53,6 +53,8 @@ build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.rails.json /t
 build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/maze/scene.json
 python3 games/coin-rush/tools/environment.py games/coin-rush /tmp/env
 build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/env/scene.json
+python3 games/coin-rush/tools/artifacts.py games/coin-rush /tmp/art
+build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/art/scene.json
 build/linux/bin/Debug/rt validate games/coin-rush
 ctest --test-dir build/linux -C Debug -L game:coin_rush --output-on-failure
 ```

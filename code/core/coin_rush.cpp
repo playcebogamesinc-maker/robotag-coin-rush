@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/artifacts.hpp"
 #include "core/coins.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
@@ -121,6 +122,16 @@ glm::vec2 ground_heading(const scene::Entity& robot) {
     return glm::vec2(-std::sin(yaw), -std::cos(yaw));
 }
 
+// The artifacts (milestone E2, docs/artifacts.md; made by tools/artifacts.py): per pedestal
+// "Artifact <item>" (the model, spinning on its pedestal) and "Artifact Glow <item>" (its
+// rarity glow, a LightShaft). Revealed fakes turn to this dull material.
+constexpr const char* kFakeMaterial = "materials/artifact_fake.material.json";
+// The carried artifact rides this high over the robot's origin, this big.
+constexpr float kCarryHeight = 1.6f;
+constexpr float kCarryScale = 0.6f;
+// "A fake!" stays on screen this long.
+constexpr int64_t kNoticeTicks = 150;
+
 // Hunter markers are sent every this many ticks (30 a second).
 constexpr int64_t kMarkTicks = 2;
 // The danger glow pulses: on / off every this many ticks.
@@ -157,6 +168,7 @@ public:
             start_hunters();
             paths_.emplace(maze_->graph);
             walls_ = wall_rects(scene);
+            find_artifacts(scene);
         }
         robots::set_held("", true);  // The start screen: nothing moves until Play.
         spin_coins(scene, true);
@@ -188,6 +200,7 @@ public:
         std::string plan = rider ? plan_way(rider->plan) : "";
         bool changed = plan != plan_;
         plan_ = std::move(plan);
+        changed = update_artifacts(scene, rider) || changed;
         const CoinBoard::Pickup pickup = board_->collect(player->transform.position);
         for (int i : pickup.taken) {
             if (scene::Entity* coin = scene.find(coins_[static_cast<size_t>(i)])) {
@@ -213,10 +226,13 @@ public:
         if (changed) publish();
     }
 
-    // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu".
+    // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu", "take" (the
+    // artifact the player is parked at).
     void ui_request(scene::Scene& scene, const std::string& name,
                     const std::string& /*json*/) override {
-        if (name == "play" &&
+        if (name == "take" && phase_ == Phase::Playing) {
+            take_artifact(scene);
+        } else if (name == "play" &&
             (phase_ == Phase::Menu || phase_ == Phase::Over || phase_ == Phase::Paused)) {
             new_run(scene);
         } else if (name == "pause" && phase_ == Phase::Playing) {
@@ -231,9 +247,11 @@ public:
         }
     }
 
-    // Desktop shortcuts: Space / Enter = Play (Again), Escape / P = pause and resume.
+    // Desktop shortcuts: Space / Enter = Play (Again), Escape / P = pause and resume, T = Take.
     void key(scene::Scene& scene, const runtime::KeyEvent& event) override {
-        if (event.key == "Space" || event.key == "Return") {
+        if (event.key == "T" && phase_ == Phase::Playing) {
+            take_artifact(scene);
+        } else if (event.key == "Space" || event.key == "Return") {
             if (phase_ == Phase::Menu || phase_ == Phase::Over) new_run(scene);
         } else if (event.key == "Escape" || event.key == "P") {
             if (phase_ == Phase::Playing) {
@@ -245,6 +263,134 @@ public:
     }
 
 private:
+    // A pedestal's model and glow as the scene has them (put back for every run).
+    struct ArtifactLook {
+        std::string id;       // "Artifact <item>", "" = not in the scene.
+        std::string glow;     // "Artifact Glow <item>", "" = none.
+        scene::Transform transform;
+        std::optional<scene::Mesh> mesh;
+        std::optional<scene::Spin> spin;
+        std::optional<scene::LightShaft> shaft;
+    };
+
+    // Each pedestal's model and glow, by name (tools/artifacts.py).
+    void find_artifacts(scene::Scene& scene) {
+        pedestals_.emplace(maze_->pedestals);
+        artifacts_.assign(maze_->pedestals.size(), ArtifactLook{});
+        for (size_t i = 0; i < maze_->pedestals.size(); ++i) {
+            const std::string& item = maze_->pedestals[i].item;
+            for (const scene::Entity& e : scene.entities) {
+                if (e.name == "Artifact " + item) {
+                    artifacts_[i].id = e.id;
+                    artifacts_[i].transform = e.transform;
+                    artifacts_[i].mesh = e.mesh;
+                    artifacts_[i].spin = e.spin;
+                } else if (e.name == "Artifact Glow " + item) {
+                    artifacts_[i].glow = e.id;
+                    artifacts_[i].shaft = e.light_shaft;
+                }
+            }
+        }
+    }
+
+    // A new run: every artifact back on its pedestal, glowing, no fake revealed.
+    void reset_artifacts(scene::Scene& scene) {
+        if (!pedestals_) return;
+        pedestals_->reset();
+        for (const ArtifactLook& a : artifacts_) {
+            if (scene::Entity* e = scene.find(a.id)) {
+                e->parent.clear();
+                e->transform = a.transform;
+                e->mesh = a.mesh;
+                e->spin = a.spin;
+            }
+            if (scene::Entity* g = scene.find(a.glow)) g->light_shaft = a.shaft;
+        }
+        offer_ = -1;
+        blocked_ = false;
+        notice_ = -1;
+    }
+
+    // The player parked on a pedestal: a fake is revealed (dull, no glow, "A fake!"), a real
+    // artifact offers the Take button. true = the UI model changed.
+    bool update_artifacts(scene::Scene& scene, const robots::RailRider* rider) {
+        if (!pedestals_) return false;
+        bool changed = false;
+        const bool parked = rider && rider->rail.empty();
+        const Pedestals::Stop stop = pedestals_->stop(rider ? rider->node : "", parked);
+        if (stop.revealed) {
+            const ArtifactLook& a = artifacts_[static_cast<size_t>(stop.pedestal)];
+            if (scene::Entity* e = scene.find(a.id)) {
+                if (e->mesh) e->mesh->material = kFakeMaterial;
+                e->spin.reset();
+            }
+            if (scene::Entity* g = scene.find(a.glow)) g->light_shaft.reset();
+            notice_ = stop.pedestal;
+            notice_ticks_ = kNoticeTicks;
+            crash::breadcrumb("fake revealed: " + pedestals_->pedestal(stop.pedestal).item);
+            changed = true;
+        }
+        if (notice_ >= 0 && --notice_ticks_ <= 0) {
+            notice_ = -1;
+            changed = true;
+        }
+        const int offer = stop.offer ? stop.pedestal : -1;
+        if (offer != offer_ || stop.blocked != blocked_) {
+            offer_ = offer;
+            blocked_ = stop.blocked;
+            changed = true;
+        }
+        return changed;
+    }
+
+    // Take: the artifact leaves its pedestal (the glow goes out) and rides over the robot (a
+    // child of it, so it follows smoothly).
+    void take_artifact(scene::Scene& scene) {
+        if (!pedestals_) return;
+        const scene::Entity* player = scene.find(player_);
+        const robots::RailRider* rider = player ? find_component<robots::RailRider>(*player) : nullptr;
+        if (!rider || !pedestals_->take(rider->node, rider->rail.empty())) return;
+        const ArtifactLook& a = artifacts_[static_cast<size_t>(pedestals_->carried())];
+        if (scene::Entity* g = scene.find(a.glow)) g->light_shaft.reset();
+        if (scene::Entity* e = scene.find(a.id)) {
+            e->parent = player_;
+            e->transform.position = {0.0f, kCarryHeight, 0.0f};
+            e->transform.scale = a.transform.scale * kCarryScale;
+            runtime::play_effect("coin_pickup", "", player->transform.position);
+        }
+        crash::breadcrumb("took " + pedestals_->pedestal(pedestals_->carried()).item);
+        offer_ = -1;
+        blocked_ = false;
+        publish();
+    }
+
+    // The run model's artifact fields: what the Take button offers (`offer`, `offer_rarity`),
+    // `blocked` (one is carried already), the carried one (`carried`, `carried_rarity`,
+    // `carried_icon`: content/ui/icons/artifact_<icon>.png) and `fake` (the "A fake!" notice:
+    // what it imitated, "" = none).
+    std::string artifact_fields() const {
+        std::string offer, offer_rarity, carried, carried_rarity, carried_icon, fake;
+        if (pedestals_ && offer_ >= 0) {
+            const Item& item = pedestals_->item(offer_);
+            offer = item.looks->name;
+            offer_rarity = rarity_id(item.rarity);
+        }
+        if (pedestals_ && pedestals_->carried() >= 0) {
+            const Item& item = pedestals_->item(pedestals_->carried());
+            carried = item.looks->name;
+            carried_rarity = rarity_id(item.rarity);
+            carried_icon = item.looks->id;
+        }
+        if (pedestals_ && notice_ >= 0) fake = pedestals_->item(notice_).looks->name;
+        const auto text = [](const char* key, const std::string& v) {
+            return ",\"" + std::string(key) + "\":\"" + v + "\"";
+        };
+        return text("offer", offer) + text("offer_rarity", offer_rarity) +
+               ",\"blocked\":" + (blocked_ ? "true" : "false") + text("carried", carried) +
+               text("carried_rarity", carried_rarity) + text("carried_icon", carried_icon) +
+               text("fake", fake);
+    }
+
     struct HunterBot {
         std::string id;  // Entity id.
         Hunter which;
@@ -318,6 +464,16 @@ private:
 
     // Coins turn on the menu, in play and on the results; they stop while paused.
     void spin_coins(scene::Scene& scene, bool on) {
+        for (size_t i = 0; i < artifacts_.size(); ++i) {
+            scene::Entity* e = scene.find(artifacts_[i].id);
+            if (!e || !artifacts_[i].spin) continue;
+            const bool fake = pedestals_ && pedestals_->revealed(static_cast<int>(i));
+            if (on && !fake) {
+                e->spin = artifacts_[i].spin;
+            } else {
+                e->spin.reset();
+            }
+        }
         for (const std::string& id : coins_) {
             scene::Entity* coin = scene.find(id);
             if (!coin) continue;
@@ -339,6 +495,7 @@ private:
                 show_coin(*coin, coin_look_, board_->level_info());
         }
         spin_coins(scene, true);
+        reset_artifacts(scene);
         robots::set_held("", true);
         for (HunterBot& h : hunters_) {
             h.released = false;
@@ -483,7 +640,7 @@ private:
                        phase_name(phase_) + "\",\"countdown\":" + std::to_string(count) +
                        ",\"best\":" + std::to_string(g_best_score) +
                        ",\"new_best\":" + flag(new_best_) + ",\"plan\":\"" + plan_ + "\"" +
-                       ",\"spawn\":\"" + spawn_ + "\"" + "}");
+                       ",\"spawn\":\"" + spawn_ + "\"" + artifact_fields() + "}");
     }
 
     // The hunter markers (docs/markers.md, content/ui/markers.tsx): for each hunter its
@@ -518,6 +675,12 @@ private:
 
     std::optional<Maze> maze_;
     std::optional<CoinBoard> board_;
+    std::optional<Pedestals> pedestals_;  // The artifacts' rules (code/core/artifacts.hpp).
+    std::vector<ArtifactLook> artifacts_;  // Per pedestal: its model and glow as loaded.
+    int offer_ = -1;          // The pedestal whose artifact the Take button offers, -1 = none.
+    bool blocked_ = false;    // Parked at another artifact while carrying one.
+    int notice_ = -1;         // The fake pedestal "A fake!" is about, -1 = none.
+    int64_t notice_ticks_ = 0;
     std::optional<RailPaths> paths_;  // Rail distances for the hunter markers.
     std::vector<WallRect> walls_;     // What hides a hunter from the camera.
     std::vector<float> last_distance_;  // Each hunter's rail distance at the last marks.

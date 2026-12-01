@@ -172,13 +172,31 @@ for n in nodes:
             if abs(u[0] * v[0] + u[1] * v[1]) < 0.5:
                 paths.append(LineString(arc(n, u, v)))
 DEAD_RUN = 1.2  # Corridor past a dead-end node: the rail's dead_end_run (0.7) + its buffer stop.
+# Pedestal dead ends run on into an alcove: the artifact's pedestal stands PEDESTAL_AT past the
+# node (behind the buffer stop, in front of the robot parked on the node; tools/artifacts.py).
+PEDESTAL_RUN = 3.2
+PEDESTAL_AT = 2.3
+pedestal_nodes = {n for _, role, _, n in spots if role == "pedestal"}
+
+
+def dead_run(n):
+    return PEDESTAL_RUN if n in pedestal_nodes else DEAD_RUN
+
+
+stubs = []
 for n in nodes:
     if len(nb[n]) == 1:
         u = unit(nb[n][0], n)
         x, y = flat(n)
-        paths.append(LineString([(x, y), (x + u[0] * DEAD_RUN, y + u[1] * DEAD_RUN)]))
-corridors = unary_union([p.buffer(HALF, cap_style="flat" if len(p.coords) == 2 and p.length <= DEAD_RUN + 1e-6 else "round")
-                         for p in paths])
+        stubs.append(LineString([(x, y), (x + u[0] * dead_run(n), y + u[1] * dead_run(n))]))
+dead_ends = [n for n in nodes if len(nb[n]) == 1]
+for s, n in zip(stubs, dead_ends):  # The alcoves keep at least 1 m of rock to other corridors.
+    for a, b in edges:
+        if n not in (a, b) and nb[n][0] not in (a, b):
+            gap = s.buffer(HALF, cap_style="flat").distance(LineString([flat(a), flat(b)]).buffer(HALF))
+            assert gap >= 1.0, f"alcove at {n} is {gap:.2f} m from rail {a}-{b}"
+corridors = unary_union([p.buffer(HALF, cap_style="round") for p in paths] +
+                        [s.buffer(HALF, cap_style="flat") for s in stubs])
 for a, b in edges:  # Walls between rails that don't meet must be at least 1 m thick.
     for c, d in edges:
         if (a, b) < (c, d) and not {a, b} & {c, d}:

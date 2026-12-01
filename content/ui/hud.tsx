@@ -2,8 +2,11 @@
 // top centre with a coin, a round pause button in the top right corner, the next turn (the
 // premove queued for the next intersection) in a round plate under the score, and the
 // off-screen hunters' badges on the screen edges under them (markers.tsx, docs/markers.md).
+// The expedition's artifact (docs/artifacts.md): a round slot right of the score holds the
+// carried artifact (its picture in a ring of its rarity colour); parked at an artifact, a panel
+// at the bottom shows its name and rarity with the Take button; a fake shows "A fake!".
 // Touches outside the buttons pass through to the game (swipes).
-import { useModel, request, theme, SafeArea, Show, type ElementProps } from "@robotag/ui";
+import { useModel, request, theme, SafeArea, Show, createSignal, type ElementProps } from "@robotag/ui";
 import { EdgeMarkers } from "./markers";
 
 const kStyle = {
@@ -16,7 +19,110 @@ const kStyle = {
     coin: "#ffcd28",
     coinLine: "#784c0a",
     turn: "#46e1cd", // Turquoise, like the map's rails.
+    fake: "#ff8a6a",
 };
+
+// The rarity colours (code/core/artifacts.cpp rarity_color, as sRGB).
+const kRarity: Record<string, string> = {
+    common: "#ece6d6",
+    uncommon: "#5cf070",
+    rare: "#5a9bff",
+    legendary: "#ffc23a",
+};
+const rarityName = (r: string) => r.toUpperCase();
+
+// The carried artifact: an empty dim slot, or its picture in a ring of its rarity colour.
+function ArtifactSlot() {
+    const run = useModel("run");
+    const carried = () => run()?.carried ?? "";
+    return (
+        <view style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
+            <Plate width={46} height={46} style={{ opacity: carried() ? 1 : 0.55 }}>
+                <Show when={carried() !== ""}>
+                    <view
+                        style={{
+                            position: "absolute",
+                            left: 4,
+                            top: 4,
+                            right: 4,
+                            bottom: 4,
+                            borderRadius: 19,
+                            borderColor: kRarity[run()?.carried_rarity ?? "common"],
+                            borderWidth: 2.5,
+                        }}
+                    />
+                    <image src={`ui/icons/artifact_${run()?.carried_icon}.png`} style={{ width: 32, height: 32 }} />
+                </Show>
+            </Plate>
+        </view>
+    );
+}
+
+// Parked at a pedestal: the artifact's name and rarity and the Take button, or why not.
+function TakePanel() {
+    const run = useModel("run");
+    const offer = () => run()?.offer ?? "";
+    const color = () => kRarity[run()?.offer_rarity ?? "common"];
+    const [pressed, setPressed] = createSignal(false);
+    return (
+        <view style={{ position: "absolute", left: 0, right: 0, bottom: 96, alignItems: "center" }}>
+            <Show when={offer() !== ""}>
+                <view
+                    style={{
+                        alignItems: "center",
+                        gap: 8,
+                        paddingTop: 12,
+                        paddingBottom: 14,
+                        paddingLeft: 22,
+                        paddingRight: 22,
+                        borderRadius: 18,
+                        backgroundColor: kStyle.plate,
+                        borderColor: color(),
+                        borderWidth: 2,
+                    }}
+                >
+                    <text style={{ color: color(), fontSize: 11, fontWeight: 700 }}>{rarityName(run()?.offer_rarity ?? "")}</text>
+                    <text style={{ color: kStyle.text, fontSize: 20, fontWeight: 600 }}>{offer()}</text>
+                    <Plate
+                        width={150}
+                        height={48}
+                        pressed={pressed()}
+                        style={{ marginTop: 4 }}
+                        onPressIn={() => setPressed(true)}
+                        onPressOut={() => setPressed(false)}
+                        onPress={() => request("take")}
+                    >
+                        <text style={{ color: kStyle.rim, fontSize: 20, fontWeight: 700 }}>TAKE</text>
+                    </Plate>
+                </view>
+            </Show>
+            <Show when={offer() === "" && (run()?.blocked ?? false)}>
+                <Plate width={270} height={44}>
+                    <text style={{ color: kStyle.label, fontSize: 14, fontWeight: 600 }}>One artifact per expedition</text>
+                </Plate>
+            </Show>
+            <Show when={offer() === "" && (run()?.fake ?? "") !== ""}>
+                <view
+                    style={{
+                        alignItems: "center",
+                        gap: 4,
+                        paddingTop: 10,
+                        paddingBottom: 12,
+                        paddingLeft: 22,
+                        paddingRight: 22,
+                        borderRadius: 18,
+                        backgroundColor: kStyle.plate,
+                        borderColor: kStyle.fake,
+                        borderWidth: 2,
+                    }}
+                >
+                    <text style={{ color: kStyle.fake, fontSize: 22, fontWeight: 700 }}>A FAKE!</text>
+                    <text style={{ color: kStyle.label, fontSize: 13 }}>{`Just a copy of the ${run()?.fake ?? ""}`}</text>
+                </view>
+            </Show>
+        </view>
+    );
+}
 
 // A plate: dark bronze with a gold rim and a thin dark-gold line inside it.
 function Plate(props: ElementProps & { width: number; height: number; pressed?: boolean }) {
@@ -66,8 +172,10 @@ export function Hud() {
                 {/* Hunters off screen: badges on the edges, under the plates. */}
                 <EdgeMarkers />
                 <SafeArea style={{ flex: 1, alignItems: "center" }}>
-                    {/* Score: a gold coin and the number. */}
-                    <Plate width={124} height={46} style={{ flexDirection: "row", gap: 12, marginTop: theme.space.lg + 4 }}>
+                    {/* Score: a gold coin and the number; the carried artifact's slot right of it. */}
+                    <view style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: theme.space.lg + 4 }}>
+                    <view style={{ width: 46 }} />
+                    <Plate width={124} height={46} style={{ flexDirection: "row", gap: 12 }}>
                         <view
                             style={{
                                 width: 22,
@@ -84,6 +192,8 @@ export function Hud() {
                         </view>
                         <text style={{ color: kStyle.text, fontSize: 26, fontWeight: 600 }}>{String(run()?.score ?? 0)}</text>
                     </Plate>
+                    <ArtifactSlot />
+                    </view>
                     {/* Next turn: the queued premove, empty plate when none. */}
                     <view style={{ alignItems: "center", gap: 3, marginTop: 12 }}>
                         <Plate width={50} height={50}>
@@ -103,6 +213,7 @@ export function Hud() {
                         <view style={{ width: 5, height: 18, borderRadius: 1.5, backgroundColor: kStyle.rim }} />
                         <view style={{ width: 5, height: 18, borderRadius: 1.5, backgroundColor: kStyle.rim }} />
                     </Plate>
+                    <TakePanel />
                 </SafeArea>
             </view>
         </Show>
