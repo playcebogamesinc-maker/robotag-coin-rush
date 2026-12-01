@@ -33,14 +33,13 @@ Hunters and dead ends (`choose_swipe`, `code/core/hunters.cpp`): a hunter drives
 end only when its target is in there (closer to the dead end than the branch's way in is),
 and turns around at the end (`Swipe::Up` there; the engine's "turn at end").
 
-## The look (for now)
+## The look
 
-Plain: `models/maze/walls.glb` (the rock, extruded from the corridor outline to 6.5 m, one
-mesh) and `models/maze/floor.glb` (the corridor floor, following the ramps), both Static, the
-`wall` / `floor` materials, a low sun, ambient 0.4 and far fog (35-110 m). The Egyptian tunnel
-look (`tools/environment.py`, torches) was made for the old flat grid and comes back later,
-redone for curves and ramps. Line of sight for the hunter badges uses the `Wall NNN` entities:
-the rock as 1 m-rasterized boxes (Transform only, no mesh).
+The Egyptian tunnel look ([environment.md](environment.md), `tools/environment.py`) is built on
+top: run it after `maze_layout.py`. `maze_layout.py` makes the rock (`models/maze/walls.glb`,
+"Maze Walls", up to 7.7 m, not Static: seen only from the menu camera) and the plain floor
+(`models/maze/floor.glb`, under the lit slabs). Line of sight for the hunter badges uses the
+`Wall NNN` entities: the rock as 1 m-rasterized boxes (Transform only, no mesh).
 
 ## Change it
 
@@ -52,6 +51,8 @@ python3 games/coin-rush/tools/maze_layout.py games/coin-rush /tmp/maze
 echo '{"type": "rails", "version": 1}' > games/coin-rush/content/scenes/main.rails.json
 build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.rails.json /tmp/maze/rails.json
 build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/maze/scene.json
+python3 games/coin-rush/tools/environment.py games/coin-rush /tmp/env
+build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/env/scene.json
 build/linux/bin/Debug/rt validate games/coin-rush
 ctest --test-dir build/linux -C Debug -L game:coin_rush --output-on-failure
 ```
@@ -60,4 +61,5 @@ The script writes the two meshes and the commands; the scene commands delete wha
 before (ids `e_e1a7...`, and the old maze's `e_3a2e...`) and recreate it, and leave the rest of
 the scene alone. Nodes keep their ids only while the layout keeps its node order. For a
 top-down picture, `rt render ... --game` uses the menu camera (205 m up); set the Look's `fog`
-to 0 for the shot (the far fog hides the maze from that height).
+to 0 for the shot (the fog hides the maze from that height). Then bake the light again
+(editor Window > Lighting, or `rt bake ... --device gpu`).

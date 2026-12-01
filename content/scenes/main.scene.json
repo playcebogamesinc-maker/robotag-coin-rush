@@ -26,8 +26,8 @@
           "rotation": [-45.0, -40.0, 0.0]
         },
         "AmbientLight": {
-          "color": [0.6, 0.65, 0.8],
-          "intensity": 0.4
+          "color": [0.5, 0.6, 0.85],
+          "intensity": 0.1
         }
       }
     },
@@ -52,29 +52,16 @@
           "ao_distance": 0.8
         },
         "Look": {
-          "exposure": 1.0,
+          "exposure": 0.6,
           "contrast": 1.12,
           "saturation": 0.95,
           "vignette": 0.4,
           "bloom": 0.5,
           "fog": 1.0,
-          "fog_start": 35.0,
-          "fog_end": 110.0,
-          "fog_color": [0.32, 0.27, 0.22],
+          "fog_start": 7.0,
+          "fog_end": 34.0,
+          "fog_color": [0.016, 0.009, 0.005],
           "fog_from_sky": false
-        }
-      }
-    },
-    {
-      "id": "e_e1a73002",
-      "name": "Sun",
-      "components": {
-        "Transform": {
-          "rotation": [-50.0, -35.0, 0.0]
-        },
-        "DirectionalLight": {
-          "color": [1.0, 0.92, 0.8],
-          "intensity": 0.9
         }
       }
     }
