@@ -37,6 +37,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `tools/environment.py`: the level look (Egyptian tunnels from basic shapes) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
+- `tools/platform.py`: the platform buttons that replace the coins (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
 - `tools/coin_sound.py`: the coin pickup sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` when a coin is taken (`docs/coins.md` "Pickup").
 
 ## Milestones

@@ -1,0 +1,27 @@
+{
+  "type": "emitter",
+  "version": 1,
+  "duration": 0.05,
+  "rate": 0.0,
+  "burst": 1,
+  "max_particles": 1,
+  "priority": 2,
+  "speed": 0.0,
+  "lifetime": 0.35,
+  "size_start": 0.6,
+  "size_end": 2.2,
+  "color_start": [
+    1.0,
+    0.912,
+    0.688
+  ],
+  "color_end": [
+    1.0,
+    0.78,
+    0.22
+  ],
+  "curve": "ease_out",
+  "intensity": 2.0,
+  "sprite": "ring",
+  "random_rotation": false
+}
