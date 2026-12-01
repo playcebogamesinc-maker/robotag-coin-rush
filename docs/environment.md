@@ -82,8 +82,10 @@ floor heights) and writes:
 
 Everything is merged into seven meshes (`models/env/<kind>/<kind>_11.glb`, entities
 "Env <Kind> 1-1"): seven draws instead of thousands, about 62k triangles in all (the
-labyrinth is about twice the old grid; the Low profile's triangle budget went from 140k to
-180k for the top-down menu view, which sees everything). The
+labyrinth is about twice the old grid). Triangle budgets (`quality.json`, `rt perf` in CI) went
+up with it: Low 140k -> 180k (the top-down menu view sees everything), Medium / High 260k ->
+320k. CI measures without a bake, where every mesh also goes into the live shadow map (305k on
+Medium); with the bake, as the game runs, only moving things cast there (157k). The
 tool can split them into regions (`REGIONS`): 3 x 3 was tried on Nov 29 2026 and dropped,
 because 9x the draw calls cost far more in the editor (a Debug build) than the overdraw it
 saved. Worth another try once the engine culls draws off screen (engine request #12,
