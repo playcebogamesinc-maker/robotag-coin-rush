@@ -2,11 +2,7 @@
   "type": "material",
   "version": 2,
   "family": "emissive",
-  "base_color": [
-    1.0,
-    0.45,
-    0.1
-  ],
-  "intensity": 3.0,
+  "base_color": [0.2, 0.8, 1.0],
+  "intensity": 1.6,
   "hot_core": false
 }

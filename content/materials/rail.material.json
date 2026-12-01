@@ -1,17 +1,9 @@
 {
   "type": "material",
   "version": 2,
-  "base_color": [
-    0.2,
-    0.16,
-    0.13
-  ],
-  "roughness": 0.35,
+  "base_color": [0.13, 0.135, 0.15],
+  "roughness": 0.3,
   "specular": true,
   "rim": false,
-  "shadow_tint": [
-    0.45,
-    0.35,
-    0.3
-  ]
+  "shadow_tint": [0.45, 0.5, 0.62]
 }

@@ -106,10 +106,10 @@ The HUD is kept minimal so the maze stays the focus.
 
 ## Look and feel
 
-The setting is a dark, stylized Egyptian labyrinth.
+The setting is a dark near-future spaceship interior (Vlad, Dec 1 2026; it replaced the Egyptian labyrinth).
 
-- Warm sandstone walls, pillars and floor, built from simple shapes.
-- Wall-mounted torches cast flickering pools of warm light. Deep shadows lie between them, and distant corridors fade into darkness.
+- Light grey wall panels between dark steel frames, an orange stripe and the odd door, console or orange handrail, built from simple shapes; yellow-black hazard rings at the junctions.
+- Lamp strips down the middle of the ceiling cast pools of light; between them it stays dark, and distant corridors fade into darkness. The strips glow in the current round's colour, like the platforms.
 - A bright, glowing rail cuts through the dark, so the route always reads clearly.
 - Coins spin and bob in place, in the current level's colour.
 - The hunters are robots with strong colour tints, recognisable at a glance even down a dark corridor.

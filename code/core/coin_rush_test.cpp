@@ -81,8 +81,12 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     session.start(scene, content);
     for (int i = 0; i < 120; ++i) session.tick();
     const std::string model = run_model(session);
-    int coins = 0, drawn = 0, instances = 0, lit = 0;
+    int coins = 0, drawn = 0, instances = 0, lit = 0, ceiling = 0, ceiling_lit = 0;
     for (const scene::Entity& e : session.scene().entities) {
+        if (e.mesh && e.mesh->mesh.starts_with(coin_rush::kCeilingLightsFolder)) {
+            ++ceiling;
+            ceiling_lit += e.mesh->material == coin_rush::ceiling_material(coin_rush::kLevels[0]) ? 1 : 0;
+        }
         if (e.name == "Glow" && e.mesh && e.mesh->material != coin_rush::kPlatformOff) ++lit;
         if (!e.name.starts_with("Platform ")) continue;
         ++coins;
@@ -96,6 +100,9 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     CHECK(instances == coins, "%d of %d platforms are prefab instances", instances, coins);
     CHECK(drawn > 0 && drawn < coins, "%d of %d platforms drawn on the start screen", drawn, coins);
     CHECK(lit == 0, "%d platforms lit before the run", lit);
+    // The ceiling lamp strips glow in the first round's colour (tools/environment.py).
+    CHECK(ceiling > 0 && ceiling_lit == ceiling, "%d of %d ceiling strips in the round colour",
+          ceiling_lit, ceiling);
 }
 
 // Platforms line every rail at even spacing, off the nodes, one rail's in a row, on the track

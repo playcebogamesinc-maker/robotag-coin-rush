@@ -21,7 +21,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `coin_rush.rtproject`: name, start scene, `"game": "coin_rush"`, app id `com.playcebo.coinrush`, launcher icon `content/app/icon.png`.
 - `content/`: scenes, materials, robots, settings, `ui/` (paths in documents are relative to it).
 - `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots|platforms>.layer.json`;
-  `content/prefabs/`: coin, robot, hunter, torch / fire-bowl lights (`docs/scene.md`).
+  `content/prefabs/`: coin, robot, hunter, platform, ceiling / junction lights (`docs/scene.md`).
   Python tools read the scene with its layers via `tools/scene_file.py`.
 - `content/settings/quality.json`: quality profiles and perf budgets (`rt perf`, CI).
 - `code/`: the game's C++ (`rt_add_game(coin_rush ...)`), built with the engine; tests run in
@@ -34,8 +34,8 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `code/core/markers.hpp`: the hunter markers' maths: rail distances, walls hiding hunters, directions, danger (`docs/markers.md`); badges in `content/ui/markers.tsx`.
 - `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.
 - `tools/maze_layout.py`: the maze layout as ASCII -> rt commands (`docs/maze.md`).
-- `tools/environment.py`: the level look (Egyptian tunnels from basic shapes) -> `content/models/env/*.glb`, materials + rt commands (`docs/environment.md`).
-- `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
+- `tools/environment.py`: the level look (a dark spaceship interior from basic shapes; ceiling strips in the round colour) -> `content/models/env/*.glb`, materials, the scenery + lights layers (`docs/environment.md`).
+- `tools/textures.py`: the wall panel, floor plate and hazard textures + normal maps -> `content/textures/env/*.png`.
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
 - `tools/platform.py`: the platform buttons that replace the coins (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
 - `tools/platform_layout.py`: places the platforms in the scene (layer `platforms`, prefab instances); the game only recolours them (`docs/platforms.md`).
@@ -51,8 +51,9 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 4 | Hunters: Blinky, Pinky, Inky, Clyde | done: `docs/hunters.md`, brains in `code/core/hunters.hpp`, driven with the engine's `set_driver` / `set_held` / `set_top_speed`, contact group "hunters", a catch ends the run |
 | 5 | Run flow and HUD: start screen, countdown, pause, results, best score, premove arrow | done: `docs/run-flow.md`, `Run` phases in `code/core/coin_rush.cpp`, screens in `content/ui/` (`hud.tsx`, `screens.tsx`), random spawn with `place_robot`; best score saved across launches waits for engine request #6 (`docs/engine-requests/save-data.md`) |
 | 6 | Hold-to-view map, then hunter markers | the map (and a minimap) failed playtests (Nov 30 2026) and is gone; replaced by hunter badges on the screen edges / over the robots, `docs/markers.md`; no engine change |
-| 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery UV-mapped (not triplanar) for speed, far coins not drawn (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
+| 6b | Level look: Egyptian pyramid tunnels from basic shapes (static environment only); replaced Dec 1 2026 by the spaceship look (6d) | done: `docs/environment.md`, `tools/environment.py`, `tools/textures.py`; grooved rails (engine #11), stone textures, 128 baked torch lamps, fog, corner darkening; scenery UV-mapped (not triplanar) for speed, far coins not drawn (Nov 29 2026); torch haze ready but off, flicker doesn't fit 128 baked lamps |
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
+| 6d | Level look: dark near-future spaceship interior (Vlad's concept C, Dec 1 2026): panels, steel frames, ceiling lamp strips in the round colour | built: `docs/environment.md`; the cast light follows the round once engine request #18 lands |
 | 7 | Playtest and tune on a phone | |
 
 Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws); P0 zones and P1 badges done, phone numbers pending.

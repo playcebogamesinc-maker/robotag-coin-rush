@@ -1,116 +1,112 @@
 #!/usr/bin/env python3
-"""Coin Rush's level look: Egyptian pyramid tunnels built from basic shapes (docs/environment.md).
+"""Coin Rush's level look: a dark near-future spaceship interior built from basic shapes
+(docs/environment.md; Vlad's concept C "Simple deck", Dec 1 2026).
 
-Reads the maze (the "Wall NN" boxes in the scene and the rails) and writes:
-  - content/models/env/<kind>/<kind>_<column><row>.glb: every pillar, beam, tile, prop
-    and torch flame merged into five kinds of mesh (models/env/<kind>/, REGIONS);
-  - OUT/scene.json: rt commands that raise the walls into a tunnel, add the ceiling, the four
-    environment entities, the light and the look (ids e_e9a7...; a rerun replaces them).
-Only static scenery: rails, coins, robots and UI are never touched.
+Reads the maze (main.rails.json) and writes:
+  - content/models/env/<kind>/<kind>_11.glb: every panel, frame, prop and lamp strip merged
+    into four meshes (architecture, details: Static, lit by the bake; glow: screens;
+    ceiling_lights: the strips whose colour follows the round, code/core/coin_rush.cpp);
+  - content/materials/env/*.material.json (+ the restyled rail / wall / floor materials);
+  - the scene: layers main.scenery.layer.json (the four Env entities) and
+    main.lights.layer.json (the baked ceiling lamps, prefab instances) are replaced; in
+    main.scene.json the Atmosphere (Look, BakedLighting) and the Ambient Light are set.
+Only static scenery: rails, platforms, robots and UI are never touched. Python only (no rt):
+the files are written as the engine saves them.
 
 Usage (from the engine root):
-  python3 games/coin-rush/tools/environment.py games/coin-rush OUT
-  build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json OUT/scene.json
+  python3 games/coin-rush/tools/environment.py games/coin-rush
+Then bake in the editor (Window > Lighting).
 
-Corridors: every rail is a corridor 4 m wide (walls 2 m from the rail). Its station points
-every ~3 m carry a pillar pair and a ceiling beam; the bays between them get props by the
-corridor's theme (THEMES), so neighbouring corridors look different. Nothing comes closer
-than 1.05 m to a rail (torch cups), the junction squares stay empty."""
-import json, math, os, random, struct, sys
-
-from scene_file import load_scene
+Corridors: every rail is a corridor 4 m wide (walls 2 m from the rail), 5.6 m high. Dark steel
+wall ribs every ~3.5 m, a portal frame where each corridor meets a junction; between them bays of light grey panels, a dark
+kick band, an orange stripe and a dark duct under the ceiling. A lamp strip runs down the middle
+of the ceiling in every bay, a ring over every junction. Some bays get a door, a console or an
+orange handrail; most stay plain (Vlad: simpler, fewer details). Nothing comes closer than
+1.4 m to a rail (consoles), the junction squares stay empty, the lintels start at 4.6 m (the follow
+camera rides about 3.9 m up)."""
+import json, math, os, random, re, struct, sys
 
 WALL_H = 5.6         # Walls reach the ceiling.
 CEIL_Y = 5.6
 WALL_SKIN = 0.02     # The lit wall faces sit this far in front of the "Wall NN" boxes.
 HALF = 2.0           # Rail centre to wall face.
-STATION = 3.0        # Pillar spacing along a corridor.
-END = 3.0            # First / last pillar this far from a junction node.
-TILE = 1.0           # Floor tile size (rails sit on tile seams).
+BAY = 3.5            # About this far between frames.
 SEED = 7
 MAZE_MIN = -27.0     # The maze spans -27..27 m on x and z (tools/maze_layout.py).
-# Scenery split into REGIONS x REGIONS squares of REGION m (Mesh.regions). 1 = one mesh per
-# kind: 3 x 3 cut overdraw a little but cost 9x the draw calls, which the Debug editor pays for
-# dearly (Nov 29 2026). The engine culls off-screen draws now, but from a corridor 2-3 regions
-# per kind stay in view, so 3 x 3 still means more draws than 1: keep 1 while the editor is a
-# Debug build (engine request #12 A).
+# One mesh per kind (REGIONS 1): Vlad's editor is a Debug build and pays for every draw call
+# (3 x 3 regions were tried on Nov 29 2026 and dropped). Mesh.regions keeps the split ready.
 REGION = 54.0
 REGIONS = 1
-AMBIENT = 0.1        # Cool dim fill everywhere (the scene has no sun); the torches are warm.
-AMBIENT_COLOR = [0.5, 0.6, 0.85]
-
-# Corridor themes, assigned round-robin over a shuffled corridor list (SEED).
-THEMES = ["hall", "gallery", "storage", "glyphs", "steps", "hall", "storage", "glyphs"]
+AMBIENT = 0.04       # A very dim cool fill everywhere (no sun): the ceiling lamps do the rest.
+AMBIENT_COLOR = [0.55, 0.65, 0.9]
+# What a side bay holds (weights). Plain = just the panels.
+BAY_KINDS = [("plain", 0.55), ("door", 0.15), ("console", 0.12), ("handrail", 0.18)]
 
 # Material slot -> material file (content/materials/env/); the files are made by the tool too.
-# Stone is textured (tools/textures.py, 2 m per image: tiling 0.5). The meshes carry UVs that
-# project each face along its main axis in world metres (write_glb: the same picture triplanar
-# mapping gave on these boxes, but 2 texture reads per pixel instead of 6), projected from
-# above on the floor. base_color tints the image.
-SAND = {"base_map": "textures/env/sandstone.png", "normal_map": "textures/env/sandstone_n.png",
-        "mapping": "uv", "tiling": [0.5, 0.5], "roughness": 0.9, "rim": False,
-        "shadow_tint": [0.42, 0.3, 0.3], "band_softness": 0.25}
-OUTLINE = {"outline": 1.2, "outline_color": [0.03, 0.017, 0.01]}
+# Textures from tools/textures.py, 2 m per image (tiling 0.5); the meshes carry UVs that project
+# each face along its main axis in world metres (write_glb), the floor is projected from above.
+METAL = {"rim": False, "shadow_tint": [0.45, 0.5, 0.62], "band_softness": 0.3}
 MATERIALS = {
-    "wall":    {**SAND, "base_color": [0.82, 0.74, 0.66]},
-    "stone":   {**SAND, "base_color": [0.9, 0.8, 0.7], "tiling": [0.7, 0.7]},
-    "stone_b": {**SAND, "base_color": [0.74, 0.64, 0.56], "tiling": [0.7, 0.7]},
-    "trim":    {**SAND, "base_color": [1.0, 0.9, 0.78], "tiling": [1.0, 1.0]},
-    "block":   {**SAND, **OUTLINE, "base_color": [0.86, 0.76, 0.66], "tiling": [0.8, 0.8]},
-    "ceiling": {**SAND, "base_color": [0.4, 0.34, 0.3]},
-    "tile":    {**SAND, "base_map": "textures/env/slabs.png",
-                "normal_map": "textures/env/slabs_n.png", "mapping": "world",
-                "base_color": [0.85, 0.76, 0.68]},
-    "glyph":   {**SAND, "base_map": "textures/env/glyphs.png",
-                "normal_map": "textures/env/glyphs_n.png", "base_color": [0.9, 0.78, 0.66]},
-    "statue":  {**SAND, **OUTLINE, "base_color": [1.0, 0.86, 0.7], "tiling": [1.6, 1.6]},
-    "clay":    {**OUTLINE, "base_color": [0.42, 0.17, 0.07], "roughness": 0.7, "rim": False,
-                "specular": True, "shadow_tint": [0.45, 0.3, 0.3]},
-    # Toon with a highlight, not lit metal: metal reflects the sky, and a tomb has none.
-    "iron":    {"base_color": [0.07, 0.055, 0.045], "roughness": 0.4, "specular": True,
-                "rim": False},
-    "gold":    {**OUTLINE, "base_color": [0.85, 0.55, 0.14], "roughness": 0.3,
-                "specular": True, "rim": False, "shadow_tint": [0.5, 0.35, 0.25]},
-    "flame":   {"family": "emissive", "base_color": [1.0, 0.45, 0.1], "intensity": 3.0,
+    "wall":    {**METAL, "base_map": "textures/env/panels.png",
+                "normal_map": "textures/env/panels_n.png", "mapping": "uv",
+                "tiling": [0.5, 0.5], "roughness": 0.55, "base_color": [0.95, 0.96, 0.98]},
+    "door":    {**METAL, "base_map": "textures/env/panels.png",
+                "normal_map": "textures/env/panels_n.png", "mapping": "uv",
+                "tiling": [0.5, 0.5], "roughness": 0.5, "base_color": [0.62, 0.64, 0.67]},
+    "floor":   {**METAL, "base_map": "textures/env/plates.png",
+                "normal_map": "textures/env/plates_n.png", "mapping": "world",
+                "tiling": [0.5, 0.5], "roughness": 0.5, "specular": True,
+                "base_color": [0.85, 0.87, 0.9]},
+    "ceiling": {**METAL, "base_map": "textures/env/plates.png", "mapping": "uv",
+                "tiling": [0.5, 0.5], "roughness": 0.8, "base_color": [0.32, 0.33, 0.36]},
+    "frame":   {**METAL, "base_color": [0.085, 0.09, 0.105], "roughness": 0.4, "specular": True},
+    "orange":  {**METAL, "base_color": [0.85, 0.3, 0.05], "roughness": 0.45, "specular": True},
+    "hazard":  {**METAL, "base_map": "textures/env/hazard.png", "mapping": "uv",
+                "tiling": [0.5, 0.5], "roughness": 0.7, "base_color": [1.0, 1.0, 1.0]},
+    "white":   {**METAL, "base_color": [0.72, 0.73, 0.74], "roughness": 0.45, "specular": True},
+    "screen":  {"family": "emissive", "base_color": [0.2, 0.8, 1.0], "intensity": 1.6,
                 "hot_core": False},
+    # The strips' first-round look; the game swaps in ceiling_light_<colour> each round.
+    "ceiling_light": {"family": "emissive", "base_color": [1.0, 0.78, 0.22], "intensity": 2.5,
+                      "hot_core": True},
 }
-# Existing materials restyled (the maze wall boxes seen from above in the menu, the ground).
-# The wall boxes hide behind the lit wall faces while playing (drawn, then covered), so they
-# are as cheap as possible: the stone projected from above (their tops in the menu), no normal
-# map.
+# The round colours (tools/platform.py ROUNDS, code/core/coins.hpp kLevels): the ceiling
+# strips glow in the colour of the round, like the platforms.
+ROUNDS = {
+    "yellow": [1.0, 0.78, 0.22],
+    "green":  [0.30, 1.0, 0.45],
+    "blue":   [0.30, 0.55, 1.0],
+    "red":    [1.0, 0.32, 0.16],
+    "violet": [0.78, 0.40, 1.0],
+}
+# Existing materials restyled: the maze wall boxes (their tops = the hull seen in the menu; they
+# hide behind the lit wall faces while playing, so they stay cheap: no normal map), the ground
+# under the walls, the grooved track (dark steel).
 RESTYLE = {
-    "wall":  {"base_map": SAND["base_map"], "mapping": "world", "tiling": [0.5, 0.5],
-              "roughness": 0.9, "rim": False, "shadow_tint": [0.42, 0.3, 0.3],
-              "band_softness": 0.25, "base_color": [0.6, 0.52, 0.45]},
-    "floor": {"base_color": [0.06, 0.04, 0.03], "roughness": 0.9, "rim": False},
-    # The grooved track (engine RailNetwork profile "grooved"): worn dark iron with a
-    # highlight on the lips, the groove darker.
-    "rail":        {"base_color": [0.2, 0.16, 0.13], "roughness": 0.35, "specular": True,
-                    "rim": False, "shadow_tint": [0.45, 0.35, 0.3]},
-    "rail_groove": {"base_color": [0.1, 0.08, 0.065], "roughness": 0.6, "rim": False},
+    "wall":  {"base_map": "textures/env/plates.png", "mapping": "world", "tiling": [0.33, 0.33],
+              "roughness": 0.7, "rim": False, "shadow_tint": [0.45, 0.5, 0.62],
+              "band_softness": 0.3, "base_color": [0.42, 0.44, 0.48]},
+    "floor": {"base_color": [0.03, 0.03, 0.035], "roughness": 0.9, "rim": False},
+    "rail":        {"base_color": [0.13, 0.135, 0.15], "roughness": 0.3, "specular": True,
+                    "rim": False, "shadow_tint": [0.45, 0.5, 0.62]},
+    "rail_groove": {"base_color": [0.035, 0.035, 0.04], "roughness": 0.6, "rim": False},
 }
-# The railway's look: a wheel track like the reference image. The rails sit RAIL_Y above the
-# floor (tools/maze_layout.py), so the sides go down that far (`depth`).
-RAIL_Y = 0.12
-RAILWAY = {"profile": "grooved", "material": "materials/rail.material.json",
-           "groove_material": "materials/rail_groove.material.json", "depth": RAIL_Y,
-           "groove_width": 0.26, "lip_width": 0.07, "lip_height": 0.06,
-           "foot_width": 0.06, "foot_height": 0.06}
-# Torch / fire-bowl light (baked PointLights at every flame).
-# HAZE: a faint warm glow in the air around the torches nearest the camera (engine M22; the
-# quality profile caps how many: High 4, Medium 1, Low none). Off: it cost about 10% of the
-# frame in tests; 0.12 is a subtle value to try.
-HAZE = 0.0
-TORCH_LIGHT = {"color": [1.0, 0.52, 0.2], "intensity": 1.6, "range": 7.5, "radius": 0.2,
-               "haze": HAZE}
-BOWL_LIGHT = {"color": [1.0, 0.48, 0.16], "intensity": 1.0, "range": 7.0, "radius": 0.3,
-              "haze": HAZE}
-# The lamps are instances of these prefabs (content/prefabs/), which hold TORCH_LIGHT /
-# BOWL_LIGHT; the tool writes a prefab only when it is missing (edits in the editor stay).
-LAMP_PREFABS = {"Torch": "prefabs/torch_light.prefab.json",
-                "Fire Bowl": "prefabs/bowl_light.prefab.json"}
-FOG = {"fog": 1.0, "fog_start": 7.0, "fog_end": 34.0, "fog_color": [0.016, 0.009, 0.005],
+# The baked ceiling lamps, white so the panels keep their colour. Tinting their light with the
+# round needs engine request #18 (docs/engine-requests/tinted-baked-lights.md); until then only
+# the strips change colour.
+LAMP_COLOR = [0.86, 0.92, 1.0]
+CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 7.0, "range": 8.0, "radius": 0.3}
+JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 8.0, "range": 8.5, "radius": 0.4}
+LAMP_PREFABS = {"Ceiling Light": ("prefabs/ceiling_light.prefab.json", CEILING_LIGHT, "e_c0140050"),
+                "Junction Light": ("prefabs/junction_light.prefab.json", JUNCTION_LIGHT, "e_c0140060")}
+STRIP_DROP = 0.3     # The strips hang this far below the ceiling (housing).
+LAMP_Y = CEIL_Y - STRIP_DROP - 0.25
+# fog_end 34: the game stops drawing platforms past 30 m from the player (kCoinDrawDistance).
+FOG = {"fog": 1.0, "fog_start": 8.0, "fog_end": 34.0, "fog_color": [0.004, 0.005, 0.008],
        "fog_from_sky": False}
+LOOK = {"exposure": 0.65, "contrast": 1.1, "saturation": 1.0, "vignette": 0.45, "bloom": 0.6, **FOG}
+BAKED = {"max_size": 1400, "ao_strength": 0.7, "ao_distance": 0.8}
+DETAIL_SCALE = 0.4   # Lightmap density of the small details (every face is a chart).
 
 
 class Mesh:
@@ -290,10 +286,9 @@ def write_glb(path, mesh, origin=(0.0, 0.0, 0.0)):
 
 
 # --- the maze -------------------------------------------------------------------------------
-project, out_dir = sys.argv[1], sys.argv[2]
+project = sys.argv[1]
 content = os.path.join(project, "content")
 scene_path = os.path.join(content, "scenes/main.scene.json")
-scene = load_scene(scene_path)  # With its layer files.
 rails = json.load(open(os.path.join(content, "scenes/main.rails.json")))
 nodes = {n["id"]: n for n in rails["nodes"]}
 # Port angles (unrotated nodes): 0 north (-z), 90 west (-x), 180 south (+z), 270 east (+x).
@@ -314,21 +309,6 @@ for e in rails["edges"]:
     length = abs(bx - ax) + abs(bz - az)
     d = ((bx - ax) / length, (bz - az) / length)
     corridors.append({"a": a, "b": b, "o": (ax, az), "d": d, "s": (-d[1], d[0]), "L": length})
-
-rng = random.Random(SEED)
-order = list(range(len(corridors)))
-rng.shuffle(order)
-for k, i in enumerate(order):
-    corridors[i]["theme"] = THEMES[k % len(THEMES)]
-
-
-# Every mesh but the flames is Static, lit by the bake (the torch lamps). Every face is a
-# lightmap chart, so the small details get a lower lightmap density (DETAIL_SCALE).
-arch, props, trim, details = Mesh(), Mesh(), Mesh(), Mesh()     # Static.
-flames = Mesh()                                                 # Emissive, live.
-lamps = []                                                      # (name, position, PointLight)
-DETAIL_SCALE = 0.4
-
 class Frame:
     """Corridor-local coordinates: t along the rail from its first node, o across (+-HALF =
     the walls), y up; w = distance in from the wall on side `side` (+1 / -1)."""
@@ -368,89 +348,59 @@ class Frame:
 
 
 
-def torch(f, side, t, w):
-    """A wall torch on a face `w` in from the wall: iron bracket, cup, flame."""
-    f.wbox(details, "iron", side, t - 0.09, t + 0.09, w - 0.02, w + 0.2, 2.42, 2.62)
-    f.wbox(details, "iron", side, t - 0.05, t + 0.05, w - 0.02, w + 0.12, 2.1, 2.42)
-    x, z = f.at(side, t, w + 0.26)
-    details.lathe("iron", x, z, 2.56, [(0.07, 0), (0.12, 0.08), (0.19, 0.24)], 8)
-    flames.lathe("flame", x, z, 2.74, [(0.14, 0), (0.15, 0.12), (0.0, 0.55)], 5)
-    lamps.append(("Torch", (x, 3.0, z), TORCH_LIGHT))
+
+arch, details = Mesh(), Mesh()       # Static: lit by the bake.
+glow, strips = Mesh(), Mesh()        # Emissive, not Static: screens; the round-coloured strips.
+lamps = []                           # (prefab name, position)
 
 
-def brazier(f, side, t):
-    """A fire bowl on a stand on the floor."""
-    f.wbox(details, "iron", side, t - 0.14, t + 0.14, 0.31, 0.59, 0.0, 0.62)
-    f.wbox(details, "iron", side, t - 0.22, t + 0.22, 0.23, 0.67, 0.0, 0.08)
-    x, z = f.at(side, t, 0.45)
-    details.lathe("iron", x, z, 0.6, [(0.12, 0), (0.24, 0.1), (0.3, 0.24)], 8)
-    flames.lathe("flame", x, z, 0.78, [(0.23, 0), (0.25, 0.15), (0.0, 0.75)], 5)
-    lamps.append(("Fire Bowl", (x, 1.2, z), BOWL_LIGHT))
+def ring(mesh, mat, x, z, y, r0, r1, normal_y, segments=24):
+    """A flat ring (annulus) facing up (+1) or down (-1)."""
+    for k in range(segments):
+        a0, a1 = 2 * math.pi * k / segments, 2 * math.pi * (k + 1) / segments
+        p = [(x + r0 * math.cos(a0), y, z + r0 * math.sin(a0)),
+             (x + r1 * math.cos(a0), y, z + r1 * math.sin(a0)),
+             (x + r1 * math.cos(a1), y, z + r1 * math.sin(a1)),
+             (x + r0 * math.cos(a1), y, z + r0 * math.sin(a1))]
+        if normal_y > 0:
+            p.reverse()
+        mesh.poly(mat, p, (0, normal_y, 0))
 
 
-def blocks(f, side, t, rng):
-    """A stack of fallen stone blocks against the wall."""
-    w = rng.uniform(0.45, 0.65)
-    a = rng.uniform(0.3, 0.55)
-    h = rng.uniform(0.35, 0.7)
-    tc = t + rng.uniform(-0.35, 0.35)
-    f.wbox(props, "block", side, tc - a, tc + a, 0, w, 0, h, "front ends top")
-    if rng.random() < 0.6:
-        a2 = rng.uniform(0.25, a * 0.9)
-        tc2 = tc + rng.uniform(-(a - a2), a - a2)
-        f.wbox(props, "block", side, tc2 - a2, tc2 + a2, 0, w * rng.uniform(0.6, 0.9), h,
-               h + rng.uniform(0.25, 0.5), "front ends top")
-    if rng.random() < 0.5:
-        s = rng.uniform(0.18, 0.28)
-        t2 = tc + (a + s + 0.05) * rng.choice([-1, 1])
-        f.wbox(details, "block", side, t2 - s, t2 + s, 0, 2 * s, 0, 2 * s, "front ends top")
+def door(f, side, tc):
+    """A closed sliding door: dark frame, two grey leaves, a hazard band across them."""
+    f.wbox(details, "frame", side, tc - 1.0, tc + 1.0, 0, 0.12, 0, 2.9, "front ends top")
+    f.wbox(details, "door", side, tc - 0.8, tc - 0.01, 0.12, 0.13, 0, 2.7, "front")
+    f.wbox(details, "door", side, tc + 0.01, tc + 0.8, 0.12, 0.13, 0, 2.7, "front")
+    f.wbox(details, "hazard", side, tc - 0.8, tc + 0.8, 0.13, 0.135, 1.15, 1.45,
+           "front top bottom")
 
 
-def pots(f, side, t, rng):
-    for k in range(rng.randint(1, 3)):
-        s = rng.uniform(0.75, 1.25)
-        tc = t + (k - 1) * 0.62 + rng.uniform(-0.1, 0.1)
-        x, z = f.at(side, tc, 0.38)
-        details.lathe("clay", x, z, 0.0, [(0.12 * s, 0), (0.25 * s, 0.13 * s),
-                                          (0.29 * s, 0.32 * s), (0.22 * s, 0.52 * s),
-                                          (0.11 * s, 0.62 * s), (0.14 * s, 0.7 * s)], 8,
-                      rng.random())
+def console(f, side, tc):
+    """A wall console: white base, orange band, dark head with a glowing screen."""
+    f.wbox(details, "white", side, tc - 0.45, tc + 0.45, 0, 0.6, 0, 0.85, "front ends top")
+    f.wbox(details, "orange", side, tc - 0.46, tc + 0.46, 0.5, 0.62, 0.3, 0.4,
+           "front ends top bottom")
+    f.wbox(details, "frame", side, tc - 0.4, tc + 0.4, 0, 0.5, 0.85, 1.5, "front ends top")
+    f.wbox(glow, "screen", side, tc - 0.34, tc + 0.34, 0.5, 0.51, 0.92, 1.42, "front")
 
 
-def statue(f, side, t):
-    """A pharaoh guard: pedestal, robe, torso, crossed arms (gold), head with a headdress."""
-    S, vis = side, "front ends top"
-    f.wbox(props, "block", S, t - 0.45, t + 0.45, 0, 0.64, 0, 0.5, vis)
-    f.wbox(props, "statue", S, t - 0.26, t + 0.26, 0.08, 0.5, 0.5, 1.95, "front ends")
-    f.wbox(props, "statue", S, t - 0.37, t + 0.37, 0.06, 0.52, 1.95, 2.72, vis)
-    f.wbox(props, "statue", S, t - 0.15, t + 0.15, 0.17, 0.46, 2.78, 3.18, "front ends")
-    f.wbox(details, "gold", S, t - 0.31, t + 0.31, 0.04, 0.56, 2.15, 2.33, "front ends top bottom")
-    f.wbox(details, "gold", S, t - 0.1, t + 0.1, 0.06, 0.55, 1.2, 1.95, "front ends")
-    f.wbox(details, "statue", S, t - 0.1, t + 0.1, 0.2, 0.4, 2.72, 2.8, "front ends")
-    f.wbox(details, "gold", S, t - 0.25, t + 0.25, 0.1, 0.4, 2.72, 3.3, vis)
-    f.wbox(details, "gold", S, t - 0.17, t + 0.17, 0.14, 0.38, 3.3, 3.4, vis)
+def handrail(f, side, t0, t1):
+    """An orange handrail on three posts along the wall."""
+    for y in (0.55, 1.0):
+        f.wbox(details, "orange", side, t0, t1, 0.13, 0.2, y, y + 0.06, "front ends top bottom")
+    for k in range(3):
+        tp = t0 + 0.05 + (t1 - t0 - 0.1) * k / 2
+        f.wbox(details, "orange", side, tp - 0.03, tp + 0.03, 0.14, 0.19, 0, 0.55, "front ends")
 
 
-def glyph_panel(f, side, t, rng):
-    """A carved panel (the glyph texture) in a stone frame."""
-    f.wbox(props, "glyph", side, t - 0.85, t + 0.85, 0, 0.09, 0.85, 3.15, "front ends")
-    f.wbox(props, "trim", side, t - 0.95, t + 0.95, 0, 0.13, 3.15, 3.3, "front ends top bottom")
-    f.wbox(props, "trim", side, t - 0.95, t + 0.95, 0, 0.13, 0.7, 0.85, "front ends top")
-
-
-def steps(f, side, t):
-    for k, (a, w) in enumerate([(0.95, 0.66), (0.68, 0.46), (0.4, 0.26)]):
-        f.wbox(props, "block", side, t - a, t + a, 0, w, 0.3 * k, 0.3 * (k + 1), "front ends top")
-
-
-# --- build ----------------------------------------------------------------------------------
+rng = random.Random(SEED)
 for ci, c in enumerate(corridors):
     f = Frame(c)
-    L, theme = c["L"], c["theme"]
-    rng = random.Random(SEED * 1000 + ci)
-    pillar_mat = "stone" if ci % 2 else "stone_b"
-    # Wall courses: skirting, two stone bands, cornice. A side runs on to the node where the
-    # node has no exit that way (T junctions, corners), so the courses stay unbroken.
+    L = c["L"]
+    # Wall bands along each side: the lit panel face, a kick band, an orange stripe, a dark
+    # duct under the ceiling. A side runs on to the node where the node has no exit that way
+    # (T junctions, corners), so the bands stay unbroken.
     for side in (1, -1):
         ext = []
         for node, t_end, sign in ((c["a"], 0.0, -1), (c["b"], L, 1)):
@@ -462,96 +412,96 @@ for ci, c in enumerate(corridors):
             else:
                 ext.append(t_end)                     # Wall runs on past the T junction.
         t0, t1 = ext
-        # The lit wall face (the "Wall NN" box behind it is not Static: its tops, ends and
-        # back faces would fill the lightmap without ever being seen from the tunnel).
-        f.wbox(arch, "wall", side, t0, t1, WALL_SKIN, WALL_SKIN, 0, WALL_H, "front")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.1, 0, 0.35, "front top ends")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.07, 1.6, 1.74, "front top bottom ends")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.07, 3.2, 3.34, "front top bottom ends")
-        f.wbox(trim, "trim", side, t0, t1, 0, 0.2, 5.2, CEIL_Y, "front bottom ends")
-    # Heavy lintels where the corridor opens into a junction.
-    for tl in (HALF, L - HALF):
-        f.box(arch, "stone_b", tl - 0.3, tl + 0.3, -HALF, HALF, 4.45, CEIL_Y, "ends bottom")
-    # Stations: pillar pairs + a beam; the middle one of a long corridor is a gate (pylons).
-    n = int(round((L - 2 * END) / STATION)) + 1
-    ts = [END + k * (L - 2 * END) / (n - 1) for k in range(n)]
-    gate = n // 2 if (L >= 18 and theme in ("hall", "gallery", "steps")) else -1
-    for k, t in enumerate(ts):
-        heavy = k == gate
-        wf = 0.72 if heavy else 0.45   # Pillar front face, in from the wall.
-        hw = 0.7 if heavy else 0.4
+        f.wbox(arch, "wall", side, t0, t1, WALL_SKIN, WALL_SKIN, 0, 4.15, "front")
+        f.wbox(arch, "frame", side, t0, t1, 0, 0.06, 0, 0.38, "front top ends")
+        f.wbox(arch, "orange", side, t0, t1, 0, 0.035, 2.55, 2.62, "front top bottom ends")
+        f.wbox(arch, "frame", side, t0, t1, 0, 0.18, 4.15, CEIL_Y, "front bottom ends")
+    # Portal frames where the corridor opens into a junction: posts + a lintel.
+    for tp, s0, s1 in ((HALF, HALF, HALF + 0.35), (L - HALF, L - HALF - 0.35, L - HALF)):
         for side in (1, -1):
-            f.wbox(arch, pillar_mat, side, t - hw, t + hw, 0, wf, 0.45, 4.1, "front ends")
-            f.wbox(arch, "trim", side, t - hw - 0.1, t + hw + 0.1, 0, wf + 0.1, 0, 0.45,
-                   "front ends top")
-            f.wbox(arch, "trim", side, t - hw - 0.12, t + hw + 0.12, 0, wf + 0.14, 4.1, 4.6,
-                   "front ends bottom")
-            if heavy:
-                f.wbox(trim, "trim", side, t - hw + 0.1, t + hw - 0.1, wf, wf + 0.03, 1.2, 3.6,
-                       "front ends top bottom")
-        bw = 0.6 if heavy else 0.32
-        f.box(arch, "stone_b" if heavy else pillar_mat, t - bw, t + bw, -HALF, HALF,
-              4.45 if heavy else 4.6, CEIL_Y, "ends bottom")
-        # Torches: on every other station; both sides in halls and at gates.
-        if k % 2 == 0 or heavy:
-            both = theme in ("hall", "gallery") or heavy
-            for side in ((1, -1) if both else ((1,) if k % 4 == 0 else (-1,))):
-                torch(f, side, t, wf + 0.14 if not heavy else wf)
-    # Bays between pillars: the theme's props.
-    for k in range(n - 1):
-        tb = (ts[k] + ts[k + 1]) / 2
+            f.wbox(arch, "frame", side, s0, s1, 0, 0.35, 0, CEIL_Y, "front ends")
+        f.box(arch, "frame", s0, s1, -HALF + 0.35, HALF - 0.35, 4.6, CEIL_Y, "ends bottom")
+    # Bays between ribs.
+    n = max(1, round((L - 2 * HALF) / BAY))
+    edges = [HALF + k * (L - 2 * HALF) / n for k in range(n + 1)]
+    for t in edges[1:-1]:      # Ribs: wall posts (no ceiling beams: they hid the lamp strips).
         for side in (1, -1):
-            r = rng.random()
-            if theme == "gallery" and k % 2 == 0:
-                statue(f, side, tb)
-            elif theme == "glyphs":
-                glyph_panel(f, side, tb, rng)
-                if (k + (side > 0)) % 2 == 0:
-                    brazier(f, side, tb)
-            elif theme == "storage" and r < 0.55:
-                pots(f, side, tb, rng)
-            elif theme == "steps" and r < 0.5:
-                steps(f, side, tb)
-            elif r < (0.35 if theme == "gallery" else 0.5):
-                blocks(f, side, tb, rng)
-    # The corridor's floor and ceiling (lightmapped; the ground plane under the walls is not).
-    # The ceiling faces down only, so the top-down menu view still looks into the maze.
-    f.box(arch, "tile", HALF, L - HALF, -HALF, HALF, 0.0, 0.003, "top")
+            f.wbox(arch, "frame", side, t - 0.18, t + 0.18, 0, 0.22, 0, CEIL_Y, "front ends")
+    for b0, b1 in zip(edges, edges[1:]):
+        a0 = b0 + (0.35 if b0 == HALF else 0.18)   # Clear of the portal / rib.
+        a1 = b1 - (0.35 if b1 == L - HALF else 0.18)
+        mid = (b0 + b1) / 2
+        # The lamp strip down the middle of the ceiling and its baked lamp.
+        # It hangs in a dark housing STRIP_DROP below the ceiling, so the follow camera sees it
+        # down the corridor.
+        f.box(details, "frame", a0 + 0.05, a1 - 0.05, -0.22, 0.22, CEIL_Y - STRIP_DROP, CEIL_Y,
+              "ends front back")
+        f.box(strips, "ceiling_light", a0 + 0.1, a1 - 0.1, -0.15, 0.15,
+              CEIL_Y - STRIP_DROP - 0.02, CEIL_Y - STRIP_DROP, "ends bottom front back")
+        x, z = f.world(mid, 0)
+        lamps.append(("Ceiling Light", (x, LAMP_Y, z)))
+        for side in (1, -1):
+            kind = rng.choices([k for k, _ in BAY_KINDS], [w for _, w in BAY_KINDS])[0]
+            if kind == "door" and a1 - a0 >= 2.3:
+                door(f, side, mid)
+            elif kind == "console":
+                console(f, side, mid)
+            elif kind == "handrail":
+                handrail(f, side, a0 + 0.15, a1 - 0.15)
+    # The corridor's floor and ceiling. The ceiling faces down only, so the top-down menu view
+    # still looks into the maze.
+    f.box(arch, "floor", HALF, L - HALF, -HALF, HALF, 0.0, 0.003, "top")
     f.box(arch, "ceiling", HALF, L - HALF, -HALF, HALF, CEIL_Y - 0.003, CEIL_Y, "bottom")
 
-# Junction squares' floors and ceilings.
+# Junction squares: floor, ceiling, a hazard ring on the floor, a lamp ring above.
 for n in nodes.values():
     x, z = n["position"][0], n["position"][2]
-    arch.box("tile", (x - HALF, 0.0, z - HALF), (x + HALF, 0.003, z + HALF), {(0, 1, 0)})
+    arch.box("floor", (x - HALF, 0.0, z - HALF), (x + HALF, 0.003, z + HALF), {(0, 1, 0)})
     arch.box("ceiling", (x - HALF, CEIL_Y - 0.003, z - HALF), (x + HALF, CEIL_Y, z + HALF),
              {(0, -1, 0)})
+    ring(details, "hazard", x, z, 0.006, 1.55, 1.85, 1)
+    ring(strips, "ceiling_light", x, z, CEIL_Y - 0.03, 0.9, 1.1, -1)  # flush: no lintel hides it
+    lamps.append(("Junction Light", (x, LAMP_Y, z)))
 
+# --- files ----------------------------------------------------------------------------------
 models = os.path.join(content, "models/env")
-os.makedirs(models, exist_ok=True)
-os.makedirs(os.path.join(content, "materials/env"), exist_ok=True)
-MESHES = {"architecture": arch, "props": props, "flames": flames, "trim": trim,
-          "details": details}
-for old in ("grout.glb", "grout.glb.import.json"):     # Made by an earlier version.
-    if os.path.exists(os.path.join(models, old)):
-        os.remove(os.path.join(models, old))
-if os.path.exists(os.path.join(content, "materials/env/grout.material.json")):
-    os.remove(os.path.join(content, "materials/env/grout.material.json"))
-for name in MESHES:                                     # One maze-sized mesh each before.
-    for old in (name + ".glb", name + ".glb.import.json"):
-        if os.path.exists(os.path.join(models, old)):
-            os.remove(os.path.join(models, old))
+mat_dir = os.path.join(content, "materials/env")
+MESHES = {"architecture": arch, "details": details, "glow": glow, "ceiling_lights": strips}
+STATIC = {"architecture": {}, "details": {"lightmap_scale": DETAIL_SCALE}}
+for kind in os.listdir(models) if os.path.isdir(models) else []:   # Earlier looks' meshes.
+    if kind not in MESHES:
+        folder = os.path.join(models, kind)
+        for f_ in os.listdir(folder):
+            os.remove(os.path.join(folder, f_))
+        os.rmdir(folder)
+os.makedirs(mat_dir, exist_ok=True)
+for f_ in os.listdir(mat_dir):
+    os.remove(os.path.join(mat_dir, f_))
+for name, prefab in (("Torch", "torch_light"), ("Fire Bowl", "bowl_light")):  # Egyptian lamps.
+    path = os.path.join(content, f"prefabs/{prefab}.prefab.json")
+    if os.path.exists(path):
+        os.remove(path)
 
 
 def region_centre(key):
     return (MAZE_MIN + (key[0] + 0.5) * REGION, 0.0, MAZE_MIN + (key[1] + 0.5) * REGION)
 
 
+def dump(obj, path):
+    """JSON as the engine writes it: 2-space indent, number lists on one line."""
+    text = json.dumps(obj, indent=2)
+    text = re.sub(r"\[\s+([-0-9.e,\s]+?)\s+\]",
+                  lambda m: "[" + ", ".join(v.strip() for v in m.group(1).split(",")) + "]", text)
+    with open(path, "w") as fh:
+        fh.write(text + "\n")
+
+
 PIECES = []  # (mesh name, region key, model path) for the scene entities.
 for name, mesh in MESHES.items():
     folder = os.path.join(models, name)
     os.makedirs(folder, exist_ok=True)
-    for f in os.listdir(folder):
-        os.remove(os.path.join(folder, f))
+    for f_ in os.listdir(folder):
+        os.remove(os.path.join(folder, f_))
     for key, part in sorted(mesh.regions().items()):
         file = f"{name}_{key[0] + 1}{key[1] + 1}.glb"
         write_glb(os.path.join(folder, file), part, region_centre(key))
@@ -559,84 +509,57 @@ for name, mesh in MESHES.items():
                "materials": {m: f"materials/env/{m}.material.json" for m in sorted(part.parts)}}
         json.dump(imp, open(os.path.join(folder, file + ".import.json"), "w"), indent=2)
         PIECES.append((name, key, f"models/env/{name}/{file}"))
-    print(f"{name}: {mesh.tris()} triangles in {len(mesh.regions())} regions, "
-          f"slots {sorted(mesh.parts)}")
+    print(f"{name}: {mesh.tris()} triangles, slots {sorted(mesh.parts)}")
 for name, fields in MATERIALS.items():
-    m = {"type": "material", "version": 2, **fields}
-    json.dump(m, open(os.path.join(content, f"materials/env/{name}.material.json"), "w"),
-              indent=2)
+    dump({"type": "material", "version": 2, **fields},
+         os.path.join(mat_dir, f"{name}.material.json"))
+for colour, rgb in ROUNDS.items():
+    dump({"type": "material", "version": 2, **MATERIALS["ceiling_light"], "base_color": rgb},
+         os.path.join(mat_dir, f"ceiling_light_{colour}.material.json"))
 for name, fields in RESTYLE.items():
-    json.dump({"type": "material", "version": 2, **fields},
-              open(os.path.join(content, f"materials/{name}.material.json"), "w"), indent=2)
+    dump({"type": "material", "version": 2, **fields},
+         os.path.join(content, f"materials/{name}.material.json"))
+# The lamp prefabs, written only when missing (Vlad may tune them in the editor: every lamp of
+# that kind follows).
+for name, (path, light, pid) in LAMP_PREFABS.items():
+    full = os.path.join(content, path)
+    if not os.path.exists(full):
+        dump({"type": "prefab", "version": 1,
+              "entities": [{"id": pid, "name": name, "components": {"PointLight": light}}]}, full)
 
-# The lamp prefabs, written only when missing (Vlad may tune them in the editor).
-for k, (name, light) in enumerate([("Torch", TORCH_LIGHT), ("Fire Bowl", BOWL_LIGHT)]):
-    path = os.path.join(content, LAMP_PREFABS[name])
-    if not os.path.exists(path):
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        root = {"id": f"e_c01400{3 + k}0", "name": name,
-                "components": {"PointLight": {f: v for f, v in light.items() if f != "haze"}}}
-        json.dump({"type": "prefab", "version": 1, "entities": [root]}, open(path, "w"), indent=2)
-
-# --- scene commands -------------------------------------------------------------------------
-ids = {e["name"]: e["id"] for e in scene["entities"]}
-scene_floor = next(e for e in scene["entities"] if e["name"] == "Floor")
-# Deleting a group deletes its children too.
-cmds = [{"cmd": "entity.delete", "id": e["id"]} for e in scene["entities"]
-        if e["id"].startswith("e_e9a7") and not e.get("parent", "").startswith("e_e9a7")]
-for e in scene["entities"]:
-    if e["name"].startswith("Wall "):
-        p = e["components"]["Transform"]["position"]
-        s = e["components"]["Transform"]["scale"]
-        cmds.append({"cmd": "component.set", "id": e["id"], "component": "Transform",
-                     "value": {"position": [p[0], WALL_H / 2, p[2]],
-                               "scale": [s[0], WALL_H / 2, s[2]]}})
-        if "Static" in e["components"]:  # Env Architecture holds the lit wall faces.
-            cmds.append({"cmd": "component.remove", "id": e["id"], "component": "Static"})
-
-
-def entity(n, name, comps, layer=""):
-    cmds.append({"cmd": "entity.create", "entity": {
-        "id": f"e_e9a7{n:04x}", "name": name, "layer": layer, "components": comps}})
-
-
+# --- scene ----------------------------------------------------------------------------------
+scenes = os.path.join(content, "scenes")
+scene_id = json.load(open(scene_path))["id"]
 names = list(MESHES)
+scenery = []
 for name, key, path in PIECES:
     comps = {"Transform": {"position": list(region_centre(key))}, "Mesh": {"mesh": path}}
-    if name != "flames":
-        comps["Static"] = {"lightmap_scale": DETAIL_SCALE} if name == "details" else {}
-    entity(0x200 + names.index(name) * 0x10 + key[0] * REGIONS + key[1],
-           f"Env {name.capitalize()} {key[0] + 1}-{key[1] + 1}", comps, "scenery")
-# Dark, warm tomb air: no sun (a dungeon), a dim warm fill, fog swallowing the far end of each
-# corridor; the torch lamps light it (in the bake).
-entity(10, "Atmosphere", {
-    "Look": {"exposure": 0.6, "contrast": 1.12, "saturation": 0.95, "warmth": 0.0,
-             "vignette": 0.4, "bloom": 0.5, **FOG},
-    "BakedLighting": {"texels_per_meter": 8, "max_size": 1400, "samples": 128, "bounces": 2, "sun_samples": 16,
-                      "denoise": True, "ao_strength": 0.7, "ao_distance": 0.8}})
-# The lamps, grouped under "Env Lights" (the Lighting window lists them).
-# Each lamp is an instance of its prefab (LAMP_PREFABS): change a prefab's light in the
-# editor and all its lamps follow. Only HAZE, when on, is set per lamp.
-entity(11, "Env Lights", {"Transform": {}}, "lights")
-for k, (name, p, light) in enumerate(lamps):
-    comps = {"Transform": {"position": [round(v, 3) for v in p]}}
-    if HAZE:
-        comps["PointLight"] = {"haze": HAZE}
-    cmds.append({"cmd": "entity.create", "entity": {
-        "id": f"e_e9a7{0x100 + k:04x}", "name": f"{name} {k + 1:03d}", "parent": "e_e9a7000b",
-        "layer": "lights", "prefab": LAMP_PREFABS[name], "components": comps}})
-light = next(e for e in scene["entities"] if "AmbientLight" in e["components"])
-cmds.append({"cmd": "component.set", "id": light["id"], "component": "AmbientLight",
-             "value": {"color": AMBIENT_COLOR, "intensity": AMBIENT}})
-if "DirectionalLight" in light["components"]:  # No sun underground (engine: no sun at all).
-    cmds.append({"cmd": "component.remove", "id": light["id"], "component": "DirectionalLight"})
-if light["name"] != "Ambient Light":
-    cmds.append({"cmd": "entity.rename", "id": light["id"], "name": "Ambient Light"})
-railway = next(e for e in scene["entities"] if "RailNetwork" in e["components"])
-cmds.append({"cmd": "component.set", "id": railway["id"], "component": "RailNetwork",
-             "value": RAILWAY})
-if "Static" in scene_floor["components"]:  # The ground under the walls needs no lightmap.
-    cmds.append({"cmd": "component.remove", "id": ids["Floor"], "component": "Static"})
-json.dump(cmds, open(os.path.join(out_dir, "scene.json"), "w"), indent=1)
-print(f"{len(corridors)} corridors, {len(lamps)} lamps, "
-      f"themes {sorted((c['theme'] for c in corridors))}")
+    if all(v == 0 for v in comps["Transform"]["position"]):
+        del comps["Transform"]
+    if name in STATIC:
+        comps["Static"] = STATIC[name]
+    title = " ".join(w.capitalize() for w in name.split("_"))
+    scenery.append({"id": f"e_e9a7{0x200 + names.index(name) * 0x10 + key[0] * REGIONS + key[1]:04x}",
+                    "name": f"Env {title} {key[0] + 1}-{key[1] + 1}", "components": comps})
+dump({"type": "layer", "version": 1, "scene": scene_id, "entities": scenery},
+     os.path.join(scenes, "main.scenery.layer.json"))
+lights = [{"id": "e_e9a7000b", "name": "Env Lights", "components": {}}]
+counts = {}
+for k, (name, p) in enumerate(lamps):
+    counts[name] = counts.get(name, 0) + 1
+    lights.append({"id": f"e_e9a7{0x100 + k:04x}", "name": f"{name} {counts[name]:03d}",
+                   "parent": "e_e9a7000b", "prefab": LAMP_PREFABS[name][0],
+                   "components": {"Transform": {"position": [round(v, 3) for v in p]}}})
+dump({"type": "layer", "version": 1, "scene": scene_id, "entities": lights},
+     os.path.join(scenes, "main.lights.layer.json"))
+# The scene file itself: Atmosphere and the ambient fill.
+main = json.load(open(scene_path))
+for e in main["entities"]:
+    if e["name"] == "Atmosphere":
+        e["components"]["Look"] = LOOK
+        e["components"]["BakedLighting"] = BAKED
+    if "AmbientLight" in e["components"]:
+        e["components"]["AmbientLight"] = {"color": AMBIENT_COLOR, "intensity": AMBIENT}
+dump(main, scene_path)
+print(f"{len(corridors)} corridors, {len(lamps)} lamps "
+      f"({', '.join(f'{v} {k}' for k, v in counts.items())})")

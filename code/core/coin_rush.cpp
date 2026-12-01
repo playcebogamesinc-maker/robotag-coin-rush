@@ -168,6 +168,8 @@ public:
         if (maze_) {
             find_platforms(scene);
             board_.emplace(spots_);
+            find_ceiling_lights(scene);
+            light_ceiling(scene);
             start_hunters();
             paths_.emplace(maze_->graph);
             walls_ = wall_rects(scene);
@@ -222,6 +224,7 @@ public:
             crash::breadcrumb("level " + std::to_string(board_->level()) + " started");
             crash::set_context("level", std::to_string(board_->level()));
             draw_near_coins(scene);
+            light_ceiling(scene);
             set_hunter_speed();
         }
         if (changed) publish();
@@ -319,6 +322,23 @@ private:
         }
     }
 
+    // The ceiling lamp strips (Env Ceiling Lights, tools/environment.py): one or a few entities.
+    void find_ceiling_lights(const scene::Scene& scene) {
+        for (const scene::Entity& e : scene.entities) {
+            if (e.mesh && e.mesh->mesh.starts_with(kCeilingLightsFolder)) ceiling_.push_back(e.id);
+        }
+    }
+
+    // The strips glow in the current round's colour (only their material changes; the baked lamp
+    // light stays white until the engine can tint it: docs/engine-requests/tinted-baked-lights.md).
+    void light_ceiling(scene::Scene& scene) {
+        const std::string material = ceiling_material(board_->level_info());
+        for (const std::string& id : ceiling_) {
+            scene::Entity* e = scene.find(id);
+            if (e && e->mesh && e->mesh->material != material) e->mesh->material = material;
+        }
+    }
+
     // The platforms near the player get their meshes (lit or dark), the far ones lose them.
     // The start screen too: platforms past the fog can't be seen from any camera.
     void draw_near_coins(scene::Scene& scene) {
@@ -349,6 +369,7 @@ private:
         if (!board_) return;
         board_.emplace(spots_);
         draw_near_coins(scene);  // Every platform dark again.
+        light_ceiling(scene);    // The first round's colour on the ceiling.
         robots::set_held("", true);
         for (HunterBot& h : hunters_) {
             h.released = false;
@@ -533,6 +554,7 @@ private:
     std::vector<CoinSpot> spots_;     // The placed platforms (board spots)...
     std::vector<std::string> coins_;  // ...their (body) entities...
     std::vector<std::string> glows_;  // ...and its Glow child.
+    std::vector<std::string> ceiling_;  // The ceiling lamp strips (round colour).
     CoinLook coin_look_;              // The platform prefab's meshes.
     int coins_drawn_ = 0;             // Platforms drawn after the last draw_near_coins.
     std::string player_;              // The player robot's entity.

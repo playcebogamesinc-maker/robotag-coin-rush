@@ -13,15 +13,15 @@ game code see the same entities as before (same ids, same draws).
 | Layer | File | What |
 |---|---|---|
 | `maze` | `main.maze.layer.json` | Floor, Railway, the `Wall NN` boxes, hunter homes and spawns (`tools/maze_layout.py`) |
-| `scenery` | `main.scenery.layer.json` | the five Egyptian tunnel meshes (`tools/environment.py`) |
-| `lights` | `main.lights.layer.json` | `Env Lights` and its 128 torch / fire-bowl lamps (`tools/environment.py`) |
+| `scenery` | `main.scenery.layer.json` | the four spaceship scenery meshes (`tools/environment.py`) |
+| `lights` | `main.lights.layer.json` | `Env Lights` and its 108 ceiling / junction lamps (`tools/environment.py`) |
 | `robots` | `main.robots.layer.json` | Player, Blinky, Pinky, Inky, Clyde |
 
 In the editor, **Window > Layers**: the eye hides a layer in the Scene view (e.g. hide
 `scenery` to see the maze and rails, or `lights` to declutter), the lock stops clicks picking
 it, a click makes it the layer new entities go to. Hiding is only for the Scene view: the game,
 the bake and `rt render` always use every layer. None is a game-mode layer (all load at start).
-Smaller files also mean smaller diffs: a torch change no longer rewrites the whole scene.
+Smaller files also mean smaller diffs: a lamp change no longer rewrites the whole scene.
 
 Open and save the scene file as before (the editor and `rt apply` load and save the layer
 files with it); never `rt apply` a layer file on its own.
@@ -33,11 +33,11 @@ files with it); never `rt apply` a layer file on its own.
 | `coin.prefab.json` | game code: 138 spawned with `runtime::spawn_prefab` when the run starts | the coin's `Mesh` (`models/coin/coin.glb`) and `Spin` (120 deg/s) |
 | `robot.prefab.json` | Player | Olly: rig, animation graph, the five materials |
 | `hunter.prefab.json` | Blinky, Pinky, Inky, Clyde | a robot prefab instance (nested) with the hunter rules: speed 5.9, autopilot, contact group `hunters`, no bounce; Blinky's colours |
-| `torch_light.prefab.json` | 106 `Torch NNN` lamps | the baked torch PointLight (warm, 1.6, range 7.5 m) |
-| `bowl_light.prefab.json` | 22 `Fire Bowl NNN` lamps | the fire-bowl PointLight (1.0, range 7 m) |
+| `ceiling_light.prefab.json` | 92 `Ceiling Light NNN` lamps (one per corridor bay) | the baked ceiling PointLight (cool white, 7, range 8 m) |
+| `junction_light.prefab.json` | 16 `Junction Light NNN` lamps (one over each junction) | the baked junction PointLight (cool white, 8, range 8.5 m) |
 
 - **Change one, all follow.** Open a prefab (double-click it in the Project panel), change it,
-  Back saves it and every instance updates. E.g. torch brightness: `torch_light.prefab.json`
+  Back saves it and every instance updates. E.g. lamp brightness: `ceiling_light.prefab.json`
   `intensity`, then re-bake. Olly's rig or graph: `robot.prefab.json` (the hunters use it too).
 - **Instances keep only their differences** (shown marked in the Inspector, right-click
   Revert): the player its start node and port; each hunter its start node and colours
@@ -46,9 +46,9 @@ files with it); never `rt apply` a layer file on its own.
   swaps the material (`code/core/coins.hpp` `kLevels`). Hiding far coins and picked-up coins
   takes the root's mesh off, so give the coin its look on the root, not on added children.
   Without the prefab (a test scene with no content folder) plain entities stand in.
-- The scenery stays merged meshes, not prefabs: one prefab per torch or pillar would mean one
-  draw each (thousands); torch brackets and flames stay in the merged meshes, only their lights
-  are prefabs. The maze spots (`MazeSpot`) are plain data.
+- The scenery stays merged meshes, not prefabs: one prefab per frame or lamp strip would mean one
+  draw each (hundreds); frames and strips stay in the merged meshes, only the lights are
+  prefabs. The maze spots (`MazeSpot`) are plain data.
 
 `tools/scene_layers.py` did the move (layers + robots into instances); a rerun changes nothing.
 `tools/maze_layout.py` and `tools/environment.py` create their entities straight into their

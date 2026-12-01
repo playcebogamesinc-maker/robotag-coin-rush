@@ -15,35 +15,6 @@
     },
     {
       "id": "e_e9a70210",
-      "name": "Env Props 1-1",
-      "components": {
-        "Mesh": {
-          "mesh": "models/env/props/props_11.glb"
-        },
-        "Static": {}
-      }
-    },
-    {
-      "id": "e_e9a70220",
-      "name": "Env Flames 1-1",
-      "components": {
-        "Mesh": {
-          "mesh": "models/env/flames/flames_11.glb"
-        }
-      }
-    },
-    {
-      "id": "e_e9a70230",
-      "name": "Env Trim 1-1",
-      "components": {
-        "Mesh": {
-          "mesh": "models/env/trim/trim_11.glb"
-        },
-        "Static": {}
-      }
-    },
-    {
-      "id": "e_e9a70240",
       "name": "Env Details 1-1",
       "components": {
         "Mesh": {
@@ -51,6 +22,24 @@
         },
         "Static": {
           "lightmap_scale": 0.4
+        }
+      }
+    },
+    {
+      "id": "e_e9a70220",
+      "name": "Env Glow 1-1",
+      "components": {
+        "Mesh": {
+          "mesh": "models/env/glow/glow_11.glb"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70230",
+      "name": "Env Ceiling Lights 1-1",
+      "components": {
+        "Mesh": {
+          "mesh": "models/env/ceiling_lights/ceiling_lights_11.glb"
         }
       }
     }
