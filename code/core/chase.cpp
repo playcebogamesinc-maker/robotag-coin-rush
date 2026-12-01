@@ -42,6 +42,10 @@ ChaseMap::ChaseMap(const rails::RailGraph& graph) {
         }
     }
     first_arrival_.push_back(static_cast<int>(arrival_node_.size()));
+    for (size_t a = 0; a < arrival_node_.size(); ++a) {
+        arrival_moves_.push_back(compute_moves(arrival_node_[a], arrival_entry_[a]));
+    }
+    for (int i = 0; i < n; ++i) parked_moves_.push_back(compute_moves(i, -1));
 
     // Every shortest way between arrivals (Dijkstra from each: a few hundred arrivals at most).
     const size_t count = arrival_node_.size();
@@ -94,7 +98,15 @@ float ChaseMap::track_length(int track) const {
     return robots::to_meters(map_.tracks()[static_cast<size_t>(track)].length);
 }
 
-std::vector<ChaseMap::Move> ChaseMap::moves(int node, int entry) const {
+const std::vector<ChaseMap::Move>& ChaseMap::moves(int node, int entry) const {
+    static const std::vector<Move> kNone;
+    if (node < 0 || node >= node_count()) return kNone;
+    if (entry < 0) return parked_moves_[static_cast<size_t>(node)];
+    const int a = arrival(node, entry);
+    return a < 0 ? kNone : arrival_moves_[static_cast<size_t>(a)];
+}
+
+std::vector<ChaseMap::Move> ChaseMap::compute_moves(int node, int entry) const {
     std::vector<Move> out;
     if (node < 0 || node >= node_count()) return out;
     const robots::RailMap::NodeInfo& info = map_.nodes()[static_cast<size_t>(node)];
@@ -172,7 +184,7 @@ std::optional<robots::Swipe> ChaseMap::choose(int node, int entry, const Goal& g
                                               robots::Swipe::Right};
     if (node < 0 || node >= node_count()) return std::nullopt;
     if (entry >= 0 && map_.no_exit(node, entry)) return robots::Swipe::Up;  // Turns around.
-    const std::vector<Move> all = moves(node, entry);
+    const std::vector<Move>& all = moves(node, entry);
     std::optional<robots::Swipe> best, first;
     float best_cost = kFar;
     int seen[3] = {-1, -1, -1};

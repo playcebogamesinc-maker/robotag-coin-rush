@@ -2,8 +2,8 @@
 
 Vlad, Dec 1 2026: "with one chaser fps is normal, with 4 it drops significantly." This page
 ranks where Coin Rush spends frame time per hunter, from reading the game and engine code
-(engine at M25 step 7), and orders the optimization milestone. Nothing here is built yet: the
-plan waits for Vlad's OK. Measurements come from Vlad's PC and phone (no engine builds in the
+(engine at M25 step 7), and orders the optimization milestone. Vlad OKed the plan on Dec 1 2026;
+state per step in the table's last column. Measurements come from Vlad's PC and phone (no engine builds in the
 cloud, Vlad Dec 1 2026).
 
 ## What changes between Expedition 1 and Expedition 2
@@ -88,15 +88,15 @@ pins down which one we are fixing.
 
 ## The milestone: ordered steps
 
-| # | Step | Side | Expected gain | Depends on |
-|---|---|---|---|---|
-| P0 | **Measure.** Perf zones in the game code (`hunters` around the brains, `marks` around the badges); Vlad records a phone "Send perf report" (tap the FPS chip, 30 s) in Expedition 1 and in Expedition 2, and says whether the drop was on the phone or in the editor | game (small PR) + Vlad | Real numbers per part; confirms the ranking | – |
-| P1 | **Badges without layout.** Size badges with `scale` and place edge badges with `translateX` / `translateY` (no `width` / `left` changes per update); send the marks at 15 / s, rounded (`vx`.. 1 decimal), only hunters within the radius plus a margin, and skip a send when nothing changed; `pulse` in its own small model | game | UI script work per update roughly halved, layout work per update gone; the biggest per-hunter win if P0 confirms item 1 | P0 |
-| P2 | **Brains on demand.** Re-plan only when something changed (a robot reached a new rail or node, the player's queued turn changed) or every ~0.1 s, instead of every tick; precompute each arrival's moves once (no vector per call) | game | Brain CPU 5-10x lower; most noticeable in the editor (Debug) | – |
-| P3 | **Marks from rail spots.** Distances from the brains' rail spots (`ChaseMap::distance`) instead of snapping positions onto rails; walls tested once per hunter at 15 / s | game | Small CPU; also exact rail distances on curves | P2 |
-| P4 | **Cheaper hunter bodies.** Try hunters without outline beyond ~15 m, or one shared body material so hunters instance together (if the engine can vary colour per instance: engine request); compare draws with `rt render --game` at a follow-cam shot | game, maybe engine request | ~20 draws less per hunter on screen; less fill | P0 |
-| P5 | **Engine requests** (general, not Coin Rush specific): (a) put the player's UI model hand-off and WorldUI update inside the `ui` perf zone; (b) skip drawing entities that are fully fogged (past `fog_end`); (c) `rt perf` / `rt render --request` with a JSON body and from the follow camera, so CI can measure a 4-hunter run (extends #12 E); (d) #16 robots on/off (idle hunters not drawn or animated); (e) #12 A Release builds from the Hub | engine | (a) honest overlay numbers; (b) fewer draws in long corridors; (c) a CI budget that catches regressions like this one | – |
-| P6 | **Budgets and check.** Add `cpu_ms` to `quality.json` budgets, a CI perf run in Expedition 2 once P5 (c) exists, phone reports again, docs | game | Keeps the gain | P1-P5 |
+| # | Step | Side | Expected gain | Depends on | State |
+|---|---|---|---|---|---|
+| P0 | **Measure.** Perf zones in the game code (`hunters` around the brains, `marks` around the badges); Vlad records a phone "Send perf report" (tap the FPS chip, 30 s) in Expedition 1 and in Expedition 2, and says whether the drop was on the phone or in the editor | game (small PR) + Vlad | Real numbers per part; confirms the ranking | – | done in game code (zones `hunters`, `hunter_plan`, `marks` inside `coin_rush`); phone reports from Vlad pending |
+| P1 | **Badges without layout.** Size badges with `scale` and place edge badges with `translateX` / `translateY` (no `width` / `left` changes per update); send the marks at 15 / s, rounded (`vx`.. 1 decimal), only hunters within the radius plus a margin, and skip a send when nothing changed; `pulse` in its own small model | game | UI script work per update roughly halved, layout work per update gone; the biggest per-hunter win if P0 confirms item 1 | P0 | done: badges laid out once at the biggest size, sized with `scale`, edge badges placed with `translateX` / `translateY`, ghost rim hidden by colour (no `borderWidth` change); hunters past 50 m left out of the model. Kept 30 / s with 2 decimals: at 15 / s edge badges would step visibly (the UI can't glide them without per-frame script work) |
+| P2 | **Brains on demand.** Re-plan only when something changed (a robot reached a new rail or node, the player's queued turn changed) or every ~0.1 s, instead of every tick; precompute each arrival's moves once (no vector per call) | game | Brain CPU 5-10x lower; most noticeable in the editor (Debug) | – | done: `steer_hunters` plans again only when a robot's node / way in / parked state, the player's queued turn or goals, or a hunter's mode changed, or every 6 ticks; `ChaseMap::moves` returns lists made once |
+| P3 | **Marks from rail spots.** Distances from the brains' rail spots (`ChaseMap::distance`) instead of snapping positions onto rails; walls tested once per hunter at 15 / s | game | Small CPU; also exact rail distances on curves | P2 | dropped for now: small gain, and the brains' rail distances are one-way (a hunter can't turn back), while the badges' distance is the plain distance along the rails that Vlad chose |
+| P4 | **Cheaper hunter bodies.** Try hunters without outline beyond ~15 m, or one shared body material so hunters instance together (if the engine can vary colour per instance: engine request); compare draws with `rt render --game` at a follow-cam shot | game, maybe engine request | ~20 draws less per hunter on screen; less fill | P0 | |
+| P5 | **Engine requests** (general, not Coin Rush specific): (a) put the player's UI model hand-off and WorldUI update inside the `ui` perf zone; (b) skip drawing entities that are fully fogged (past `fog_end`); (c) `rt perf` / `rt render --request` with a JSON body and from the follow camera, so CI can measure a 4-hunter run (extends #12 E); (d) #16 robots on/off (idle hunters not drawn or animated); (e) #12 A Release builds from the Hub | engine | (a) honest overlay numbers; (b) fewer draws in long corridors; (c) a CI budget that catches regressions like this one | – | |
+| P6 | **Budgets and check.** Add `cpu_ms` to `quality.json` budgets, a CI perf run in Expedition 2 once P5 (c) exists, phone reports again, docs | game | Keeps the gain | P1-P5 | |
 
 Order of work: P0 first (an afternoon), then P1 (the probable main cause), P2 + P3 together,
 P4 after its numbers, P5 requests written alongside, P6 last.

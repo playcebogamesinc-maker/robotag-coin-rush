@@ -82,13 +82,14 @@ public:
 
     // One move from an arrival: leave by `exit` (a legal turn, or back the way it came at a dead
     // end) and arrive at (`node`, `entry`) after `length` metres (turnarounds cost more).
+    // Worked out once when the map is built (no allocation per call: the brains ask often).
     struct Move {
         int exit = -1;
         int node = -1;
         int entry = -1;
         float length = 0.0f;
     };
-    std::vector<Move> moves(int node, int entry) const;
+    const std::vector<Move>& moves(int node, int entry) const;
 
     // Shortest metres from arriving at (node, entry) to arriving at `to` (by `to_entry`, -1 =
     // any way in); 0 when it is the same arrival (or the same node and any way in). A huge
@@ -134,6 +135,7 @@ public:
 
 private:
     int arrival(int node, int entry) const;  // Index of an arrival, -1 = none.
+    std::vector<Move> compute_moves(int node, int entry) const;
 
     robots::RailMap map_;
     std::vector<std::string> ids_;
@@ -143,6 +145,8 @@ private:
     std::vector<int> arrival_entry_;
     std::vector<float> between_;  // arrivals x arrivals shortest distances.
     std::vector<float> to_node_;  // arrivals x nodes (any way in).
+    std::vector<std::vector<Move>> arrival_moves_;  // Per arrival: moves().
+    std::vector<std::vector<Move>> parked_moves_;   // Per node: moves(node, -1).
 };
 
 // What the hunters know this tick.

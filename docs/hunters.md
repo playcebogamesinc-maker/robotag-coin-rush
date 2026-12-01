@@ -65,6 +65,11 @@ player's likely route and when it reaches each node.
 - Scatter is off by default (`Expedition.scatter` 0 s): a hunter hunts as soon as it leaves
   home. Set it above 0 to send them to their corners first.
 
+Planning cost (docs/perf-plan.md P2): `steer_hunters` runs `plan_chase` again only when
+something it depends on changed (a robot's node, way in or parked state, the player's queued
+turn or goals, a hunter's mode) or every `kReplanTicks` (6) ticks; `ChaseMap::moves` lists are
+made once with the map.
+
 ## Tests and tuning
 
 `coin_rush_test` checks: the routes (at every intersection and way in, aiming at the next node

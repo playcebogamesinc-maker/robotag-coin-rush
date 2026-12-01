@@ -113,6 +113,11 @@ constexpr float kDeadEndReach = 2.0f;
 
 // Hunter markers are sent every this many ticks (30 a second).
 constexpr int64_t kMarkTicks = 2;
+// Hunters farther than this along the rails are left out of the markers (the UI shows badges
+// within 42 m and fades them out beyond: by here they are gone).
+constexpr float kMarkSendRadius = 50.0f;
+// The hunters plan again at least this often (ticks), else only when something changed.
+constexpr int64_t kReplanTicks = 6;
 // The danger glow pulses: on / off every this many ticks.
 constexpr int64_t kPulseTicks = 20;
 
@@ -501,6 +506,7 @@ private:
         set_hunter_speed();
         for (float& d : last_distance_) d = -1.0f;
         motion_.clear();
+        plan_key_.clear();
         // The spawn's seed: ticks since the session started (how long the player waited on a
         // screen), so it differs between runs but stays the same for the same inputs.
         const auto seed = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++runs_ * 40503u);
@@ -603,6 +609,7 @@ private:
 
     // Releases hunters on time and gives each its goal for this tick (chase.hpp: plan_chase).
     void steer_hunters(const scene::Scene& scene, const glm::vec3& player) {
+        RT_PERF_ZONE("hunters");
         ++ticks_;
         const glm::vec3 step = player - player_pos_;
         if (glm::dot(step, step) < 4.0f) distance_ += glm::length(step);  // Not a teleport.
@@ -659,6 +666,19 @@ private:
             }
             seen.push_back(c);
         }
+        // Plan again only when something the plan depends on changed (a robot reached another
+        // rail or node, the player's queued turn or likely goal, a hunter's mode) or every
+        // kReplanTicks: the goals are only read when a hunter decides a turn (docs/perf-plan.md P2).
+        std::vector<int> key{view.player.node, view.player.entry, view.player.parked ? 1 : 0,
+                             view.player_exit};
+        key.insert(key.end(), view.player_goals.begin(), view.player_goals.end());
+        for (const ChaseHunter& c : seen) {
+            key.insert(key.end(), {c.spot.node, c.spot.entry, c.spot.parked ? 1 : 0, c.out ? 1 : 0});
+        }
+        if (key == plan_key_ && ticks_ - planned_at_ < kReplanTicks) return;
+        plan_key_ = std::move(key);
+        planned_at_ = ticks_;
+        RT_PERF_ZONE("hunter_plan");
         const std::vector<ChaseOrder> orders = plan_chase(map, view, seen);
         for (size_t i = 0; i < hunters_.size(); ++i) {
             if (seen[i].out) {
@@ -794,8 +814,10 @@ private:
     // The hunter markers (docs/markers.md, content/ui/markers.tsx): for each hunter its
     // direction from the camera (degrees, + right), how far it is along the rails (metres),
     // whether a wall hides it and whether it's close and coming; `pulse` flips for the danger
-    // glow. Sent every kMarkTicks ticks in play.
+    // glow. Sent every kMarkTicks ticks in play, only hunters within kMarkSendRadius (the
+    // engine skips a model that didn't change, e.g. everybody parked) (docs/perf-plan.md P1).
     void publish_marks(const scene::Scene& scene, const scene::Entity& player) {
+        RT_PERF_ZONE("marks");
         if (!paths_) return;
         const glm::vec2 at(player.transform.position.x, player.transform.position.z);
         const glm::vec2 forward = ground_heading(player);
@@ -812,6 +834,7 @@ private:
             const glm::vec3 v = view_space(player.transform.position, forward,
                                            e->transform.position + glm::vec3(0, kTagHeight, 0));
             last_distance_[i] = m.distance;
+            if (m.distance > kMarkSendRadius) continue;  // Far: no badge, nothing for the UI to do.
             if (!first) out += ',';
             first = false;
             out += "{\"name\":\"" + e->name + "\",\"vx\":" + number(v.x, 2) + ",\"vy\":" + number(v.y, 2) +
@@ -852,6 +875,8 @@ private:
     uint32_t runs_ = 0;          // Runs started in this session.
     int64_t countdown_ = 0;      // Ticks left in the 3-2-1.
     int64_t ticks_ = 0;          // Play ticks this run (the hunters' release clock).
+    std::vector<int> plan_key_;  // What the hunters' last plan was made from (steer_hunters).
+    int64_t planned_at_ = 0;     // Its tick.
     // The run log (E6): metres driven, dead ends entered, fakes found this run.
     struct DeadEnd {
         std::string node;
