@@ -27,8 +27,9 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `code/`: the game's C++ (`rt_add_game(coin_rush ...)`), built with the engine; tests run in
   ctest (`-L game:coin_rush`).
 - `code/core/coin_rush.cpp`: the `Run` system: the expedition run (menu, countdown, play, pause, results; exits = escape, caught = lost; no coins since E3), the `run` UI model and requests (`docs/run-flow.md`).
-- `code/core/hunters.hpp`: the hunters' brains: targets, exit choice, release, scatter / chase,
-  speed per level, catches (`docs/hunters.md`).
+- `code/core/hunters.hpp`: the hunters' names, release, scatter / chase, catches;
+  `code/core/chase.hpp`: their brains: rail routes, the player's likely route, roles (chaser,
+  ambusher, cutter, guard), cunning (`docs/hunters.md`).
 - `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, entrance, exits, pedestals; `Expedition`: one expedition's hunters and timing).
 - `code/core/markers.hpp`: the hunter markers' maths: rail distances, walls hiding hunters, directions, danger (`docs/markers.md`); badges in `content/ui/markers.tsx`.
 - `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.

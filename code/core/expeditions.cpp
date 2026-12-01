@@ -52,6 +52,7 @@ std::vector<ExpeditionPlan> load_expeditions(const scene::Scene& scene,
             plan.first_release_ticks = to_ticks(x->first_release);
             plan.release_gap_ticks = to_ticks(x->release_gap);
             plan.scatter_ticks = to_ticks(x->scatter);
+            plan.cunning = std::clamp(x->cunning, 0.0f, 1.0f);
             std::istringstream names(x->hunters);
             for (std::string name; names >> name;) {
                 const std::optional<Hunter> h = hunter_from_name(name);

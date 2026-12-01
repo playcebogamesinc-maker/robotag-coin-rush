@@ -10,7 +10,8 @@
         "Expedition": {
           "subtitle": "One hunter, slow. Learn the labyrinth.",
           "hunter_speed": 0.5,
-          "first_release": 3.0
+          "first_release": 3.0,
+          "cunning": 0.5
         }
       }
     },
