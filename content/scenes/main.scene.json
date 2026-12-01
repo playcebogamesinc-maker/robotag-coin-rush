@@ -14,6 +14,9 @@
     },
     {
       "name": "robots"
+    },
+    {
+      "name": "platforms"
     }
   ],
   "entities": [

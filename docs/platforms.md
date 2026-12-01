@@ -9,7 +9,11 @@ up. When every platform is lit, they all go dark and the next round lights them 
 The platforms took the coins' place and reuse their code (`code/core/coins.hpp`, still named
 after coins: one "coin" = one platform spot; `docs/coins.md` for the levels and scoring):
 
-- One platform every ~6 m along each rail (`kCoinSpacing`; coins were 3 m apart), on the track
+- **Placed in the editor** (Vlad, Dec 1 2026): layer `platforms` (`main.platforms.layer.json`),
+  instances of `prefabs/platform.prefab.json` under the "Platforms" group. Move, add or delete
+  them freely; the game takes every instance in the scene (in name order) as one spot and only
+  changes its Glow's material. `tools/platform_layout.py` lays them out from scratch (it
+  replaces the layer): 115 platforms, one every ~2.5 m along each rail, on the track
   (ride height) and turned along it (`CoinSpot::forward`), only on the plain segment: never on a
   junction or its entrance (each end keeps the node's `junction_radius` + 0.8 m clear,
   `kJunctionGap`). Every junction and corner has radius 2 (Dec 1 2026).

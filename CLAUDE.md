@@ -20,7 +20,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 
 - `coin_rush.rtproject`: name, start scene, `"game": "coin_rush"`, app id `com.playcebo.coinrush`, launcher icon `content/app/icon.png`.
 - `content/`: scenes, materials, robots, settings, `ui/` (paths in documents are relative to it).
-- `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots>.layer.json`;
+- `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots|platforms>.layer.json`;
   `content/prefabs/`: coin, robot, hunter, torch / fire-bowl lights (`docs/scene.md`).
   Python tools read the scene with its layers via `tools/scene_file.py`.
 - `content/settings/quality.json`: quality profiles and perf budgets (`rt perf`, CI).
@@ -38,6 +38,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `tools/textures.py`: the stone textures + normal maps -> `content/textures/env/*.png`.
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
 - `tools/platform.py`: the platform buttons that replace the coins (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
+- `tools/platform_layout.py`: places the platforms in the scene (layer `platforms`, prefab instances); the game only recolours them (`docs/platforms.md`).
 - `tools/coin_sound.py`: the coin pickup sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` when a coin is taken (`docs/coins.md` "Pickup").
 
 ## Milestones
