@@ -25,6 +25,10 @@ inline constexpr float kCoinSpacing = 6.0f;
 // Platforms sit on the track where the wheel rides (rails::ride_height): their origin is the
 // groove floor (tools/platform.py).
 inline constexpr float kCoinHeight = 0.0f;
+// Platforms stay this far past the end of a junction's curves (the node's junction_radius: a
+// 90 degree turn leaves each arm that far from the node), so none sits on a junction or its
+// entrance (Vlad, Dec 1 2026): half a platform (0.38 m) + a gap.
+inline constexpr float kJunctionGap = 0.8f;
 // A platform lights up when the player robot is this close to its middle (on the ground plane).
 inline constexpr float kPickupRadius = 1.0f;
 // The platforms' glow while off (content/materials/, tools/platform.py).
@@ -55,7 +59,9 @@ struct CoinSpot {
     glm::vec3 forward{0.0f, 0.0f, -1.0f};
 };
 
-// Every coin of a maze: along each rail (not the corner rails inside junctions), in rail order.
+// Every coin of a maze: along each rail (not the corner rails inside junctions), on the plain
+// segment between its junctions' curves, in rail order.
+float end_clearance(const rails::RailGraph& graph, const std::string& node_id);
 std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_height = 0.0f,
                                  float spacing = kCoinSpacing);
 

@@ -10,7 +10,9 @@ The platforms took the coins' place and reuse their code (`code/core/coins.hpp`,
 after coins: one "coin" = one platform spot; `docs/coins.md` for the levels and scoring):
 
 - One platform every ~6 m along each rail (`kCoinSpacing`; coins were 3 m apart), on the track
-  (ride height) and turned along it (`CoinSpot::forward`), off the junctions.
+  (ride height) and turned along it (`CoinSpot::forward`), only on the plain segment: never on a
+  junction or its entrance (each end keeps the node's `junction_radius` + 0.8 m clear,
+  `kJunctionGap`). Every junction and corner has radius 2 (Dec 1 2026).
 - Driving within 1 m of a platform's middle lights it (`kPickupRadius`): its Glow takes the
   level's material (`Level::material`, `platform_<colour>`), `fx/platform_<colour>.fx.json` plays
   (sparks, ring, light flash) with the old pickup sound, and the score goes up by the level's
@@ -39,7 +41,8 @@ wheel rolls over. Mockups of the options A / B / C and renders of this model: pr
 | `prefabs/platform.prefab.json` | the body with the glow as a child (off) |
 
 - Space: origin on the rail's centre line (the groove floor, where the wheel rides), track along
-  Z, floor 0.12 m below. 1.56 m across, 1.32 m long, 0.47 m to the spike tips. Only the 5 mm
+  Z, floor 0.12 m below. 1.0 m across, 0.76 m long, 0.29 m to the spike tips (made smaller and
+  the faces turned the right way out on Dec 1 2026). Only the 5 mm
   plate in the groove and thin gold sills touch the track.
 - Unlit with painted light, like the coins: the platforms are spawned by code (not baked), and
   the light painted from above reads the same for every rail direction.

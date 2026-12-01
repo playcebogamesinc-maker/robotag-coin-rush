@@ -36,6 +36,9 @@ LAYOUT = """
 """
 CELL = 3.0          # Metres per character.
 RAIL_Y = 0.12       # Rail centre line = groove floor (ground is y = 0; tools/environment.py).
+# Turn radius of every junction and corner (Vlad, Dec 1 2026; engine default 4): curves leave
+# each arm this far from the node.
+JUNCTION_RADIUS = 2.0
 WALL_GAP = 2.0      # Walls stop this far from a rail's centre line (junction curves cut 1.2 m in).
 WALL_HEIGHT = 5.6   # Tunnel walls up to the ceiling (tools/environment.py builds the rest).
 BORDER = 1.0        # Thickness of the outer wall.
@@ -85,6 +88,7 @@ rail_cmds = []
 for (c, r), n in nodes.items():
     rail_cmds.append({"cmd": "rail.add_node", "node": {
         "id": n["id"], "position": world(c, r), "rotation": [0, 0, 0],
+        "junction_radius": JUNCTION_RADIUS,
         "ports": [PORT_ANGLE[d] for d in n["dirs"]]}})
 edges = 0
 for (c, r), n in nodes.items():

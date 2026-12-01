@@ -8,6 +8,11 @@
 
 namespace coin_rush {
 
+float end_clearance(const rails::RailGraph& graph, const std::string& node_id) {
+    const rails::Node* node = graph.find_node(node_id);
+    return (node ? node->data.junction_radius : 4.0f) + kJunctionGap;
+}
+
 std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_height, float spacing) {
     std::vector<CoinSpot> spots;
     rails::BakeCache bakes;
@@ -15,10 +20,14 @@ std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_heigh
     for (const rails::Edge& edge : graph.edges) {
         const rails::EdgeBake* bake = bakes.find(edge.id);
         if (!bake || bake->length <= 0.0f) continue;
-        const int count = std::max(1, static_cast<int>(std::lround(bake->length / spacing)));
-        const float gap = bake->length / static_cast<float>(count);
+        // Only on the plain segment: clear of the junction curves at both ends.
+        const float start = end_clearance(graph, edge.from.node);
+        const float usable = bake->length - start - end_clearance(graph, edge.to.node);
+        if (usable <= 0.0f) continue;
+        const int count = std::max(1, static_cast<int>(std::lround(usable / spacing)));
+        const float gap = usable / static_cast<float>(count);
         for (int i = 0; i < count; ++i) {
-            const float s = (static_cast<float>(i) + 0.5f) * gap;
+            const float s = start + (static_cast<float>(i) + 0.5f) * gap;
             const rails::RailFrame f = bake->at(s);
             spots.push_back({edge.id, s, f.position + f.up * (ride_height + kCoinHeight), f.tangent});
         }

@@ -20,6 +20,7 @@ Unlit with painted light, like the coins: platforms are spawned by code (not in 
 the probes along the rails are coarse; the light is painted from above (tops bright, sides
 darker, a dark foot where blocks meet the floor), so it reads the same for any rail direction.
 
+Size: 1.0 m across, 0.76 m long, 0.29 m to the spike tips.
 Space: the origin is the rail's centre line at the platform's middle = the groove floor, where
 the wheel rides (RailNetwork profile "grooved", ride height 0); the track runs along Z; the
 floor is RAIL_Y below. Track (tools/environment.py RAILWAY): groove 0.26 m, lips 0.07 m up to
@@ -69,31 +70,43 @@ class Mesh:
         for i in range(1, len(pts) - 1):
             self.idx += [base, base + i, base + i + 1]
 
+    def check_outward(self, first, centre):
+        """Front faces are counter-clockwise seen from outside (the engine culls back faces):
+        every face made since index `first` must point away from its part's centre."""
+        for i in range(first, len(self.idx), 3):
+            a, b, c = (self.pos[k] for k in self.idx[i:i + 3])
+            n = np.cross(b - a, c - a)
+            assert np.dot(n, (a + b + c) / 3 - centre) > 0, "a face points inwards"
+
     def box(self, x0, x1, y0, y1, z0, z1, colour, bevel=0.0, light=True, bottom=False):
         """Axis box (CCW faces seen from outside); bevel chamfers the top edges."""
         def ring(y, b):
             return [(x0 + b, y, z1 - b), (x1 - b, y, z1 - b), (x1 - b, y, z0 + b), (x0 + b, y, z0 + b)]
+        first = len(self.idx)
         lo, mid = ring(y0, 0), ring(y1 - bevel, 0)
         self.walls(lo, mid, colour, light)
         top = ring(y1, bevel)
         if bevel:
             self.walls(mid, top, colour, light)
-        self.face(top[::-1], colour, light)
+        self.face(top, colour, light)
         if bottom:
-            self.face(lo, colour, light)
+            self.face(lo[::-1], colour, light)
+        self.check_outward(first, np.array(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)))
 
     def walls(self, lo, hi, colour, light):
         n = len(lo)
         for i in range(n):
             j = (i + 1) % n
-            self.face([lo[i], hi[i], hi[j], lo[j]], colour, light)
+            self.face([lo[i], lo[j], hi[j], hi[i]], colour, light)
 
     def pyramid(self, cx, cz, y0, half, h, colour):
         b = [(cx - half, y0, cz + half), (cx + half, y0, cz + half),
              (cx + half, y0, cz - half), (cx - half, y0, cz - half)]
         top = (cx, y0 + h, cz)
+        first = len(self.idx)
         for i in range(4):
-            self.face([b[i], top, b[(i + 1) % 4]], colour)
+            self.face([b[i], b[(i + 1) % 4], top], colour)
+        self.check_outward(first, np.array((cx, y0 + h / 3, cz)))
 
 
 def paint(colour, n, y):
@@ -119,36 +132,44 @@ def build(rng=None):
         k = 1 + rng.uniform(-STONE_JITTER, STONE_JITTER)
         return tuple(np.clip(np.array(STONE) * k, 0, 1))
 
+    # Sizes (Vlad, Dec 1 2026: "much smaller"): 1.0 m across, 0.76 m long. The stone can't come
+    # closer to the rail than the track's edge (0.26 m) + a gap.
+    X_IN, X_OUT = 0.29, 0.47        # Stone blocks, from the track side out.
+    HALF = 0.36                     # Half the length along the track.
+    H_STONE, H_GOLD = 0.13, 0.15    # Heights above the floor.
     for s in (-1, 1):
         # Two stone blocks per side, chamfered (the TH9 wall blocks).
-        for zc in (-0.33, 0.33):
-            xa, xb = sorted((s * 0.30, s * 0.74))
-            body.box(xa, xb, f, f + 0.22, zc - 0.31, zc + 0.31, stone(), bevel=0.05)
+        for zc in (-HALF / 2 + 0.01, HALF / 2 - 0.01):
+            xa, xb = sorted((s * X_IN, s * X_OUT))
+            body.box(xa, xb, f, f + H_STONE, zc - HALF / 2 + 0.02, zc + HALF / 2 - 0.02, stone(),
+                     bevel=0.03)
         # Gold edge band along the outer side.
-        xa, xb = sorted((s * 0.74, s * 0.78))
-        body.box(xa, xb, f, f + 0.25, -0.66, 0.66, GOLD)
+        xa, xb = sorted((s * X_OUT, s * (X_OUT + 0.03)))
+        body.box(xa, xb, f, f + H_GOLD, -HALF, HALF, GOLD)
         # Gold corner posts with spikes.
-        for zc in (-0.62, 0.62):
-            body.box(s * 0.76 - 0.07, s * 0.76 + 0.07, f, f + 0.27, zc - 0.07, zc + 0.07, GOLD,
-                     bevel=0.02)
-            body.pyramid(s * 0.76, zc, f + 0.27, 0.07, 0.2, GOLD)
+        for zc in (-HALF + 0.035, HALF - 0.035):
+            xc = s * (X_OUT + 0.015)
+            body.box(xc - 0.045, xc + 0.045, f, f + H_GOLD + 0.02, zc - 0.045, zc + 0.045, GOLD,
+                     bevel=0.012)
+            body.pyramid(xc, zc, f + H_GOLD + 0.02, 0.045, 0.12, GOLD)
         # Gold sills at both ends of each side, from the track to the frame.
-        for zc in (-0.66, 0.66):
-            xa, xb = sorted((s * 0.26, s * 0.74))
-            body.box(xa, xb, f, f + 0.03, zc - 0.03, zc + 0.03, GOLD)
+        for zc in (-HALF, HALF):
+            xa, xb = sorted((s * 0.26, s * X_OUT))
+            body.box(xa, xb, f, f + 0.025, zc - 0.02, zc + 0.02, GOLD)
         # The light strip facing the track (glow mesh), in a dark gold holder.
-        xa, xb = sorted((s * 0.27, s * 0.30))
-        body.box(xa, xb, f, f + 0.03, -0.62, 0.62, GOLD_DARK)
-        glow.box(xa, xb, f + 0.03, f + 0.17, -0.62, 0.62, GLOW, light=False)
+        xa, xb = sorted((s * 0.27, s * X_IN))
+        body.box(xa, xb, f, f + 0.025, -HALF + 0.04, HALF - 0.04, GOLD_DARK)
+        glow.box(xa, xb, f + 0.025, f + 0.11, -HALF + 0.04, HALF - 0.04, GLOW, light=False)
     # Gold sills over the track ends: across the lips and the groove.
-    for zc in (-0.66, 0.66):
+    for zc in (-HALF, HALF):
         for s in (-1, 1):
             xa, xb = sorted((s * 0.13, s * 0.26))
-            body.box(xa, xb, LIP_TOP, LIP_TOP + 0.012, zc - 0.03, zc + 0.03, GOLD)
-        body.box(-0.13, 0.13, 0.0, 0.005, zc - 0.03, zc + 0.03, GOLD)
-    # The plate in the groove the wheel rolls over: dark gold rim, glowing middle.
-    body.box(-0.13, 0.13, 0.0, 0.004, -0.55, 0.55, GOLD_DARK)
-    glow.box(-0.10, 0.10, 0.004, 0.007, -0.51, 0.51, GLOW, light=False)
+            body.box(xa, xb, LIP_TOP, LIP_TOP + 0.01, zc - 0.02, zc + 0.02, GOLD)
+        body.box(-0.13, 0.13, 0.0, 0.01, zc - 0.02, zc + 0.02, GOLD)
+    # The plate in the groove the wheel rolls over: dark gold rim, glowing middle (1 cm up, so it
+    # doesn't flicker against the groove floor).
+    body.box(-0.13, 0.13, 0.0, 0.008, -HALF + 0.05, HALF - 0.05, GOLD_DARK)
+    glow.box(-0.10, 0.10, 0.008, 0.012, -HALF + 0.08, HALF - 0.08, GLOW, light=False)
     return body, glow
 
 

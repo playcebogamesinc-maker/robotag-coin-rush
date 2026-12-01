@@ -65,3 +65,6 @@ build/linux/bin/Debug/rt render games/coin-rush/content/scenes/main.scene.json m
 
 The script rewrites the walls and spots it made before (ids `e_3a2e...`) and leaves the rest
 of the scene alone. Nodes keep their ids only while the layout keeps its node order.
+
+
+Junction radius (Dec 1 2026, Vlad): every node turns with `junction_radius` 2 m (engine default 4), set in `main.rails.json` and by `tools/maze_layout.py` (`JUNCTION_RADIUS`).
