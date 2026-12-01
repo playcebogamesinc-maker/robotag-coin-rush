@@ -53,6 +53,10 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 7 | Playtest and tune on a phone | |
 
+Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws); P0 zones and P1 badges done, phone numbers pending.
+
+The expedition prototype (Nov 30 - Dec 1 2026: labyrinth with dead ends, artifacts, escape, collection) lives on the branch `expedition`; main is the classic coin game (Vlad, Dec 1 2026: publish this first).
+
 ## Checks (from the engine root, `cd ../..`)
 
 ```

@@ -122,6 +122,9 @@ glm::vec2 ground_heading(const scene::Entity& robot) {
 
 // Hunter markers are sent every this many ticks (30 a second).
 constexpr int64_t kMarkTicks = 2;
+// Hunters farther than this along the rails are left out of the markers (the UI shows badges
+// within 42 m and fades them out beyond: by here they are gone) (docs/perf-plan.md P1).
+constexpr float kMarkSendRadius = 50.0f;
 // The danger glow pulses: on / off every this many ticks.
 constexpr int64_t kPulseTicks = 20;
 
@@ -411,6 +414,7 @@ private:
 
     // Releases hunters on time and points each at its target for this tick.
     void steer_hunters(const scene::Scene& scene, const glm::vec3& player) {
+        RT_PERF_ZONE("hunters");
         ++ticks_;
         const glm::vec3 step = player - player_pos_;  // The way the player is heading.
         if (glm::dot(step, step) > 1e-6f && glm::dot(step, step) < 4.0f) player_forward_ = step;
@@ -485,8 +489,10 @@ private:
     // The hunter markers (docs/markers.md, content/ui/markers.tsx): for each hunter its
     // direction from the camera (degrees, + right), how far it is along the rails (metres),
     // whether a wall hides it and whether it's close and coming; `pulse` flips for the danger
-    // glow. Sent every kMarkTicks ticks in play.
+    // glow. Sent every kMarkTicks ticks in play, only hunters within kMarkSendRadius (the
+    // engine skips a model that didn't change) (docs/perf-plan.md P1).
     void publish_marks(const scene::Scene& scene, const scene::Entity& player) {
+        RT_PERF_ZONE("marks");
         if (!paths_) return;
         const glm::vec2 at(player.transform.position.x, player.transform.position.z);
         const glm::vec2 forward = ground_heading(player);
@@ -502,6 +508,7 @@ private:
             const glm::vec3 v = view_space(player.transform.position, forward,
                                            e->transform.position + glm::vec3(0, kTagHeight, 0));
             last_distance_[i] = m.distance;
+            if (m.distance > kMarkSendRadius) continue;  // Far: no badge, nothing for the UI to do.
             if (!first) out += ',';
             first = false;
             out += "{\"name\":\"" + e->name + "\",\"vx\":" + number(v.x, 2) + ",\"vy\":" + number(v.y, 2) +

@@ -684,8 +684,11 @@ void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
     CHECK(!mark({9, -20}, 60.0f).danger, "far: danger");
 }
 
-// The "hunter_marks" model in play: all four hunters, a direction, a distance and the flags.
-void test_marks_model(const scene::Scene& scene, const std::string& content) {
+// The "hunter_marks" model in play: the hunters within kMarkSendRadius (50 m along the rails;
+// docs/perf-plan.md P1), each with a direction, a distance and the flags.
+void test_marks_model(const scene::Scene& scene, const std::string& content,
+                      const coin_rush::Maze& maze) {
+    const coin_rush::RailPaths paths(maze.graph);
     runtime::Session session;
     session.start(scene, content);
     std::string marks;
@@ -697,20 +700,40 @@ void test_marks_model(const scene::Scene& scene, const std::string& content) {
             }
         }
     };
+    // Each hunter's rail distance from the player now (the model is at most 2 ticks old, so
+    // hunters near the 50 m line aren't judged).
+    const auto check_listed = [&]() {
+        glm::vec2 player(0.0f);
+        for (const scene::Entity& e : session.scene().entities) {
+            if (e.name == "Player") player = {e.transform.position.x, e.transform.position.z};
+        }
+        for (const char* name : {"Blinky", "Pinky", "Inky", "Clyde"}) {
+            const bool listed = marks.find(std::string("\"name\":\"") + name + "\"") != std::string::npos;
+            float d = 1e9f;
+            for (const scene::Entity& e : session.scene().entities) {
+                if (e.name == name) d = paths.distance(player, {e.transform.position.x, e.transform.position.z});
+            }
+            if (d < 48.0f) {
+                CHECK(listed, "%s at %.0f m missing: %s", name, static_cast<double>(d), marks.c_str());
+            } else if (d > 52.0f) {
+                CHECK(!listed, "%s at %.0f m listed: %s", name, static_cast<double>(d), marks.c_str());
+            }
+        }
+        int names = 0, fields = 0;
+        for (size_t at = marks.find("\"name\":"); at != std::string::npos; at = marks.find("\"name\":", at + 1)) ++names;
+        for (size_t at = marks.find("\"seen\":"); at != std::string::npos; at = marks.find("\"seen\":", at + 1)) ++fields;
+        CHECK(fields == names && marks.find("\"pulse\":") != std::string::npos &&
+                  (names == 0 || (marks.find("\"vz\":") != std::string::npos && marks.find("\"d\":") != std::string::npos)),
+              "marks: %s", marks.c_str());
+    };
     run_for(10);
     CHECK(marks.empty(), "marks sent on the start screen: %s", marks.c_str());
     session.ui_request("play", "{}");
-    run_for(3 * 60 + 10);
-    for (const char* name : {"Blinky", "Pinky", "Inky", "Clyde"}) {
-        CHECK(marks.find(std::string("\"name\":\"") + name + "\"") != std::string::npos,
-              "%s missing: %s", name, marks.c_str());
+    run_for(3 * 60 + 10);  // The countdown.
+    for (int s = 0; s < 8; ++s) {  // Hunters leave home and come closer: judged every second.
+        run_for(60);
+        check_listed();
     }
-    int fields = 0;
-    for (size_t at = marks.find("\"seen\":"); at != std::string::npos; at = marks.find("\"seen\":", at + 1))
-        ++fields;
-    CHECK(fields == 4 && marks.find("\"vz\":") != std::string::npos && marks.find("\"d\":") != std::string::npos &&
-              marks.find("\"pulse\":") != std::string::npos,
-          "marks: %s", marks.c_str());
     session.stop();
 }
 
@@ -748,7 +771,7 @@ int main() {
         test_drive_picks_up_coins(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
         test_marker_math(*maze, *scene);
-        test_marks_model(*scene, project->content);
+        test_marks_model(*scene, project->content, *maze);
         test_choose_swipe(*maze);
         test_hunters_catch(*maze);
         std::string start;
