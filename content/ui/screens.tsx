@@ -31,20 +31,34 @@ function Card(props: { children?: ElementProps["children"] }) {
     );
 }
 
+const kRarity: Record<string, string> = {
+    common: "#ece6d6",
+    uncommon: "#5cf070",
+    rare: "#5a9bff",
+    legendary: "#ffc23a",
+};
+const kArtifacts = 5; // code/core/artifacts.cpp artifacts().
+
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
 export function StartScreen() {
     const run = useModel("run");
     return (
         <Show when={(run()?.phase ?? "menu") === "menu"}>
             <Backdrop>
                 <Card>
-                    <Label variant="display">Coin Rush</Label>
-                    <Label muted style={{ textAlign: "center" }}>
-                        Grab every coin. Dodge the four hunters. One touch ends the run.
+                    <Label muted>Expedition</Label>
+                    <Label variant="display" style={{ textAlign: "center" }}>
+                        Egyptian Pyramid
                     </Label>
-                    <Show when={(run()?.best ?? 0) > 0}>
-                        <Label variant="title">Best: {String(run()?.best ?? 0)}</Label>
-                    </Show>
-                    <Button title="Play" style={{ alignSelf: "stretch" }} onPress={() => request("play")} />
+                    <Label muted style={{ textAlign: "center" }}>
+                        Find an artifact in the labyrinth, take one, and escape through an exit. Beware of fakes and
+                        of the hunters.
+                    </Label>
+                    <Label variant="title">
+                        Collection: {String(run()?.collection ?? 0)} / {String(kArtifacts)}
+                    </Label>
+                    <Button title="Start" style={{ alignSelf: "stretch" }} onPress={() => request("play")} />
                 </Card>
             </Backdrop>
         </Show>
@@ -87,26 +101,53 @@ export function PauseMenu() {
 
 export function Results() {
     const run = useModel("run");
+    const escaped = () => run()?.outcome === "escaped";
+    const carried = () => run()?.carried ?? "";
     return (
         <Show when={run()?.phase === "over"}>
             <Backdrop>
                 <Card>
-                    <Label variant="display" color={run()?.won ? theme.colors.success : theme.colors.danger}>
-                        {run()?.won ? "Cleared!" : "Caught!"}
+                    <Label variant="display" color={escaped() ? theme.colors.success : theme.colors.danger}>
+                        {escaped() ? "Escaped!" : "Lost!"}
                     </Label>
-                    <Show when={!run()?.won && (run()?.caught_by ?? "") !== ""}>
-                        <Label muted>by {run()?.caught_by ?? ""}</Label>
+                    <Show when={!escaped() && (run()?.caught_by ?? "") !== ""}>
+                        <Label muted>caught by {run()?.caught_by ?? ""}</Label>
                     </Show>
-                    <Label muted>Score</Label>
-                    <Label variant="display">{String(run()?.score ?? 0)}</Label>
                     <Show
-                        when={run()?.new_best}
-                        fallback={<Label muted>Best: {String(run()?.best ?? 0)}</Label>}
+                        when={carried() !== ""}
+                        fallback={<Label muted>No artifact</Label>}
                     >
-                        <Label variant="title" color={theme.colors.warning}>
-                            New best!
-                        </Label>
+                        <view style={{ alignItems: "center", gap: 6, opacity: escaped() ? 1 : 0.45 }}>
+                            <view
+                                style={{
+                                    width: 84,
+                                    height: 84,
+                                    borderRadius: 42,
+                                    borderColor: kRarity[run()?.carried_rarity || "common"],
+                                    borderWidth: 3,
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                }}
+                            >
+                                <image src={`ui/icons/artifact_${run()?.carried_icon}.png`} style={{ width: 66, height: 66 }} />
+                            </view>
+                            <Label variant="title" color={kRarity[run()?.carried_rarity || "common"]}>
+                                {carried()}
+                            </Label>
+                            <Label muted>{(run()?.carried_rarity ?? "").toUpperCase()}</Label>
+                        </view>
+                        <Show when={escaped() && (run()?.new_artifact ?? false)}>
+                            <Label variant="title" color={theme.colors.warning}>
+                                New in your collection!
+                            </Label>
+                        </Show>
+                        <Show when={!escaped()}>
+                            <Label muted>The artifact is lost.</Label>
+                        </Show>
                     </Show>
+                    <Label muted>
+                        Time {clock(run()?.time ?? 0)} · Collection {String(run()?.collection ?? 0)} / {String(kArtifacts)}
+                    </Label>
                     <Button title="Play Again" style={{ alignSelf: "stretch" }} onPress={() => request("play")} />
                     <Button variant="ghost" title="Menu" style={{ alignSelf: "stretch" }} onPress={() => request("menu")} />
                 </Card>

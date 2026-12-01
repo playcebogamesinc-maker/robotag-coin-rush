@@ -1,27 +1,43 @@
-# Run flow and HUD (milestone 5)
+# Run flow and HUD (milestones 5 and E3)
 
-How a Coin Rush run starts, pauses and ends. Design: `gameplay.md` ("Core loop", "Run flow",
-"HUD and hunter markers"). Code: the `Run` system in `code/core/coin_rush.cpp`; screens in
-`content/ui/` (`main.tsx`, `hud.tsx`, `screens.tsx`).
+How an expedition run starts, pauses and ends (milestone E3 of [expedition.md](expedition.md);
+the old coin chase's flow was milestone 5). Code: the `Run` system in
+`code/core/coin_rush.cpp`; screens in `content/ui/` (`main.tsx`, `hud.tsx`, `screens.tsx`).
+**No coins** since E3 (Vlad, Dec 1 2026): the maze holds only the artifacts.
 
 ## Phases
 
 | Phase | What you see | Robots | Leaves by |
 |---|---|---|---|
-| `menu` | Start screen: title, one-line rules, best score (once there is one), **Play** | all held | Play |
-| `countdown` | Dark overlay with 3, 2, 1 (one second each) | all held; the player is already on its spawn | after 3 s -> `playing` |
-| `playing` | HUD: score (top), next-turn plate under it, pause button (top right), MAP button (bottom) | player drives, hunters released on their timers | Pause, a catch, the last coin of level 5 |
-| `paused` | Pause menu: **Resume**, **Restart**, **Menu**; coins stop turning | all held | Resume (player and released hunters go again), Restart (= Play), Menu |
-| `over` | Results: **Caught!** (by who) or **Cleared!**, score, best or **New best!**, **Play Again**, **Menu** | all held (Cleared! plays the victory pose) | Play Again, Menu |
+| `menu` | Start screen: "Expedition: Egyptian Pyramid", one-line rules, the collection (N / 5), **Start** | all held | Start |
+| `countdown` | Dark overlay with 3, 2, 1 (one second each) | all held; the player is already at the entrance | after 3 s -> `playing` |
+| `playing` | HUD: the carried artifact (top: picture in a rarity ring and its name, or "No artifact"), next-turn plate under it, pause button (top right); panels at the bottom: Take, A fake!, Leave | player drives, hunters released on their timers | Pause, an exit, a catch |
+| `paused` | Pause menu: **Resume**, **Restart**, **Menu**; artifacts stop turning | all held | Resume (player and released hunters go again), Restart (= Play), Menu |
+| `over` | Results: **Escaped!** or **Lost!** (caught by who), the artifact (picture, name, rarity; "New in your collection!" the first time; "The artifact is lost." when caught), time, collection, **Play Again**, **Menu** | all held (Escaped! plays the victory pose) | Play Again, Menu |
 
-Play / Play Again / Restart all start a fresh run: board back to level 1 (yellow, 1 point),
-score 0, hunters parked at home with their release clock at zero, the player parked at the
-start just inside the maze's entrance, facing into the maze (`entrance_start`, `maze.hpp`;
-a maze without an entrance falls back to a random spawn), then the countdown.
-A caught player is never revived: Over only leaves through a new run or the menu.
+## Escape and loss
+
+- **Exits** are the two dead ends with MazeSpot role `exit` ([maze.md](maze.md)). Daylight
+  falls in at their end ("Exit Light", `tools/artifacts.py`) so they read as a way out.
+- **Parked at an exit with an artifact**: the run ends at once as **Escaped**; the artifact
+  joins the collection.
+- **Parked at an exit empty-handed**: the **Leave without an artifact?** panel; **LEAVE**
+  (request `escape`) ends the run as Escaped with nothing, driving away keeps exploring. So a
+  wrong turn into an exit never ends a run by accident.
+- **Caught** by a hunter: **Lost**. The carried artifact vanishes (it isn't put back until the
+  next run) and the collection is not touched.
+- The collection (artifact ids, `g_collection`) lasts while the app runs; saving it is E5
+  (engine request #6).
+
+Play / Play Again / Restart all start a fresh run: the artifacts back on their pedestals
+(fakes unrevealed, glows on), hunters parked at home with their release clock at zero, the
+player parked at the start just inside the maze's entrance, facing into the maze
+(`entrance_start`, `maze.hpp`; a maze without an entrance falls back to a random spawn), then
+the countdown. A caught player is never revived: Over only leaves through a new run or the
+menu.
 
 Desktop shortcuts (editor Play, `robotag_player`): **Space** / **Enter** = Play (Again),
-**Escape** / **P** = pause / resume.
+**Escape** / **P** = pause / resume, **T** = Take.
 
 ## Random spawn (mazes without an entrance)
 
@@ -34,32 +50,37 @@ where you are during 3-2-1.
 
 ## The "run" model
 
-The UI reads one model, `run` (C++ -> TSX), and sends four requests back.
+The UI reads one model, `run` (C++ -> TSX), and sends requests back.
 
 | Field | Meaning |
 |---|---|
-| `score`, `level`, `coins_left`, `won`, `caught`, `caught_by`, `hunters` | as in milestones 3-4 |
 | `phase` | `menu`, `countdown`, `playing`, `paused`, `over` |
 | `countdown` | 3, 2, 1 in the countdown, else 0 |
-| `best`, `new_best` | best score so far; this run beat it |
+| `outcome` | `escaped`, `lost`, or empty while the run is on |
+| `time` | seconds explored this run (after the countdown) |
+| `collection`, `new_artifact` | artifacts recovered so far; this escape added a new one |
+| `exit_offer` | parked at an exit empty-handed: the Leave panel |
+| `caught`, `caught_by`, `hunters` | as in milestone 4 |
+| `offer`, `offer_rarity`, `blocked`, `carried`, `carried_rarity`, `carried_icon`, `fake` | the artifacts ([artifacts.md](artifacts.md)) |
 | `plan` | the queued premove (`up`, `left`, `right`, `down`, or empty): the HUD arrow |
 | `spawn` | the node this run started on |
 
 Requests: `play` (menu, results, pause menu), `pause` (playing), `resume` (paused), `menu`
-(results, pause menu). Anything else, or a request in the wrong phase, is ignored.
+(results, pause menu), `take` and `escape` (playing). Anything else, or a request in the wrong
+phase, is ignored.
 
 ## Not yet
 
-- **Best score is not saved on the phone.** It is kept while the app runs (Play Again, the
+- **The collection is not saved on the phone.** It is kept while the app runs (Play Again, the
   editor's Play / Stop), and resets when the app closes. Saving it needs the engine's save data:
-  engine request #6, `engine-requests/save-data.md`.
+  engine request #6, `engine-requests/save-data.md` (milestone E5).
 - **Auto-pause when the app goes to the background** needs a signal from the engine (same
   request, part B).
-- "Back to Menu" goes to the start screen; the real main menu with the Events tab belongs to the
-  full Robotag app later.
+- The expedition select screen (two expeditions, a locked Location 2) is E5; the start screen
+  stands in for it.
 - The next-turn arrow is one of four images (`content/ui/icons/turn_*.png`) that changes with the plan; the rotating animation is polish.
 
-Crash reports (engine): the run leaves breadcrumbs (run started at which spawn, each level,
-caught by whom / cleared) and the `level` context, so a crash issue says what the player was
-doing (`crash::breadcrumb` / `set_context` in `coin_rush.cpp`; never every tick). Issues go to
-the engine repo until engine request #13 routes `coin_rush` here.
+Crash reports (engine): the run leaves breadcrumbs (run started where, artifact taken, fake
+revealed, escaped / lost: caught by whom), so a crash issue says what the player was doing
+(`crash::breadcrumb` in `coin_rush.cpp`; never every tick). Issues go to the engine repo until
+engine request #13 routes `coin_rush` here.

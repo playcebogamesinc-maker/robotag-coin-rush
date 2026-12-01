@@ -31,7 +31,6 @@ files with it); never `rt apply` a layer file on its own.
 
 | Prefab | Used by | Holds |
 |---|---|---|
-| `coin.prefab.json` | game code: 138 spawned with `runtime::spawn_prefab` when the run starts | the coin's `Mesh` (`models/coin/coin.glb`) and `Spin` (120 deg/s) |
 | `robot.prefab.json` | Player | Olly: rig, animation graph, the five materials |
 | `hunter.prefab.json` | Blinky, Pinky, Inky, Clyde | a robot prefab instance (nested) with the hunter rules: speed 5.9, autopilot, contact group `hunters`, no bounce; Blinky's colours |
 | `torch_light.prefab.json` | 106 `Torch NNN` lamps | the baked torch PointLight (warm, 1.6, range 7.5 m) |
@@ -43,10 +42,8 @@ files with it); never `rt apply` a layer file on its own.
 - **Instances keep only their differences** (shown marked in the Inspector, right-click
   Revert): the player its start node and port; each hunter its start node and colours
   (`hunter_<name>` body, `home_<name>` accent); each lamp its position.
-- **Coins:** the game reads the coin's look from the prefab (mesh and spin); each level only
-  swaps the material (`code/core/coins.hpp` `kLevels`). Hiding far coins and picked-up coins
-  takes the root's mesh off, so give the coin its look on the root, not on added children.
-  Without the prefab (a test scene with no content folder) plain entities stand in.
+- The coins and their prefab are gone since milestone E3 (Vlad, Dec 1 2026: no coins in the
+  expedition).
 - The scenery stays merged meshes, not prefabs: one prefab per torch or pillar would mean one
   draw each (thousands); torch brackets and flames stay in the merged meshes, only their lights
   are prefabs. The maze spots (`MazeSpot`) are plain data.
@@ -67,11 +64,9 @@ so editor changes stay). Python tools read the scene with its layers through
   leave about 25% headroom. No millisecond budgets yet: set them from a phone perf report.
   Only the start screen's camera can be checked so far (engine request #12 E).
 - **Zone and counters:** the `Run` system's tick shows as the zone `coin_rush` inside the
-  frame's `game` zone, with counters `coins_drawn` and `coins_left`, in the editor's
+  frame's `game` zone, in the editor's
   Window > Performance and the phone overlay (tap the FPS chip). "Send perf report" on the phone
   files a GitHub issue labelled `perf`.
-- **Culling:** the engine skips what is off screen by itself. Coins farther than 30 m from the
-  player still lose their mesh (in front of the camera but inside the fog: culling can't skip
-  those), now on the start screen too.
+- **Culling:** the engine skips what is off screen by itself.
 - **Frame rate:** the engine caps Medium / High at 60 fps and Low at 30, paced on phones, and
   a heat governor steps quality down on a hot phone; nothing to do in the game.

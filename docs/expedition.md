@@ -24,7 +24,7 @@ results -> collection.
 | Exits | Two exits, open from the start, at opposite edges. Reaching one ends the run as **Escaped**, with or without an artifact. |
 | Artifacts | Only at the end of dead ends, on pedestals: five real ones and four **fakes** (revealed as fakes when you stop on them), visible in the world with a rarity glow, never marked on the HUD. |
 | Taking one | Stop on the artifact's node: a **Take** button shows its name and rarity. Driving past takes nothing. Once taken it is locked in for the run (no swapping). |
-| Resources | The coins stay as the expedition's resource, on the main routes and some branches, banked only when you escape. No levels, no doubling. |
+| Resources | None in 0.1: the coins are gone from the maze (Vlad, Dec 1 2026). The artifact is the only prize. |
 | Caught | **Lost**: the carried artifact and the run's resources are gone. The saved collection is never touched. |
 | Enemies | AI hunters only. Expedition 1 "First Discovery": Blinky alone, slow. Expedition 2 "Lost Treasure": all four hunters. Hunters never turn back, except at a dead end, where the only way is back. |
 | Collection | Recovered artifacts are kept forever (saved across launches once engine request #6 lands). |
@@ -53,7 +53,7 @@ rails from the entrance.
 | E0 | Lock the rules (this page) | done |
 | E1 | Pyramid labyrinth with dead ends, entrance and exits | done: [maze.md](maze.md), with the Egyptian tunnel look rebuilt for curves and ramps ([environment.md](environment.md)); hunters already turn at dead ends |
 | E2 | Artifacts: meshes, Take rule, carried artifact, HUD slot | done: [artifacts.md](artifacts.md), pedestals in alcoves at the dead ends, rarity glow, fakes revealed on a stop |
-| E3 | Escape and the expedition run, results screen | |
+| E3 | Escape and the expedition run, results screen | done: [run-flow.md](run-flow.md): exits (with an artifact = escape at once, empty-handed = Leave panel), Lost when caught, results (artifact, New!, time, collection), coins removed |
 | E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | |
 | E5 | Collection, saving, expedition select, Location 2 unlock | |
 | E6 | Playtest and tune on a phone | |

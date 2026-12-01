@@ -6,12 +6,12 @@
 #include <cstdio>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "core/artifacts.hpp"
-#include "core/coins.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
 #include "core/maze.hpp"
@@ -34,35 +34,10 @@ const T* find_component(const scene::Entity& e) {
     return nullptr;
 }
 
-// The coin prefab (content/prefabs/coin.prefab.json, the model from tools/coin.py): its root's
-// Mesh and Spin are the coin's look; the level only changes the material. Spawned with
-// runtime::spawn_prefab when a run starts.
-constexpr const char* kCoinPrefab = "prefabs/coin.prefab.json";
-
-// The coin's look as the prefab has it (read from the first spawned coin); the built-in look
-// when the prefab can't be loaded (a scene made in a test, with no content folder).
-struct CoinLook {
-    scene::Mesh mesh = [] {
-        scene::Mesh m;
-        m.mesh = "models/coin/coin.glb";
-        return m;
-    }();
-    scene::Spin spin = [] {
-        scene::Spin s;
-        s.speed = {0.0f, 120.0f, 0.0f};
-        return s;
-    }();
-};
-
-// A coin as drawn: the prefab's mesh in the level's material.
-void show_coin(scene::Entity& e, const CoinLook& look, const Level& level) {
-    e.mesh = look.mesh;
-    e.mesh->material = level.material;
-}
-
-// The best score so far. Kept while the app runs (Play Again, the editor's Play / Stop); saving
-// it on the phone waits for the engine's save data (docs/engine-requests/save-data.md).
-int g_best_score = 0;
+// The collection: the artifacts escaped with (ids). Kept while the app runs (Play Again, the
+// editor's Play / Stop); saving it on the phone is milestone E5 and waits for the engine's save
+// data (docs/engine-requests/save-data.md).
+std::set<std::string> g_collection;
 
 // The run flow (milestone 5, docs/run-flow.md): the start screen, a 3-2-1 countdown with
 // everything frozen, play, pause, and the results screen with Play Again.
@@ -85,12 +60,6 @@ const char* phase_name(Phase phase) {
 }
 
 constexpr int64_t kCountdownTicks = 3 * 60;  // 3-2-1, one second each.
-// Coins farther than this from the player aren't drawn: the fog has swallowed
-// them (Look fog_end 34 m from the camera, which rides a few metres behind), and each coin is a
-// draw call of its own (the engine's frustum culling only skips coins off screen, not the ones
-// down a corridor in front).
-constexpr float kCoinDrawDistance = 30.0f;
-
 // The way of the player's queued premove ("left early" -> "left"; "" = none).
 std::string plan_way(const std::string& plan) {
     const size_t space = plan.find(' ');
@@ -137,14 +106,14 @@ constexpr int64_t kMarkTicks = 2;
 // The danger glow pulses: on / off every this many ticks.
 constexpr int64_t kPulseTicks = 20;
 
-// Coin Rush: the maze (milestone 2), its coins, the level and the score the HUD shows
-// (milestone 3), the hunters (milestone 4, docs/hunters.md), the run flow (milestone 5,
-// docs/run-flow.md) and the hunter markers (docs/markers.md). The session opens on the
-// start screen with everything held. Play (or Play Again) resets the board and the hunters, parks
-// the player on a random central spawn and counts 3-2-1; then each hunter waits at home until its
-// release, scatters to its corner and hunts with its own brain, faster on each level. A touch from
-// one ("Caught!") or the last coin of level 5 ("Cleared!") ends the run: everything stands still
-// and the results show the score and the best.
+// Coin Rush's expedition run (docs/expedition.md, docs/run-flow.md): the maze, the artifacts
+// (docs/artifacts.md), the hunters (docs/hunters.md) and their markers (docs/markers.md); no
+// coins since E3 (Vlad, Dec 1 2026). The session opens on the start screen with everything held.
+// Play (or Play Again) resets the artifacts and the hunters, parks the player at the entrance and
+// counts 3-2-1; then each hunter waits at home until its release, scatters to its corner and
+// hunts with its own brain. Parking at an exit escapes ("Escaped": the artifact joins the
+// collection); empty-handed it asks first. A touch from a hunter ends the run as "Lost": the
+// artifact is gone. Everything then stands still and the results show the outcome.
 class Run : public runtime::Instance {
 public:
     Run(scene::Scene& scene, std::optional<Maze> maze) : maze_(std::move(maze)) {
@@ -163,25 +132,20 @@ public:
             }
         }
         if (maze_) {
-            board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
-            spawn_coins(scene);
             start_hunters();
             paths_.emplace(maze_->graph);
             walls_ = wall_rects(scene);
             find_artifacts(scene);
         }
         robots::set_held("", true);  // The start screen: nothing moves until Play.
-        spin_coins(scene, true);
+        spin_artifacts(scene, true);
         publish();
     }
 
     void tick(scene::Scene& scene, float /*dt*/) override {
         RT_PERF_ZONE("coin_rush");  // Inside the frame's "game" zone (overlay, rt render --perf).
         ++clock_;
-        if (!board_ || player_.empty()) return;
-        if (clock_ % 6 == 0) draw_near_coins(scene);
-        perf::set_counter("coins_drawn", coins_drawn_);  // Coins with a mesh (draws).
-        perf::set_counter("coins_left", board_->left());
+        if (!maze_ || player_.empty()) return;
         if (phase_ == Phase::Countdown) {
             if (--countdown_ <= 0) go();
             publish();
@@ -189,7 +153,7 @@ public:
         }
         if (phase_ != Phase::Playing) return;
         if (check_catch()) {
-            end_run(false);
+            end_run(scene, false);
             return;
         }
         const scene::Entity* player = scene.find(player_);
@@ -201,37 +165,28 @@ public:
         bool changed = plan != plan_;
         plan_ = std::move(plan);
         changed = update_artifacts(scene, rider) || changed;
-        const CoinBoard::Pickup pickup = board_->collect(player->transform.position);
-        for (int i : pickup.taken) {
-            if (scene::Entity* coin = scene.find(coins_[static_cast<size_t>(i)])) {
-                coin->mesh.reset();  // Gone at once (Vlad, Nov 30 2026: no pickup animation).
-                // The pickup sound (content/fx/coin_pickup.fx.json, docs/coins.md "Pickup").
-                runtime::play_effect("coin_pickup", "", coin->transform.position);
-            }
-            changed = true;
-        }
-        if (pickup.level_cleared && board_->won()) {
-            end_run(true);
+        // Parked at an exit: with an artifact the expedition escapes at once; empty-handed the
+        // HUD asks first ("escape" request), so a wrong turn doesn't end the run.
+        const bool exit_here = at_exit(rider);
+        if (exit_here && pedestals_ && pedestals_->carried() >= 0) {
+            end_run(scene, true);
             return;
         }
-        if (pickup.level_cleared) {  // Every coin back, next colour.
-            crash::breadcrumb("level " + std::to_string(board_->level()) + " started");
-            crash::set_context("level", std::to_string(board_->level()));
-            for (const std::string& id : coins_) {
-                if (scene::Entity* coin = scene.find(id))
-                    show_coin(*coin, coin_look_, board_->level_info());
-            }
-            set_hunter_speed();
+        if (exit_here != exit_offer_) {
+            exit_offer_ = exit_here;
+            changed = true;
         }
         if (changed) publish();
     }
 
     // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu", "take" (the
-    // artifact the player is parked at).
+    // artifact the player is parked at), "escape" (leave by the exit empty-handed).
     void ui_request(scene::Scene& scene, const std::string& name,
                     const std::string& /*json*/) override {
         if (name == "take" && phase_ == Phase::Playing) {
             take_artifact(scene);
+        } else if (name == "escape" && phase_ == Phase::Playing && exit_offer_) {
+            end_run(scene, true);
         } else if (name == "play" &&
             (phase_ == Phase::Menu || phase_ == Phase::Over || phase_ == Phase::Paused)) {
             new_run(scene);
@@ -242,7 +197,7 @@ public:
         } else if (name == "menu" && (phase_ == Phase::Over || phase_ == Phase::Paused)) {
             phase_ = Phase::Menu;
             robots::set_held("", true);
-            spin_coins(scene, true);
+            spin_artifacts(scene, true);
             publish();
         }
     }
@@ -415,55 +370,14 @@ private:
     }
 
     void set_hunter_speed() {
-        const float speed = hunter_speed(board_ ? board_->level() : 1, player_speed_);
+        // One speed for now (level 1: well below the player); per expedition in E4.
+        const float speed = hunter_speed(1, player_speed_);
         for (const HunterBot& h : hunters_) robots::set_top_speed(h.id, speed);
     }
 
-    // One coin prefab instance per board spot. Without the prefab (a scene with no content
-    // folder) plain entities with the built-in look stand in.
-    void spawn_coins(scene::Scene& scene) {
-        const bool prefab = runtime::preload_prefab(scene, kCoinPrefab);
-        for (size_t i = 0; i < board_->spots().size(); ++i) {
-            const glm::vec3 at = board_->spots()[i].position;
-            std::string id = prefab ? runtime::spawn_prefab(scene, kCoinPrefab, at) : "";
-            if (id.empty()) {
-                scene::Entity& coin = scene.add_entity("Coin " + std::to_string(i + 1));
-                coin.transform.position = at;
-                id = coin.id;
-            } else if (i == 0) {
-                const scene::Entity* first = scene.find(id);
-                if (first && first->mesh) coin_look_.mesh = *first->mesh;
-                if (first && first->spin) coin_look_.spin = *first->spin;
-            }
-            if (scene::Entity* coin = scene.find(id)) {
-                coin->name = "Coin " + std::to_string(i + 1);
-                show_coin(*coin, coin_look_, board_->level_info());
-            }
-            coins_.push_back(std::move(id));
-        }
-    }
-
-    // The coins still out near the player get their mesh, the far ones lose it (fewer draws).
-    // The start screen too: coins past the fog can't be seen from any camera.
-    void draw_near_coins(scene::Scene& scene) {
-        const scene::Entity* player = scene.find(player_);
-        if (!player) return;
-        const glm::vec3 at = player->transform.position;
-        int drawn = 0;
-        for (size_t i = 0; i < coins_.size(); ++i) {
-            scene::Entity* coin = scene.find(coins_[i]);
-            if (!coin) continue;
-            const bool show = board_->out(static_cast<int>(i)) &&
-                              glm::length(coin->transform.position - at) < kCoinDrawDistance;
-            if (show && !coin->mesh) show_coin(*coin, coin_look_, board_->level_info());
-            if (!show && coin->mesh) coin->mesh.reset();
-            drawn += show ? 1 : 0;
-        }
-        coins_drawn_ = drawn;
-    }
-
-    // Coins turn on the menu, in play and on the results; they stop while paused.
-    void spin_coins(scene::Scene& scene, bool on) {
+    // Artifacts turn on the menu, in play and on the results (not revealed fakes); they stop
+    // while paused.
+    void spin_artifacts(scene::Scene& scene, bool on) {
         for (size_t i = 0; i < artifacts_.size(); ++i) {
             scene::Entity* e = scene.find(artifacts_[i].id);
             if (!e || !artifacts_[i].spin) continue;
@@ -474,27 +388,13 @@ private:
                 e->spin.reset();
             }
         }
-        for (const std::string& id : coins_) {
-            scene::Entity* coin = scene.find(id);
-            if (!coin) continue;
-            if (on) {
-                coin->spin = coin_look_.spin;
-            } else {
-                coin->spin.reset();
-            }
-        }
     }
 
-    // Play / Play Again: a fresh board on level 1, score 0, the hunters back home, the player at
+    // Play / Play Again: the artifacts back, the hunters back home, the player at
     // the entrance (or on a random spawn), then the countdown. Everything is held until "go".
     void new_run(scene::Scene& scene) {
-        if (!board_) return;
-        board_.emplace(coin_spots(maze_->graph, maze_->ride_height));
-        for (const std::string& id : coins_) {
-            if (scene::Entity* coin = scene.find(id))
-                show_coin(*coin, coin_look_, board_->level_info());
-        }
-        spin_coins(scene, true);
+        if (!maze_) return;
+        spin_artifacts(scene, true);
         reset_artifacts(scene);
         robots::set_held("", true);
         for (HunterBot& h : hunters_) {
@@ -520,14 +420,15 @@ private:
         ticks_ = 0;
         caught_ = false;
         caught_by_.clear();
-        new_best_ = false;
+        outcome_.clear();
+        exit_offer_ = false;
+        new_artifact_ = false;
         plan_.clear();
         player_forward_ = {0.0f, 0.0f, -1.0f};
         countdown_ = kCountdownTicks;
         phase_ = Phase::Countdown;
         // Crash reports (engine crash/): what the player was doing before a crash.
         crash::breadcrumb("run " + std::to_string(runs_) + " started at " + spawn_);
-        crash::set_context("level", "1");
         publish();
     }
 
@@ -541,7 +442,7 @@ private:
     void pause(scene::Scene& scene) {
         phase_ = Phase::Paused;
         robots::set_held("", true);
-        spin_coins(scene, false);
+        spin_artifacts(scene, false);
         publish();
     }
 
@@ -552,22 +453,42 @@ private:
         for (const HunterBot& h : hunters_) {
             if (h.released) robots::set_held(h.id, false);
         }
-        spin_coins(scene, true);
+        spin_artifacts(scene, true);
         publish();
     }
 
-    // Caught! or Cleared!: everything stands still, the score stays, the best is updated.
-    void end_run(bool cleared) {
+    // Escaped or Lost: everything stands still. Escaped adds the carried artifact to the
+    // collection ("New!" the first time); Lost drops it (it vanishes).
+    void end_run(scene::Scene& scene, bool escaped) {
         phase_ = Phase::Over;
-        crash::breadcrumb(cleared ? std::string("run cleared")
-                                  : "run over: caught by " + caught_by_);
+        outcome_ = escaped ? "escaped" : "lost";
+        crash::breadcrumb(escaped ? std::string("escaped") : "lost: caught by " + caught_by_);
         robots::set_held("", true);
-        if (cleared) robots::trigger_robot_anim("victory", player_);
-        const int score = board_->score();
-        new_best_ = score > g_best_score;
-        if (new_best_) g_best_score = score;
+        const int carried = pedestals_ ? pedestals_->carried() : -1;
+        new_artifact_ = false;
+        if (escaped) {
+            robots::trigger_robot_anim("victory", player_);
+            if (carried >= 0) {
+                new_artifact_ =
+                    g_collection.insert(std::string(pedestals_->item(carried).looks->id)).second;
+            }
+        } else if (carried >= 0) {
+            if (scene::Entity* e = scene.find(artifacts_[static_cast<size_t>(carried)].id))
+                e->mesh.reset();
+        }
+        exit_offer_ = false;
+        offer_ = -1;
+        blocked_ = false;
+        notice_ = -1;
         plan_.clear();
         publish();
+    }
+
+    // The player is parked on an exit (a dead end, MazeSpot role "exit").
+    bool at_exit(const robots::RailRider* rider) const {
+        if (!rider || !rider->rail.empty() || !maze_) return false;
+        return std::find(maze_->exits.begin(), maze_->exits.end(), rider->node) !=
+               maze_->exits.end();
     }
 
     // Releases hunters on time and points each at its target for this tick.
@@ -624,22 +545,20 @@ private:
     }
 
     void publish() const {
-        const int score = board_ ? board_->score() : 0;
-        const int level = board_ ? board_->level() : 1;
-        const int left = board_ ? board_->left() : 0;
-        const bool won = board_ && board_->won();
         const int count = phase_ == Phase::Countdown
                               ? static_cast<int>((countdown_ + 59) / 60)  // 3, 2, 1.
                               : 0;
         const auto flag = [](bool b) { return b ? "true" : "false"; };
         runtime::set_ui_model(
-            "run", "{\"score\":" + std::to_string(score) + ",\"level\":" + std::to_string(level) +
-                       ",\"coins_left\":" + std::to_string(left) + ",\"won\":" + flag(won) +
+            "run", "{\"outcome\":\"" + outcome_ + "\"" +
+                       ",\"time\":" + std::to_string(ticks_ / 60) +
+                       ",\"collection\":" + std::to_string(g_collection.size()) +
+                       ",\"new_artifact\":" + flag(new_artifact_) +
+                       ",\"exit_offer\":" + flag(exit_offer_) +
                        ",\"caught\":" + flag(caught_) + ",\"caught_by\":\"" + caught_by_ + "\"" +
                        ",\"hunters\":" + std::to_string(hunters_.size()) + ",\"phase\":\"" +
                        phase_name(phase_) + "\",\"countdown\":" + std::to_string(count) +
-                       ",\"best\":" + std::to_string(g_best_score) +
-                       ",\"new_best\":" + flag(new_best_) + ",\"plan\":\"" + plan_ + "\"" +
+                       ",\"plan\":\"" + plan_ + "\"" +
                        ",\"spawn\":\"" + spawn_ + "\"" + artifact_fields() + "}");
     }
 
@@ -674,7 +593,6 @@ private:
     }
 
     std::optional<Maze> maze_;
-    std::optional<CoinBoard> board_;
     std::optional<Pedestals> pedestals_;  // The artifacts' rules (code/core/artifacts.hpp).
     std::vector<ArtifactLook> artifacts_;  // Per pedestal: its model and glow as loaded.
     int offer_ = -1;          // The pedestal whose artifact the Take button offers, -1 = none.
@@ -684,9 +602,6 @@ private:
     std::optional<RailPaths> paths_;  // Rail distances for the hunter markers.
     std::vector<WallRect> walls_;     // What hides a hunter from the camera.
     std::vector<float> last_distance_;  // Each hunter's rail distance at the last marks.
-    std::vector<std::string> coins_;  // Coin entity per board spot.
-    CoinLook coin_look_;              // The coin prefab's mesh and spin.
-    int coins_drawn_ = 0;             // Coins drawn after the last draw_near_coins.
     std::string player_;              // The player robot's entity.
     std::string player_name_;         // ...and its name (contacts name robots).
     float player_speed_ = 9.8f;       // Its top speed (hunter speeds are shares of it).
@@ -701,7 +616,9 @@ private:
     int64_t ticks_ = 0;          // Play ticks this run (the hunters' release clock).
     int64_t last_contact_ = -1;  // Newest contact tick looked at.
     bool caught_ = false;
-    bool new_best_ = false;
+    std::string outcome_;        // "escaped", "lost", "" while the run is on.
+    bool exit_offer_ = false;    // Parked at an exit empty-handed: the Leave button shows.
+    bool new_artifact_ = false;  // Escaped with an artifact not yet in the collection.
     std::string caught_by_;  // The hunter that caught the player.
     std::string plan_;       // The player's queued premove: up / left / right / down.
     std::string spawn_;      // The node this run started on.
