@@ -122,8 +122,8 @@ constexpr int64_t kPulseTicks = 20;
 // Play (or Play Again) starts the chosen expedition (code/core/expeditions.hpp: which hunters
 // run, how fast, when): it resets the artifacts and the hunters, parks the player at the
 // entrance and counts 3-2-1; then each of the expedition's hunters waits at home until its
-// release, then hunts in its role (chase.hpp: chaser, ambusher, cutter, guard); the others stay parked at home,
-// without badges, and can't catch. Parking at an exit escapes ("Escaped": the artifact joins the
+// release, then hunts in its role (chase.hpp: chaser, ambusher, cutter, guard); the others
+// stay parked at home, without badges, and can't catch. Parking at an exit escapes ("Escaped": the artifact joins the
 // collection); empty-handed it asks first. A touch from a hunter ends the run as "Lost": the
 // artifact is gone. Everything then stands still and the results show the outcome.
 class Run : public runtime::Instance {
