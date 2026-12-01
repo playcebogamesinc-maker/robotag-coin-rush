@@ -29,9 +29,10 @@ are distinct and not dead ends, everything is reachable from the entrance.
 `entrance_start()` gives the run's start. `coin_rush_test` fails when a rule breaks, and a run
 prints any broken rule at start.
 
-Hunters and dead ends (`choose_swipe`, `code/core/hunters.cpp`): a hunter drives into a dead
-end only when its target is in there (closer to the dead end than the branch's way in is),
-and turns around at the end (`Swipe::Up` there; the engine's "turn at end").
+Hunters and dead ends (`ChaseMap`, `code/core/chase.hpp`): a hunter drives into a dead end when
+its shortest route goes there (the player is in it, or turning around there is quicker than
+going round; a turnaround counts as 6 m) and turns around at the end (`Swipe::Up` there; the
+engine's "turn at end").
 
 ## The look
 

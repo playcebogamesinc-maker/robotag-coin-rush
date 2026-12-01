@@ -21,7 +21,8 @@ struct ExpeditionPlan {
     float hunter_speed = 0.6f;    // Share of the player's top speed.
     int64_t first_release_ticks = 60;
     int64_t release_gap_ticks = 120;
-    int64_t scatter_ticks = 300;
+    int64_t scatter_ticks = 0;
+    float cunning = 1.0f;  // 0..1: share of the time hunters play their roles (chase.hpp).
 
     bool runs(Hunter hunter) const;
     // When `hunter` leaves home (ticks after the countdown); -1 = it doesn't run.

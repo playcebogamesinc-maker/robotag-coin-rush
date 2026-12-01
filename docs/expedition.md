@@ -45,16 +45,18 @@ or "Expedition 2"); the start screen lists them by `order`.
 | Speed (share of the player's top speed) | 0.5 | 0.6 |
 | First release after the countdown | 3 s | 1 s |
 | Next releases | | 2 s apart |
-| Scatter to its corner, then chase | 5 s | 5 s |
+| Scatter to its corner first | none | none |
+| Cunning (share of the time hunters play their roles) | 0.5 | 1 |
 
 Hunters not in the expedition stay parked and held at home for the whole run: no badge, and a
 touch from one doesn't catch. They are still drawn there until the engine can switch a robot
 off (engine request #16, [robots-on-off.md](engine-requests/robots-on-off.md)). The brains are
-the same in both ([hunters.md](hunters.md)): never turn back, except at the end of a dead end,
-so a hunter that follows you into a dead end traps you there. `coin_rush_test` plays both: only
-the listed hunters leave home, none stands still once out, Lost Treasure catches a player
-waiting at the start (about 16 s), and in First Discovery Blinky follows a player waiting in
-the vase's dead end and catches them there (about 57 s).
+the same in both ([hunters.md](hunters.md)): real routes along the rails, chaser / ambusher /
+cutter / guard roles, never turning back except at the end of a dead end (so a hunter that
+follows you into a dead end traps you there). `coin_rush_test` plays both: only the listed
+hunters leave home, none stands still once out, Lost Treasure catches a player waiting at the
+start (about 20 s), and in First Discovery Blinky follows a player waiting in the vase's dead
+end and catches them there (about 40 s).
 
 ## Collection
 
@@ -95,7 +97,7 @@ rails from the entrance.
 | E3 | Escape and the expedition run, results screen | done: [run-flow.md](run-flow.md): exits (with an artifact = escape at once, empty-handed = Leave panel), Lost when caught, results (artifact, New!, time, collection), coins removed |
 | E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | done: "Expeditions" below, `code/core/expeditions.hpp`, start screen cards; idle hunters stay held at home until engine request #16 |
 | E5 | Collection, saving, expedition select, Location 2 unlock | done in game code: "Collection" below, `code/core/collection.hpp`, expedition select + collection screen; saving across launches and pausing in the background wait for engine request #6 |
-| E6 | Playtest and tune on a phone | in progress: Android works (engine #14 done); run log on the results (distance, dead ends entered, fakes found); first playtest fixes (Dec 1 2026): corners curved, Swap with places kept, carried artifact not shown on the robot |
+| E6 | Playtest and tune on a phone | in progress: Android works (engine #14 done); run log on the results (distance, dead ends entered, fakes found); first playtest fixes (Dec 1 2026): corners curved, Swap with places kept, carried artifact not shown on the robot; hunters rebuilt (real routes, chaser / ambusher / cutter / guard, cunning per expedition, no scatter) |
 
 ## Success questions (from the design doc)
 

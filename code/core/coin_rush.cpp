@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "core/artifacts.hpp"
+#include "core/chase.hpp"
 #include "core/collection.hpp"
 #include "core/expeditions.hpp"
 #include "core/hunters.hpp"
@@ -121,8 +122,8 @@ constexpr int64_t kPulseTicks = 20;
 // Play (or Play Again) starts the chosen expedition (code/core/expeditions.hpp: which hunters
 // run, how fast, when): it resets the artifacts and the hunters, parks the player at the
 // entrance and counts 3-2-1; then each of the expedition's hunters waits at home until its
-// release, scatters to its corner and hunts with its own brain; the others stay parked at home,
-// without badges, and can't catch. Parking at an exit escapes ("Escaped": the artifact joins the
+// release, then hunts in its role (chase.hpp: chaser, ambusher, cutter, guard); the others
+// stay parked at home, without badges, and can't catch. Parking at an exit escapes ("Escaped": the artifact joins the
 // collection); empty-handed it asks first. A touch from a hunter ends the run as "Lost": the
 // artifact is gone. Everything then stands still and the results show the outcome.
 class Run : public runtime::Instance {
@@ -413,17 +414,36 @@ private:
         bool active = false;  // It runs in this expedition (else parked at home all run).
         bool released = false;
     };
-    // Where each hunter aims (HunterBot order), read by its driver in the Robots tick.
-    using Targets = std::vector<glm::vec3>;
+    // The hunters' brains (code/core/chase.hpp): the railway's routes and each hunter's goal
+    // (HunterBot order), set every tick by steer_hunters and read by its driver.
+    struct Brains {
+        explicit Brains(const rails::RailGraph& graph) : map(graph) {}
+        ChaseMap map;
+        std::vector<Goal> goals;
+    };
 
-    // Give each hunter its brain as the robot's driver.
+    // Give each hunter its brain as the robot's driver: at each intersection, the exit with the
+    // shortest way to its goal, chosen just before the intersection (kDecideAhead).
     void start_hunters() {
-        targets_ = std::make_shared<Targets>();
+        if (!maze_) return;
+        brains_ = std::make_shared<Brains>(maze_->graph);
+        brains_->goals.resize(hunters_.size());
         for (size_t i = 0; i < hunters_.size(); ++i) {
-            targets_->push_back(hunters_[i].home);
-            const std::shared_ptr<const Targets> targets = targets_;
-            robots::set_driver(hunters_[i].id, [targets, i](const robots::DriveRequest& r) {
-                return choose_swipe(*r.map, r.node, r.entry, (*targets)[i]);
+            const std::shared_ptr<const Brains> brains = brains_;
+            robots::set_driver(hunters_[i].id,
+                               [brains, i](const robots::DriveRequest& r)
+                                   -> std::optional<robots::Swipe> {
+                if (!r.rider->parked) {
+                    const std::optional<robots::StopAhead> stop =
+                        robots::next_stop_ahead(*r.map, *r.rider);
+                    if (stop && stop->distance > r.map->line_distance(stop->node, stop->entry) +
+                                                     robots::to_units(kDecideAhead)) {
+                        return std::nullopt;  // Not yet: decide on fresh positions.
+                    }
+                }
+                const int node = brains->map.node_index(
+                    r.map->nodes()[static_cast<size_t>(r.node)].node->id);
+                return brains->map.choose(node, r.entry, brains->goals[i]);
             });
         }
         set_hunter_speed();
@@ -480,6 +500,7 @@ private:
         }
         set_hunter_speed();
         for (float& d : last_distance_) d = -1.0f;
+        motion_.clear();
         // The spawn's seed: ticks since the session started (how long the player waited on a
         // screen), so it differs between runs but stays the same for the same inputs.
         const auto seed = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++runs_ * 40503u);
@@ -505,7 +526,6 @@ private:
         exit_offer_ = false;
         new_artifact_ = false;
         plan_.clear();
-        player_forward_ = {0.0f, 0.0f, -1.0f};
         countdown_ = kCountdownTicks;
         phase_ = Phase::Countdown;
         // Crash reports (engine crash/): what the player was doing before a crash.
@@ -581,35 +601,90 @@ private:
                maze_->exits.end();
     }
 
-    // Releases hunters on time and points each at its target for this tick.
+    // Releases hunters on time and gives each its goal for this tick (chase.hpp: plan_chase).
     void steer_hunters(const scene::Scene& scene, const glm::vec3& player) {
         ++ticks_;
-        const glm::vec3 step = player - player_pos_;  // The way the player is heading.
+        const glm::vec3 step = player - player_pos_;
         if (glm::dot(step, step) < 4.0f) distance_ += glm::length(step);  // Not a teleport.
-        if (glm::dot(step, step) > 1e-6f && glm::dot(step, step) < 4.0f) player_forward_ = step;
         player_pos_ = player;
-        glm::vec3 blinky = player;
-        for (const HunterBot& h : hunters_) {
-            const scene::Entity* e = scene.find(h.id);
-            if (e && h.active && h.which == Hunter::Blinky) blinky = e->transform.position;
+        if (!brains_) return;
+        const ChaseMap& map = brains_->map;
+        ChaseView view;
+        view.player_speed = player_speed_;
+        view.ticks = ticks_;
+        view.seed = runs_;
+        if (const scene::Entity* e = scene.find(player_)) {
+            if (const robots::RailRider* r = find_component<robots::RailRider>(*e)) {
+                view.player = map.locate(r->rail, r->node, r->distance, travel_dir(player_, *r));
+                const std::string way = plan_way(r->plan);
+                const robots::Swipe swipe = way == "left"    ? robots::Swipe::Left
+                                            : way == "right" ? robots::Swipe::Right
+                                                             : robots::Swipe::Up;
+                if (!view.player.parked && (way == "left" || way == "right" || way == "up")) {
+                    view.player_exit =
+                        map.rails().resolve(view.player.node, view.player.entry, swipe);
+                }
+            }
         }
+        // Where the player is probably heading: an exit with an artifact, else an artifact.
+        if (pedestals_ && !pedestals_->carrying()) {
+            for (int i = 0; i < pedestals_->size(); ++i) {
+                if (pedestals_->taken(i) || pedestals_->revealed(i)) continue;
+                view.player_goals.push_back(map.node_index(pedestals_->pedestal(i).node));
+            }
+        }
+        if (view.player_goals.empty()) {
+            for (const std::string& x : maze_->exits) view.player_goals.push_back(map.node_index(x));
+        }
+        std::vector<ChaseHunter> seen;
         for (size_t i = 0; i < hunters_.size(); ++i) {
             HunterBot& h = hunters_[i];
-            if (!h.active) continue;  // Parked at home (held) for the whole run.
-            const HunterMode mode = plan().mode(h.which, ticks_);
-            if (mode != HunterMode::Home && !h.released) {
-                h.released = true;
-                robots::set_held(h.id, false);
+            ChaseHunter c;
+            c.who = h.which;
+            c.speed = plan().hunter_speed * player_speed_;
+            c.cunning = plan().cunning;
+            if (h.active) {  // Else parked at home (held) for the whole run.
+                const HunterMode mode = plan().mode(h.which, ticks_);
+                if (mode != HunterMode::Home && !h.released) {
+                    h.released = true;
+                    robots::set_held(h.id, false);
+                }
+                c.out = mode == HunterMode::Chase;
+                const scene::Entity* e = scene.find(h.id);
+                const robots::RailRider* r = e ? find_component<robots::RailRider>(*e) : nullptr;
+                if (r) {
+                    c.spot = map.locate(r->rail, r->node, r->distance, travel_dir(h.id, *r),
+                                        r->rail.empty() ? h.home_port : -1);
+                }
             }
-            const scene::Entity* e = scene.find(h.id);
-            Sighting seen;
-            seen.player = player;
-            seen.player_forward = player_forward_;
-            seen.blinky = blinky;
-            seen.self = e ? e->transform.position : h.home;
-            seen.home = h.home;
-            (*targets_)[i] = hunter_target(h.which, mode, seen);
+            seen.push_back(c);
         }
+        const std::vector<ChaseOrder> orders = plan_chase(map, view, seen);
+        for (size_t i = 0; i < hunters_.size(); ++i) {
+            if (seen[i].out) {
+                brains_->goals[i] = orders[i].goal;
+            } else {  // Scattering (or at home): its home corner.
+                brains_->goals[i] = {{map.node_index(maze_->homes[static_cast<size_t>(hunters_[i].which)]), -1, 0.0f}};
+            }
+        }
+    }
+
+    // Which way a robot drives along its rail (+1 = towards the rail's end): RailRider has no
+    // direction, so it is read from how its distance changes (a fresh rail: from the end it is
+    // nearer to, the one it came in by).
+    int travel_dir(const std::string& id, const robots::RailRider& r) {
+        Motion& m = motion_[id];
+        if (r.rail != m.rail) {
+            m.rail = r.rail;
+            const float length = brains_->map.track_length(brains_->map.rails().find_track(r.rail));
+            m.dir = r.distance <= 0.5f * length ? 1 : -1;
+        } else if (r.distance > m.distance + 1e-4f) {
+            m.dir = 1;
+        } else if (r.distance < m.distance - 1e-4f) {
+            m.dir = -1;
+        }
+        m.distance = r.distance;
+        return m.dir;
     }
 
     static int64_t newest_contact() {
@@ -761,12 +836,17 @@ private:
     std::string player_;              // The player robot's entity.
     std::string player_name_;         // ...and its name (contacts name robots).
     float player_speed_ = 9.8f;       // Its top speed (hunter speeds are shares of it).
-    glm::vec3 player_pos_{0.0f};      // Last tick's position...
-    glm::vec3 player_forward_{0.0f, 0.0f, -1.0f};  // ...and the way it last moved.
+    glm::vec3 player_pos_{0.0f};      // Last tick's position (the run log's distance).
     std::vector<HunterBot> hunters_;  // Blinky, Pinky, Inky, Clyde as found in the scene.
     std::vector<ExpeditionPlan> expeditions_;  // Never empty (load_expeditions).
     size_t expedition_ = 0;                    // The one being played / last played.
-    std::shared_ptr<Targets> targets_;
+    std::shared_ptr<Brains> brains_;  // The hunters' routes and goals (shared with their drivers).
+    struct Motion {
+        std::string rail;
+        float distance = 0.0f;
+        int dir = 1;
+    };
+    std::map<std::string, Motion> motion_;  // Per robot: its rail last tick (travel_dir).
     Phase phase_ = Phase::Menu;
     int64_t clock_ = 0;          // Ticks since the session started (the spawn's seed).
     uint32_t runs_ = 0;          // Runs started in this session.

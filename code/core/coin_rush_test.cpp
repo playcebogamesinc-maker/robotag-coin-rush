@@ -17,6 +17,7 @@
 
 #include "all_modules.hpp"
 #include "core/artifacts.hpp"
+#include "core/chase.hpp"
 #include "core/collection.hpp"
 #include "core/expeditions.hpp"
 #include "core/hunters.hpp"
@@ -127,13 +128,14 @@ void test_maze_rules(const coin_rush::Maze& maze, const scene::Scene& scene) {
     CHECK(player_at_start, "the player robot doesn't start next to the entrance");
     // Facing into the maze: going straight on from the start leads away from the entrance.
     if (start) {
-        robots::RailMap map;
-        map.build(maze.graph);
-        const int node = map.find_node(start->node);
-        const int up = map.resolve(node, start->port, robots::Swipe::Up);
-        const coin_rush::Stop ahead = coin_rush::next_stop(map, node, up);
-        CHECK(up >= 0 && ahead.node >= 0 && map.nodes()[static_cast<size_t>(ahead.node)].node->id != maze.entrance,
-              "straight on from the start goes back to the entrance");
+        const coin_rush::ChaseMap chase(maze.graph);
+        const int node = chase.node_index(start->node);
+        const int up = chase.rails().resolve(node, start->port, robots::Swipe::Up);
+        bool away = false;
+        for (const coin_rush::ChaseMap::Move& m : chase.moves(node, start->port)) {
+            if (m.exit == up) away = chase.node_id(m.node) != maze.entrance;
+        }
+        CHECK(up >= 0 && away, "straight on from the start goes back to the entrance");
     }
 }
 
@@ -243,19 +245,22 @@ void test_drive_every_rail(const coin_rush::Maze& maze, const std::string& start
     CHECK(seconds < 300.0f, "covering the maze took %.0f s", static_cast<double>(seconds));
 }
 
-// Hunter rules: release one by one, scatter then chase, speed per level, each personality's
-// target, names and catches (docs/hunters.md).
+// Hunter rules: release one by one, scatter (when an expedition asks for it) then chase, speed
+// per level, names and catches (docs/hunters.md).
 void test_hunter_rules() {
     using coin_rush::Hunter;
     using coin_rush::HunterMode;
-    const coin_rush::HunterRules rules;
+    coin_rush::HunterRules rules;
+    CHECK(rules.scatter_ticks == 0, "hunters scatter by default");
+    rules.scatter_ticks = 300;
     const Hunter all[] = {Hunter::Blinky, Hunter::Pinky, Hunter::Inky, Hunter::Clyde};
     for (int i = 0; i < 4; ++i) {
         const int64_t release = rules.first_release_ticks + i * rules.release_gap_ticks;
-        CHECK(coin_rush::hunter_mode(all[i], release - 1) == HunterMode::Home, "hunter %d", i);
-        CHECK(coin_rush::hunter_mode(all[i], release) == HunterMode::Scatter, "hunter %d", i);
-        CHECK(coin_rush::hunter_mode(all[i], release + rules.scatter_ticks) == HunterMode::Chase,
+        CHECK(coin_rush::hunter_mode(all[i], release - 1, rules) == HunterMode::Home, "hunter %d", i);
+        CHECK(coin_rush::hunter_mode(all[i], release, rules) == HunterMode::Scatter, "hunter %d", i);
+        CHECK(coin_rush::hunter_mode(all[i], release + rules.scatter_ticks, rules) == HunterMode::Chase,
               "hunter %d", i);
+        CHECK(coin_rush::hunter_mode(all[i], release) == HunterMode::Chase, "no scatter: hunter %d", i);
         CHECK(coin_rush::hunter_from_name(coin_rush::hunter_name(all[i])) == all[i], "name %d", i);
     }
     CHECK(coin_rush::hunter_mode(Hunter::Clyde, 100000) == HunterMode::Chase, "late in a run");
@@ -265,151 +270,328 @@ void test_hunter_rules() {
         CHECK(v > last, "level %d: %.2f m/s", level, static_cast<double>(v));
         last = v;
     }
-    CHECK(coin_rush::hunter_speed(1, 9.8f) < 0.7f * 9.8f, "level 1 isn't well below the player");
-    CHECK(std::abs(coin_rush::hunter_speed(5, 9.8f) - 9.8f) < 0.01f, "level 5 isn't player speed");
-
-    coin_rush::Sighting seen;
-    seen.player = {0.0f, 0.0f, 0.0f};
-    seen.player_forward = {1.0f, 0.0f, 0.0f};  // Heading +x.
-    seen.blinky = {-6.0f, 0.0f, 0.0f};
-    seen.self = {0.0f, 0.0f, 30.0f};
-    seen.home = {27.0f, 0.0f, 27.0f};
-    const auto target = [&](Hunter h, HunterMode m = HunterMode::Chase) {
-        return coin_rush::hunter_target(h, m, seen, rules);
-    };
-    const auto near = [](glm::vec3 a, glm::vec3 b) { return glm::distance(a, b) < 0.01f; };
-    CHECK(near(target(Hunter::Blinky), seen.player), "Blinky aims at the player");
-    CHECK(near(target(Hunter::Pinky), {12.0f, 0.0f, 0.0f}), "Pinky aims 4 tiles ahead");
-    CHECK(near(target(Hunter::Inky), {18.0f, 0.0f, 0.0f}), "Inky: (ahead 2 tiles) x 2 - Blinky");
-    CHECK(near(target(Hunter::Clyde), seen.player), "Clyde far away hunts");
-    CHECK(near(target(Hunter::Pinky, HunterMode::Scatter), seen.home), "scatter goes home");
-    CHECK(near(target(Hunter::Blinky, HunterMode::Home), seen.home), "home stays home");
-    seen.self = {0.0f, 0.0f, 10.0f};
-    CHECK(near(target(Hunter::Clyde), seen.home), "Clyde up close goes home");
-    seen.self = {0.0f, 0.0f, 3.0f};
-    CHECK(near(target(Hunter::Pinky), seen.player), "close range: everyone aims at the player");
-    CHECK(near(target(Hunter::Clyde), seen.player), "close range beats Clyde's shyness");
-
     CHECK(coin_rush::is_catch("Player", "Inky", "Player"), "player vs hunter");
     CHECK(coin_rush::is_catch("Clyde", "Player", "Player"), "hunter vs player");
     CHECK(!coin_rush::is_catch("Blinky", "Pinky", "Player"), "hunter vs hunter");
     CHECK(!coin_rush::is_catch("Player", "Bot", "Player"), "player vs another robot");
 }
 
-// At every intersection and every way in, a hunter takes a real exit, never back the way it
-// came, and the one that leads closest to its target.
-void test_choose_swipe(const coin_rush::Maze& maze) {
-    robots::RailMap map;
-    map.build(maze.graph);
+// The rail routes (code/core/chase.hpp): at every intersection and way in, aiming at the next
+// node of an exit takes that exit and never turns back; distances along a rail add up, from
+// behind and head-on.
+void test_chase_map(const coin_rush::Maze& maze) {
+    const coin_rush::ChaseMap chase(maze.graph);
+    const robots::RailMap& map = chase.rails();
     int checked = 0;
-    for (size_t n = 0; n < map.nodes().size(); ++n) {
-        const robots::RailMap::NodeInfo& info = map.nodes()[n];
+    for (int node = 0; node < chase.node_count(); ++node) {
+        const robots::RailMap::NodeInfo& info = map.nodes()[static_cast<size_t>(node)];
         if (!info.intersection()) continue;
-        const int node = static_cast<int>(n);
         for (int entry = 0; entry < static_cast<int>(info.node->ports.size()); ++entry) {
-            if (info.turns[static_cast<size_t>(entry)].empty()) continue;
-            // Aim at each exit's next intersection in turn: that exit must win.
-            for (int exit : info.turns[static_cast<size_t>(entry)]) {
-                const coin_rush::Stop stop = coin_rush::next_stop(map, node, exit);
-                CHECK(stop.node >= 0 && stop.node != node, "node %d port %d leads nowhere", node,
-                      exit);
-                if (stop.node < 0) continue;
-                const glm::vec3 target =
-                    map.nodes()[static_cast<size_t>(stop.node)].node->data.position;
-                const std::optional<robots::Swipe> s =
-                    coin_rush::choose_swipe(map, node, entry, target);
+            for (const coin_rush::ChaseMap::Move& m : chase.moves(node, entry)) {
+                const coin_rush::Goal goal{{m.node, m.entry, 0.0f}};
+                const std::optional<robots::Swipe> s = chase.choose(node, entry, goal);
                 CHECK(s && *s != robots::Swipe::Down, "node %d entry %d: no exit", node, entry);
                 if (!s) continue;
                 const int chosen = map.resolve(node, entry, *s);
                 CHECK(chosen != entry, "node %d entry %d: turned back", node, entry);
-                const coin_rush::Stop got = coin_rush::next_stop(map, node, chosen);
-                CHECK(got.node == stop.node, "node %d entry %d: aimed at node %d, went to %d", node,
-                      entry, stop.node, got.node);
+                CHECK(chosen == m.exit, "node %d entry %d: aimed out of port %d, took %d", node,
+                      entry, m.exit, chosen);
+                CHECK(std::abs(chase.distance(node, entry, m.node, m.entry) - m.length) < 0.01f,
+                      "node %d: the next node isn't one rail away", node);
                 ++checked;
             }
         }
     }
     CHECK(checked > 20, "only %d choices checked", checked);
+
+    // A long straight rail: a hunter 4 m behind the player, and one meeting it head-on.
+    int track = -1;
+    for (size_t t = 0; t < map.tracks().size(); ++t) {
+        if (!map.tracks()[t].junction && chase.track_length(static_cast<int>(t)) > 10.0f) {
+            track = static_cast<int>(t);
+            break;
+        }
+    }
+    CHECK(track >= 0, "no rail over 10 m");
+    if (track < 0) return;
+    const float length = chase.track_length(track);
+    const coin_rush::RailSpot player = chase.locate(track, 5.0f, 1);
+    const coin_rush::Goal touch = chase.reach(player);
+    const float behind = chase.goal_distance(chase.locate(track, 1.0f, 1), touch);
+    const float head_on = chase.goal_distance(chase.locate(track, length - 1.0f, -1), touch);
+    CHECK(std::abs(behind - 4.0f) < 0.01f, "from behind: %.2f m", static_cast<double>(behind));
+    CHECK(std::abs(head_on - (length - 6.0f)) < 0.01f, "head-on: %.2f m (rail %.1f m)",
+          static_cast<double>(head_on), static_cast<double>(length));
 }
 
-// A hunter driven by its brain (as its robot driver does in a run) leaves home after
-// its release, never stops and never turns back; Blinky catches a player waiting at the start.
-// (Pinky, Inky and Clyde aim around a player who doesn't move: in a run, Blinky is the one who
-// punishes standing still.)
-void test_hunters_catch(const coin_rush::Maze& maze) {
-    robots::RailMap map;
-    map.build(maze.graph);
-    const coin_rush::HunterRules rules;
+// One simulated chase on the rails (no scene): hunters driven by plan_chase + choose like their
+// robot drivers in a run, against a player that waits or flees.
+struct ChaseRun {
+    int caught_tick = -1;
+    std::string caught_by;
+    int stops = 0;     // A released hunter parked (it must never stop).
+    int reverses = 0;  // A hunter turned back on a rail away from a dead end.
+    std::set<std::string> roles;
+};
+
+ChaseRun simulate_chase(const coin_rush::Maze& maze, const coin_rush::ChaseMap& chase,
+                        const std::vector<coin_rush::Hunter>& who, float share, float cunning,
+                        bool flee, int seconds) {
+    using coin_rush::ChaseMap;
+    const robots::RailMap& map = chase.rails();
+    constexpr float kPlayerSpeed = 9.8f;
+    ChaseRun out;
+    const std::optional<coin_rush::Start> start = coin_rush::entrance_start(maze);
+    if (!start) return out;
+    robots::Rider player =
+        robots::park_rider(map, chase.node_index(start->node), start->port, kPlayerSpeed);
+    struct Bot {
+        coin_rush::Hunter who;
+        robots::Rider rider;
+        int release = 0;
+        bool moved = false;
+    };
+    std::vector<Bot> bots;
+    for (size_t i = 0; i < who.size(); ++i) {
+        const int home = chase.node_index(maze.homes[static_cast<size_t>(who[i])]);
+        bots.push_back({who[i], robots::park_rider(map, home, 0, share * kPlayerSpeed),
+                        60 + static_cast<int>(i) * 120, false});
+    }
+    std::vector<int> exits;
+    for (const std::string& x : maze.exits) exits.push_back(chase.node_index(x));
+    std::vector<int> dead_ends;
+    for (const std::string& id : rails::dead_end_nodes(maze.graph)) {
+        dead_ends.push_back(chase.node_index(id));
+    }
+    // The engine's ask_driver for a game driver, with the run's "not yet" (kDecideAhead).
+    const auto ask = [&](robots::Rider& r, const auto& decide) {
+        if (r.held || r.plan || r.brake == robots::Rider::Brake::Reverse) return;
+        int node = r.node, entry = r.entry;
+        if (!r.parked) {
+            const std::optional<robots::StopAhead> stop = robots::next_stop_ahead(map, r);
+            if (!stop) return;
+            const int64_t line = map.line_distance(stop->node, stop->entry);
+            if (stop->distance < line ||
+                stop->distance > line + robots::to_units(coin_rush::kDecideAhead)) {
+                return;
+            }
+            node = stop->node;
+            entry = stop->entry;
+        }
+        if (const std::optional<robots::Swipe> s = decide(node, entry)) robots::swipe(map, r, *s);
+    };
+    for (int t = 0; t < seconds * 60 && out.caught_tick < 0; ++t) {
+        coin_rush::ChaseView view;
+        view.player = chase.locate(player);
+        if (player.plan && player.plan->node == view.player.node) view.player_exit = player.plan->exit;
+        view.player_speed = kPlayerSpeed;
+        view.player_goals = exits;
+        view.ticks = t;
+        std::vector<coin_rush::ChaseHunter> seen;
+        for (const Bot& b : bots) {
+            coin_rush::ChaseHunter c;
+            c.who = b.who;
+            c.spot = chase.locate(b.rider);
+            c.speed = share * kPlayerSpeed;
+            c.out = t >= b.release;
+            c.cunning = cunning;
+            seen.push_back(c);
+        }
+        const std::vector<coin_rush::ChaseOrder> orders = coin_rush::plan_chase(chase, view, seen);
+        if (flee) {  // The exit that keeps the player the most seconds ahead of every hunter.
+            ask(player, [&](int node, int entry) -> std::optional<robots::Swipe> {
+                if (map.no_exit(node, entry)) return robots::Swipe::Up;
+                std::optional<robots::Swipe> best;
+                float best_margin = -1e9f;
+                for (robots::Swipe way : {robots::Swipe::Up, robots::Swipe::Left, robots::Swipe::Right}) {
+                    const int exit = map.resolve(node, entry, way);
+                    if (exit < 0 || exit == entry) continue;
+                    for (const ChaseMap::Move& m : chase.moves(node, entry)) {
+                        if (m.exit != exit) continue;
+                        float margin = 1e9f;
+                        for (const coin_rush::ChaseHunter& h : seen) {
+                            if (!h.out) continue;
+                            margin = std::min(margin, chase.distance(h.spot, m.node) / h.speed -
+                                                          m.length / kPlayerSpeed);
+                        }
+                        if (margin > best_margin) {
+                            best_margin = margin;
+                            best = way;
+                        }
+                    }
+                }
+                return best;
+            });
+        }
+        for (size_t i = 0; i < bots.size(); ++i) {
+            Bot& b = bots[i];
+            if (!seen[i].out) continue;
+            out.roles.insert(orders[i].role);
+            ask(b.rider, [&](int node, int entry) {
+                return chase.choose(node, entry, orders[i].goal);
+            });
+            const int dir = b.rider.dir, track = b.rider.track;
+            const bool was_parked = b.rider.parked;
+            robots::step(map, b.rider);
+            b.moved |= !b.rider.parked;
+            if (b.moved && b.rider.parked && !was_parked) ++out.stops;
+            if (!b.rider.parked && !was_parked && b.rider.track == track && b.rider.dir != dir) {
+                bool at_dead_end = false;
+                const glm::vec3 at = robots::pose(map, b.rider).position;
+                for (int n : dead_ends) {
+                    at_dead_end |= glm::distance(at, map.nodes()[static_cast<size_t>(n)].node->data.position) < 2.0f;
+                }
+                if (!at_dead_end) ++out.reverses;
+            }
+        }
+        robots::step(map, player);
+        const glm::vec3 p = robots::pose(map, player).position;
+        for (const Bot& b : bots) {
+            if (glm::distance(robots::pose(map, b.rider).position, p) < 1.0f) {
+                out.caught_tick = t;
+                out.caught_by = coin_rush::hunter_name(b.who);
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+// What each hunter is told in one moment: everyone out has a goal; the ambusher, the cutter
+// and the guard aim at different nodes; close to the player everyone just goes for it; without
+// cunning they just chase.
+void test_chase_roles(const coin_rush::Maze& maze) {
+    using coin_rush::Hunter;
+    const coin_rush::ChaseMap chase(maze.graph);
+    const robots::RailMap& map = chase.rails();
     const std::optional<coin_rush::Start> start = coin_rush::entrance_start(maze);
     CHECK(start.has_value(), "no start");
     if (!start) return;
-    const int spawn = map.find_node(start->node);
-    const robots::Rider player = robots::park_rider(map, spawn, 0, 9.8f);
-    const robots::Pose player_pose = robots::pose(map, player);
-    for (size_t h = 0; h < 4; ++h) {
-        const auto hunter = static_cast<coin_rush::Hunter>(h);
-        const int home = map.find_node(maze.homes[h]);
-        CHECK(home >= 0, "%s has no home", coin_rush::hunter_name(hunter));
-        if (home < 0) continue;
-        const glm::vec3 home_pos = map.nodes()[static_cast<size_t>(home)].node->data.position;
-        robots::Rider rider = robots::park_rider(map, home, 0, coin_rush::hunter_speed(3, 9.8f));
-        int caught_at = -1, stops = 0, reverses = 0, dead_end_turns = 0;
-        float closest = 1e9f;
-        bool left_home = false;
-        for (int t = 0; t < 90 * 60 && caught_at < 0; ++t) {
-            const coin_rush::HunterMode mode = coin_rush::hunter_mode(hunter, t, rules);
-            if (mode != coin_rush::HunterMode::Home) {
-                const bool deciding =
-                    rider.parked || (!rider.plan && rider.brake == robots::Rider::Brake::None &&
-                                     !map.tracks()[static_cast<size_t>(rider.track)].junction);
-                if (deciding) {
-                    coin_rush::Sighting seen;
-                    seen.player = player_pose.position;
-                    seen.player_forward = player_pose.forward;
-                    seen.blinky = seen.player;  // Inky: as if Blinky sat on the player.
-                    seen.self = robots::pose(map, rider).position;
-                    seen.home = home_pos;
-                    const glm::vec3 target = coin_rush::hunter_target(hunter, mode, seen, rules);
-                    const coin_rush::Stop at = coin_rush::decision_point(map, rider);
-                    if (std::optional<robots::Swipe> s =
-                            coin_rush::choose_swipe(map, at.node, at.entry, target)) {
-                        robots::swipe(map, rider, *s);
-                    }
-                }
+    // The player driving through the maze (left at every stop) until its likely route (to the
+    // nearest exit) passes two nodes 10-38 m on that have a rail beside the route: Pinky and
+    // Inky come down those rails, 3 m before the node, so both get there first.
+    robots::Rider player = robots::park_rider(map, chase.node_index(start->node), start->port, 9.8f);
+    coin_rush::ChaseView view;
+    for (const std::string& x : maze.exits) view.player_goals.push_back(chase.node_index(x));
+    std::vector<coin_rush::RailSpot> beside;
+    for (int step = 0; step < 120 && beside.size() < 2; ++step) {
+        if (player.parked) robots::swipe(map, player, step % 3 ? robots::Swipe::Up : robots::Swipe::Left);
+        for (int t = 0; t < 20; ++t) robots::step(map, player);
+        view.player = chase.locate(player);
+        const std::vector<coin_rush::ChaseMap::Waypoint> likely =
+            chase.route(view.player, -1, view.player_goals);
+        beside.clear();
+        for (const coin_rush::ChaseMap::Waypoint& w : likely) {
+            if (w.distance < 10.0f || w.distance > 38.0f || beside.size() == 2) continue;
+            const robots::RailMap::NodeInfo& info = map.nodes()[static_cast<size_t>(w.node)];
+            for (const coin_rush::ChaseMap::Move& m : chase.moves(w.node, -1)) {
+                const bool on_route = std::any_of(likely.begin(), likely.end(), [&](const auto& x) {
+                    return x.node == m.node;
+                });
+                if (on_route) continue;
+                const int track = info.port_track[static_cast<size_t>(m.exit)];
+                const robots::RailMap::Track& tr = map.tracks()[static_cast<size_t>(track)];
+                const bool w_at_start = tr.ends[0].node == w.node && tr.ends[0].port == m.exit;
+                beside.push_back(chase.locate(
+                    track, w_at_start ? 3.0f : chase.track_length(track) - 3.0f, w_at_start ? -1 : 1));
+                break;
             }
-            const int dir = rider.dir;
-            const int track = rider.track;
-            const bool was_parked = rider.parked;
-            robots::step(map, rider);
-            left_home |= !rider.parked;
-            if (left_home && rider.parked && !was_parked) ++stops;
-            if (!rider.parked && !was_parked && rider.track == track && rider.dir != dir) {
-                // Turning at the end of a dead end the target is in is fine; anywhere else not.
-                const glm::vec3 at = robots::pose(map, rider).position;
-                bool at_dead_end = false;
-                for (const std::string& id : rails::dead_end_nodes(maze.graph)) {
-                    at_dead_end |= glm::distance(at, maze.graph.find_node(id)->data.position) < 2.0f;
-                }
-                if (at_dead_end) ++dead_end_turns;
-                else ++reverses;
-            }
-            const float d = glm::distance(robots::pose(map, rider).position, player_pose.position);
-            closest = std::min(closest, d);
-            if (d < 1.0f) caught_at = t;
-        }
-        const char* name = coin_rush::hunter_name(hunter);
-        std::printf("coin_rush_test: %s vs a waiting player: %s after %.1f s (closest %.1f m, %d dead-end turns)\n",
-                    name, caught_at >= 0 ? "caught" : "not caught",
-                    static_cast<double>(caught_at) / 60.0, static_cast<double>(closest), dead_end_turns);
-        CHECK(left_home, "%s never left home", name);
-        CHECK(stops == 0, "%s stopped %d times", name, stops);
-        CHECK(reverses == 0, "%s turned back %d times", name, reverses);
-        if (hunter == coin_rush::Hunter::Blinky) {
-            // The far corner of the 81 m labyrinth: about 130 m of rail plus the release.
-            CHECK(caught_at >= 0 && caught_at < 45 * 60,
-                  "Blinky didn't catch a player waiting at the start in 45 s");
         }
     }
+    std::vector<coin_rush::ChaseHunter> hunters;
+    for (int i = 0; i < 4; ++i) {
+        coin_rush::ChaseHunter h;
+        h.who = static_cast<Hunter>(i);
+        h.spot = chase.locate(robots::park_rider(
+            map, chase.node_index(maze.homes[static_cast<size_t>(i)]), 0, 6.0f));
+        h.speed = 0.8f * 9.8f;
+        h.out = true;
+        hunters.push_back(h);
+    }
+    CHECK(beside.size() == 2, "no rails beside the route (%zu)", beside.size());
+    if (beside.size() < 2) return;
+    hunters[1].spot = beside[0];
+    hunters[2].spot = beside[1];
+    std::vector<coin_rush::ChaseOrder> orders = coin_rush::plan_chase(chase, view, hunters);
+    std::set<int> aims;
+    for (size_t i = 0; i < 4; ++i) {
+        const char* name = coin_rush::hunter_name(hunters[i].who);
+        std::printf("coin_rush_test: %s: %s %s\n", name, orders[i].role,
+                    orders[i].aim >= 0 ? chase.node_id(orders[i].aim).c_str() : "(the player)");
+        CHECK(!orders[i].goal.empty(), "%s has no goal", name);
+        if (orders[i].aim >= 0) {
+            CHECK(aims.insert(orders[i].aim).second, "%s aims where another hunter does", name);
+        }
+    }
+    CHECK(std::string(orders[0].role) == "chase" && orders[0].aim < 0,
+          "Blinky with company chases the player itself: %s", orders[0].role);
+    CHECK(std::string(orders[1].role) == "ambush" && orders[1].aim >= 0,
+          "Pinky beside the route: %s", orders[1].role);
+    CHECK(std::string(orders[2].role) == "cut off" && orders[2].aim >= 0,
+          "Inky beside the route: %s", orders[2].role);
+    CHECK(std::string(orders[3].role) == "guard" && orders[3].aim >= 0, "Clyde: %s",
+          orders[3].role);
+    // Each ambushes at the node right in front of it; from there it goes head-on at the player.
+    for (size_t i = 1; i <= 2; ++i) {
+        CHECK(orders[i].aim == hunters[i].spot.node, "%s aims at %s, not the node in front",
+              coin_rush::hunter_name(hunters[i].who), chase.node_id(orders[i].aim).c_str());
+        CHECK(orders[i].goal.size() == chase.reach(view.player).size(),
+              "%s doesn't go for the player from its node", coin_rush::hunter_name(hunters[i].who));
+    }
+    // Clyde guards a node further on: his goal is that node, entered against the player.
+    for (const coin_rush::Target& t : orders[3].goal) {
+        CHECK(t.node == orders[3].aim || orders[3].aim == hunters[3].spot.node,
+              "Clyde's goal isn't his node");
+    }
+
+    // Right behind the player: straight for it.
+    coin_rush::ChaseHunter close = hunters[3];
+    close.spot = player.parked ? view.player
+                               : chase.locate(player.track,
+                                              std::max(0.0f, robots::to_meters(player.s) - 2.0f * player.dir),
+                                              player.dir);
+    orders = coin_rush::plan_chase(chase, view, {close});
+    CHECK(std::string(orders[0].role) == "close", "a hunter right behind: %s", orders[0].role);
+    // No cunning: plain chasing.
+    for (coin_rush::ChaseHunter& h : hunters) h.cunning = 0.0f;
+    orders = coin_rush::plan_chase(chase, view, hunters);
+    for (size_t i = 0; i < 4; ++i) {
+        CHECK(std::string(orders[i].role) == "plain", "cunning 0: %s", orders[i].role);
+    }
+}
+
+// Hunters driven by their brains never stop and never turn back away from a dead end. Each one
+// alone catches a player waiting at the start; all four together catch a player that flees
+// (always taking the exit that keeps it furthest ahead of them), using all their roles.
+void test_hunters_catch(const coin_rush::Maze& maze) {
+    using coin_rush::Hunter;
+    const coin_rush::ChaseMap chase(maze.graph);
+    for (int i = 0; i < 4; ++i) {
+        const auto who = static_cast<Hunter>(i);
+        const ChaseRun r = simulate_chase(maze, chase, {who}, 0.8f, 1.0f, false, 60);
+        const char* name = coin_rush::hunter_name(who);
+        std::printf("coin_rush_test: %s alone vs a waiting player: %s after %.1f s\n", name,
+                    r.caught_tick >= 0 ? "caught" : "not caught", r.caught_tick / 60.0);
+        CHECK(r.caught_tick >= 0 && r.caught_tick < 45 * 60,
+              "%s alone didn't catch a waiting player in 45 s", name);
+        CHECK(r.stops == 0, "%s stopped %d times", name, r.stops);
+        CHECK(r.reverses == 0, "%s turned back %d times", name, r.reverses);
+    }
+    const std::vector<Hunter> all = {Hunter::Blinky, Hunter::Pinky, Hunter::Inky, Hunter::Clyde};
+    const ChaseRun smart = simulate_chase(maze, chase, all, 0.8f, 1.0f, true, 180);
+    const ChaseRun plain = simulate_chase(maze, chase, all, 0.8f, 0.0f, true, 180);
+    std::string roles;
+    for (const std::string& r : smart.roles) roles += " " + r;
+    std::printf("coin_rush_test: four hunters vs a fleeing player: caught by %s after %.1f s "
+                "(roles:%s); only chasing: %s after %.1f s\n",
+                smart.caught_by.c_str(), smart.caught_tick / 60.0, roles.c_str(),
+                plain.caught_tick >= 0 ? plain.caught_by.c_str() : "not caught",
+                plain.caught_tick / 60.0);
+    CHECK(smart.caught_tick >= 0, "four hunters didn't catch a fleeing player in 180 s");
+    CHECK(smart.roles.count("ambush") && smart.roles.count("cut off") && smart.roles.count("guard"),
+          "roles used:%s", roles.c_str());
+    CHECK(smart.stops == 0 && smart.reverses == 0, "%d stops, %d turns back", smart.stops,
+          smart.reverses);
 }
 
 // The start scene has the four hunters. In a run each waits at home until its release, then
@@ -941,10 +1123,12 @@ void test_expeditions(const scene::Scene& scene, const std::string& content,
               plans[0].release_tick(Hunter::Pinky) == -1,
           "release ticks");
     CHECK(plans[0].mode(Hunter::Pinky, 100000) == coin_rush::HunterMode::Home &&
-              plans[0].mode(Hunter::Blinky, plans[0].first_release_ticks) == coin_rush::HunterMode::Scatter &&
-              plans[0].mode(Hunter::Blinky, plans[0].first_release_ticks + plans[0].scatter_ticks) ==
-                  coin_rush::HunterMode::Chase,
-          "modes");
+              plans[0].mode(Hunter::Blinky, plans[0].first_release_ticks - 1) == coin_rush::HunterMode::Home &&
+              plans[0].mode(Hunter::Blinky, plans[0].first_release_ticks) == coin_rush::HunterMode::Chase,
+          "modes (no scatter: hunting at once)");
+    CHECK(plans[0].cunning < plans[1].cunning && plans[1].cunning == 1.0f,
+          "cunning %.2f, %.2f", static_cast<double>(plans[0].cunning),
+          static_cast<double>(plans[1].cunning));
     // An empty scene falls back to the old chase: all four.
     CHECK(coin_rush::load_expeditions(scene::Scene{}).size() == 1 &&
               coin_rush::load_expeditions(scene::Scene{})[0].hunters.size() == 4,
@@ -1075,7 +1259,8 @@ int main() {
         test_run_flow(*scene, project->content, *maze);
         test_marker_math(*maze, *scene);
         test_marks_model(*scene, project->content);
-        test_choose_swipe(*maze);
+        test_chase_map(*maze);
+        test_chase_roles(*maze);
         test_hunters_catch(*maze);
         std::string start;
         for (const scene::Entity& e : scene->entities) {
