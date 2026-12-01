@@ -59,6 +59,8 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 
 Expedition prototype 0.1 (Nov 30 2026): milestones and state in `docs/expedition.md` (E0 rules, E1 labyrinth with dead ends done: `docs/maze.md`; E2 artifacts done: `docs/artifacts.md`; E3 escape done, coins removed: `docs/run-flow.md`; E4 enemies per expedition done: `docs/expedition.md` "Expeditions"; E5 collection, expedition select, Location 2 done in game code: `docs/expedition.md` "Collection", saving waits for engine request #6; E6 phone playtest next, needs engine request #14).
 
+Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws, brains every tick); waits for Vlad's OK.
+
 ## Checks (from the engine root, `cd ../..`)
 
 ```
