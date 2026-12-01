@@ -23,26 +23,32 @@ Code: `code/core/artifacts.hpp` (`artifacts()`, `item_info`, `rarity_points`,
 - **Stop** on a pedestal's node (parked: the robot stops at a dead end when nothing is queued).
   Driving past or turning at the end does nothing.
 - A **real** artifact still on its pedestal shows the **Take** panel (name, rarity, TAKE
-  button; key T on desktop). Take: the artifact rides over the robot, the pedestal's glow goes
-  out, the HUD slot right of the score shows it in a ring of its rarity colour.
-- **One per run, no swapping**: parked at another real artifact while carrying one shows "One
-  artifact per expedition" and Take does nothing.
+  button; key T on desktop). Take: the artifact leaves the pedestal (it is not shown over the
+  robot: Vlad, Dec 1 2026), the pedestal's glow goes out, the HUD slot at the top shows it in a
+  ring of its rarity colour.
+- **Swap** (Vlad's playtest, Dec 1 2026): carrying one, parked at another real artifact, the
+  panel says "Leave your ... here" with a **SWAP** button (request `swap`, key T): the carried
+  artifact goes onto that pedestal (glowing) and you carry the other one. One is carried at a
+  time.
+- **The places stick**: the next run (and the next expedition) starts with every artifact
+  where the last run left it; the pedestal the run's first artifact came from gets the one
+  carried at the end, escaped or caught. Without a swap nothing moves. Kept in `g_layout`
+  (`coin_rush.cpp`) while the app runs, saved with the collection once engine request #6 lands.
 - A **fake** is revealed the first time you stop on it: it turns dull grey, stops turning, its
   glow goes out and "A FAKE! Just a copy of the ..." shows for 2.5 s. It can't be taken.
-- Play Again puts everything back (artifacts on their pedestals, fakes unrevealed, nothing
-  carried). Escaping with it adds it to the collection, being caught loses it
+- Play Again puts every artifact on its pedestal (fakes unrevealed, nothing carried). Escaping with it adds it to the collection, being caught loses it
   ([run-flow.md](run-flow.md) "Escape and loss").
 - Take plays the "blip" sound (`content/fx/coin_pickup.fx.json`, `content/sounds/coin.wav`,
   made by `tools/coin_sound.py`; once the coins' pickup sound, kept for Take).
 
-The `run` UI model (`content/ui/main.tsx`) carries `offer`, `offer_rarity`, `blocked`,
-`carried`, `carried_rarity`, `carried_icon` and `fake`; the request is `take`. The HUD parts
+The `run` UI model (`content/ui/main.tsx`) carries `offer`, `offer_rarity`, `swap`,
+`carried`, `carried_rarity`, `carried_icon` and `fake`; the requests are `take` and `swap`. The HUD parts
 are `ArtifactSlot` and `TakePanel` in `content/ui/hud.tsx`.
 
 ## The look (`tools/artifacts.py`)
 
 - **Models** (`content/models/artifacts/<id>.glb`): low-poly from boxes and turned shapes,
-  0.3-0.65 m, drawn 1.35x on the pedestal and 0.6x of that over the robot. They are `unlit`
+  0.3-0.65 m, drawn 1.35x on the pedestal; a swapped one moves to its new pedestal's spot. They are `unlit`
   (`materials/artifact.material.json`) with the light painted into the vertex colours (from
   above and in front), because they move and the dark tunnels give moving things little light;
   a revealed fake swaps in `materials/artifact_fake.material.json` (dull grey).

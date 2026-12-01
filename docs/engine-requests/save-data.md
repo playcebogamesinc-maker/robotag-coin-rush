@@ -73,5 +73,6 @@ with `set_held` / `place_robot`. Scene switching isn't needed yet (one scene).
 
 Since the expedition prototype (Dec 1 2026) the saved value is the **collection**, not a best
 score: `code/core/coin_rush.cpp` loads `Collection::from_text(load_value("collection"))` at
-start and saves `to_text()` in `end_run` when an escape adds an artifact; pause on
+start and saves `to_text()` in `end_run` when an escape adds an artifact, plus the artifacts'
+places after swaps (`g_layout`, node -> item, e.g. as "node=item ..." under key `layout`); pause on
 `app_paused(true)`. About ten lines plus a test.

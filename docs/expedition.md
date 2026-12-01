@@ -23,7 +23,7 @@ results -> collection.
 | Start | The player starts on the entrance spot, facing into the maze. |
 | Exits | Two exits, open from the start, at opposite edges. Reaching one ends the run as **Escaped**, with or without an artifact. |
 | Artifacts | Only at the end of dead ends, on pedestals: five real ones and four **fakes** (revealed as fakes when you stop on them), visible in the world with a rarity glow, never marked on the HUD. |
-| Taking one | Stop on the artifact's node: a **Take** button shows its name and rarity. Driving past takes nothing. Once taken it is locked in for the run (no swapping). |
+| Taking one | Stop on the artifact's node: a **Take** button shows its name and rarity. Driving past takes nothing. One is carried at a time; parked at another real one, **Swap** leaves the carried one there and takes the other, and the swapped places stay for later runs (Vlad, Dec 1 2026). The carried artifact shows only in the HUD. |
 | Resources | None in 0.1: the coins are gone from the maze (Vlad, Dec 1 2026). The artifact is the only prize. |
 | Caught | **Lost**: the carried artifact and the run's resources are gone. The saved collection is never touched. |
 | Enemies | AI hunters only. Expedition 1 "First Discovery": Blinky alone, slow. Expedition 2 "Lost Treasure": all four hunters. Hunters never turn back, except at a dead end, where the only way is back. |
@@ -95,7 +95,7 @@ rails from the entrance.
 | E3 | Escape and the expedition run, results screen | done: [run-flow.md](run-flow.md): exits (with an artifact = escape at once, empty-handed = Leave panel), Lost when caught, results (artifact, New!, time, collection), coins removed |
 | E4 | Enemies per expedition (1 or 4 hunters, dead-end brains) | done: "Expeditions" below, `code/core/expeditions.hpp`, start screen cards; idle hunters stay held at home until engine request #16 |
 | E5 | Collection, saving, expedition select, Location 2 unlock | done in game code: "Collection" below, `code/core/collection.hpp`, expedition select + collection screen; saving across launches and pausing in the background wait for engine request #6 |
-| E6 | Playtest and tune on a phone | |
+| E6 | Playtest and tune on a phone | in progress: Android works (engine #14 done); run log on the results (distance, dead ends entered, fakes found); first playtest fixes (Dec 1 2026): corners curved, Swap with places kept, carried artifact not shown on the robot |
 
 ## Success questions (from the design doc)
 

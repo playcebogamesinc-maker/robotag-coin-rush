@@ -23,7 +23,7 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [24.75, 2.12, -51.75]
+          "position": [19.75, 2.12, -51.75]
         },
         "Robot": {
           "start_node": "n_e1a70006"
@@ -36,7 +36,7 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [-29.25, 2.12, -51.75]
+          "position": [-24.25, 2.12, -51.75]
         },
         "WorldUI": {
           "props": "{\"name\":\"Pinky\"}"
@@ -54,7 +54,7 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [-29.25, 0.12, 29.25]
+          "position": [-29.25, 0.12, 24.25]
         },
         "WorldUI": {
           "props": "{\"name\":\"Inky\"}"
@@ -72,7 +72,7 @@
       "prefab": "prefabs/hunter.prefab.json",
       "components": {
         "Transform": {
-          "position": [51.75, -1.38, 29.25]
+          "position": [51.75, -1.38, 24.25]
         },
         "WorldUI": {
           "props": "{\"name\":\"Clyde\"}"

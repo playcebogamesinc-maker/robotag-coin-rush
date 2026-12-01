@@ -42,36 +42,50 @@ struct Item {
 };
 std::optional<Item> item_info(std::string_view item);
 
-// The pedestals of one run.
+// The pedestals of one run, and where each artifact stands between runs. Swapping (Vlad's
+// playtest, Dec 1 2026): parked at another real artifact while carrying one, Swap puts the
+// carried one on that pedestal and carries the other instead. The places stick: the next run
+// starts with every artifact where the last run left it, and the pedestal the run's first
+// artifact came from gets the one carried at the end (escaped or caught).
 class Pedestals {
 public:
     explicit Pedestals(std::vector<Pedestal> pedestals);
 
-    // A new run: every artifact back, no fake revealed, nothing carried.
+    // A new run: the last run's swaps become the layout (see above), every artifact back on its
+    // pedestal, no fake revealed, nothing carried.
     void reset();
 
     // What happens this tick with the player parked on `node` (`parked` false = driving, which
     // never counts). Stopping on a fake reveals it (`revealed` true on that tick only). Stopping
-    // on a real artifact that is still there offers it, or tells that one is already carried.
+    // on a real artifact that is still there offers it, or a swap when one is carried.
     struct Stop {
         int pedestal = -1;      // The pedestal stopped on, -1 = none.
         bool revealed = false;  // A fake was revealed by this stop.
         bool offer = false;     // Its artifact can be taken now (the Take button).
-        bool blocked = false;   // A real artifact, but one is already carried.
+        bool swap = false;      // A real artifact while one is carried: the Swap button.
     };
     Stop stop(const std::string& node, bool parked);
 
     // Take the artifact on `node`: only while parked there, only a real one still on its
     // pedestal, only when none is carried. true = taken (carried from now on).
     bool take(const std::string& node, bool parked);
+    // Swap the carried artifact for the real one on `node` (parked there): the carried one now
+    // stands on that pedestal. true = swapped.
+    bool swap(const std::string& node, bool parked);
 
-    int carried() const { return carried_; }  // Pedestal index, -1 = none.
-    bool taken(int i) const { return state(i).taken; }
+    bool carrying() const { return carried_ != nullptr; }
+    const Item& carried_item() const { return *carried_; }
+    const std::string& carried_id() const { return carried_id_; }  // MazeSpot.item, "" = none.
+    bool taken(int i) const { return state(i).taken; }  // Its pedestal is empty.
     bool revealed(int i) const { return state(i).revealed; }
     const Pedestal& pedestal(int i) const { return pedestals_[static_cast<size_t>(i)]; }
+    // What pedestal i holds now (after swaps): its item ("vase", "fake_rare") and what it is.
+    const std::string& item_id(int i) const { return pedestals_[static_cast<size_t>(i)].item; }
     const Item& item(int i) const { return state(i).item; }
     int size() const { return static_cast<int>(pedestals_.size()); }
     int find(const std::string& node) const;  // Pedestal on `node`, -1 = none.
+    // The layout now: what each pedestal holds (pedestal order; `pedestals[i].item`).
+    const std::vector<Pedestal>& layout() const { return pedestals_; }
 
 private:
     struct State {
@@ -81,10 +95,14 @@ private:
         bool revealed = false;
     };
     const State& state(int i) const { return states_[static_cast<size_t>(i)]; }
+    void load_states();
 
-    std::vector<Pedestal> pedestals_;
+    std::vector<Pedestal> pedestals_;  // Their items change with swaps.
     std::vector<State> states_;
-    int carried_ = -1;
+    const Item* carried_ = nullptr;
+    Item carried_value_;
+    std::string carried_id_;
+    int vacated_ = -1;  // The pedestal the run's first artifact came from.
 };
 
 }  // namespace coin_rush

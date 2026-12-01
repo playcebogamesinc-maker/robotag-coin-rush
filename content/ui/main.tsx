@@ -17,6 +17,12 @@ declare module "@robotag/ui" {
         run: {
             outcome: "" | "escaped" | "lost"; // How the run ended ("" while it's on).
             time: number; // Seconds explored this run.
+            // The run log (E6): metres driven, dead ends entered (of the total; not the entrance
+            // or exits), fakes found.
+            distance: number;
+            dead_ends: number;
+            dead_ends_total: number;
+            fakes_found: number;
             collection: number; // Artifacts recovered so far (kept while the app runs until engine request #6).
             points: number; // Their rarity points (Common 1, Uncommon 2, Rare 4, Legendary 8).
             unlock_points: number; // Points that unlock Location 2.
@@ -38,7 +44,7 @@ declare module "@robotag/ui" {
             // The artifacts (docs/artifacts.md): parked at one, the Take button offers it.
             offer: string; // Its name, "" = nothing to take here.
             offer_rarity: "" | "common" | "uncommon" | "rare" | "legendary";
-            blocked: boolean; // Parked at another artifact while carrying one.
+            swap: boolean; // The offer is a swap: one is carried (request "swap").
             carried: string; // The carried artifact's name, "" = none.
             carried_rarity: "" | "common" | "uncommon" | "rare" | "legendary";
             carried_icon: string; // content/ui/icons/artifact_<carried_icon>.png

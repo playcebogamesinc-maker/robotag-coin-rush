@@ -133,16 +133,71 @@ for n in nodes:
 
 
 # --- railway commands ------------------------------------------------------------------------
+# The engine curves turns only at junctions (3+ ports, `junction_radius`); a 2-port node turns
+# sharply. So every corner (two rails at right angles) becomes two nodes where its JUNCTION_RADIUS
+# arc meets the rails (the first keeps the corner's id) joined by a rail with a knot in the
+# middle of the arc: the same 5 m curve the corridors' walls follow.
+def corner_split(n):
+    """Corner n -> {neighbour: (node id, layout point)} for its two arc ends."""
+    x, y = flat(n)
+    out = {}
+    for i, m in enumerate(sorted(nb[n], key=order.index)):
+        u = unit(n, m)
+        out[m] = (node_id[n] if i == 0 else f"n_e1a71{corner_list.index(n):03x}",
+                  (x + u[0] * JUNCTION_RADIUS, y + u[1] * JUNCTION_RADIUS))
+    return out
+
+
+def layout_world(x, y, h):
+    return [round(x - CX, 3), round(RAIL_Y + h, 3), round(y - CY, 3)]
+
+
+corner_list = [n for n in order if n in turning and len(nb[n]) == 2]
+splits = {n: corner_split(n) for n in corner_list}
+
+
+def end(n, toward):
+    """(node id, port index) where the rail from n toward `toward` attaches."""
+    if n in splits:
+        nid, _ = splits[n][toward]
+        return [nid, 0]  # Arc-end nodes: port 0 = along the rail, port 1 = into the arc.
+    return [node_id[n], ports[n].index(direction(unit(n, toward)))]
+
+
+def node_world(n):
+    """Where node_id[n] is: a corner's id sits on its first arc end."""
+    if n in splits:
+        x, y = next(iter(splits[n].values()))[1]
+        return layout_world(x, y, nodes[n][2])
+    return world(n)
+
+
 rail_cmds = []
 for n in order:
+    if n in splits:
+        for m, (nid, (x, y)) in splits[n].items():
+            u = unit(n, m)
+            rail_cmds.append({"cmd": "rail.add_node", "node": {
+                "id": nid, "position": layout_world(x, y, nodes[n][2]), "rotation": [0, 0, 0],
+                "ports": [direction(u), direction((-u[0], -u[1]))],
+                "junction_radius": JUNCTION_RADIUS}})
+        continue
     rail_cmds.append({"cmd": "rail.add_node", "node": {
         "id": node_id[n], "position": world(n), "rotation": [0, 0, 0], "ports": ports[n],
         "junction_radius": JUNCTION_RADIUS}})
 for i, (a, b) in enumerate(sorted(edges, key=lambda e: (order.index(e[0]), order.index(e[1])))):
     rail_cmds.append({"cmd": "rail.connect", "edge": {
-        "id": f"r_e1a7{i + 1:04x}",
-        "from": [node_id[a], ports[a].index(direction(unit(a, b)))],
-        "to": [node_id[b], ports[b].index(direction(unit(b, a)))]}})
+        "id": f"r_e1a7{i + 1:04x}", "from": end(a, b), "to": end(b, a)}})
+for k, n in enumerate(corner_list):
+    (m1, (id1, _)), (m2, (id2, _)) = sorted(splits[n].items(), key=lambda kv: order.index(kv[0]))
+    u, v = unit(n, m1), unit(n, m2)
+    x, y = flat(n)
+    c = (x + (u[0] + v[0]) * JUNCTION_RADIUS, y + (u[1] + v[1]) * JUNCTION_RADIUS)
+    s = math.sqrt(2.0)
+    mid = (c[0] - (u[0] + v[0]) / s * JUNCTION_RADIUS, c[1] - (u[1] + v[1]) / s * JUNCTION_RADIUS)
+    rail_cmds.append({"cmd": "rail.connect", "edge": {
+        "id": f"r_e1a71{k:03x}", "from": [id1, 1], "to": [id2, 1],
+        "knots": [layout_world(mid[0], mid[1], nodes[n][2])]}})
 
 
 # --- corridors (top-down, layout metres) -----------------------------------------------------
@@ -385,7 +440,7 @@ if __name__ == "__main__":
             "pedestal": "Pedestal", "entrance": "Entrance", "exit": "Exit"}[role] + " " + name
         cmds.append({"cmd": "entity.create", "entity": {
             "id": f"e_e1a7{0x2000 + i:04x}", "name": label, "layer": "maze", "components": {
-                "Transform": {"position": [world(n)[0], r3(world(n)[1] - RAIL_Y + 0.02), world(n)[2]]},
+                "Transform": {"position": [node_world(n)[0], r3(node_world(n)[1] - RAIL_Y + 0.02), node_world(n)[2]]},
                 "MazeSpot": {"role": role, "node": node_id[n], "item": item}}}})
     cmds += [
         {"cmd": "entity.create", "entity": {
@@ -415,7 +470,7 @@ if __name__ == "__main__":
         if hid:
             cmds += [
                 {"cmd": "component.set", "id": hid, "component": "Transform",
-                 "value": {"position": world(n)}},
+                 "value": {"position": node_world(n)}},
                 {"cmd": "component.set", "id": hid, "component": "Robot",
                  "value": {"start_node": node_id[n], "start_port": 0}}]
     json.dump(rail_cmds, open(f"{out_dir}/rails.json", "w"), indent=1)

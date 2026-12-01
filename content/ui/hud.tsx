@@ -1,9 +1,9 @@
 // The HUD in play, in the tunnels' style (dark bronze plates with gold rims): the carried
 // artifact at the top centre (its picture in a ring of its rarity colour and its name, or "No
-// artifact"), a round pause button in the top right corner, the next turn (the premove queued
+// artifact"; the robot doesn't show it), a round pause button in the top right corner, the next turn (the premove queued
 // for the next intersection) in a round plate under it, and the off-screen hunters' badges on
 // the screen edges (markers.tsx, docs/markers.md). Panels at the bottom: parked at an artifact,
-// its name and rarity with the Take button (docs/artifacts.md); a fake shows "A fake!"; parked
+// its name and rarity with the Take button, or Swap while carrying one (docs/artifacts.md); a fake shows "A fake!"; parked
 // at an exit empty-handed, "Leave without an artifact?" (docs/run-flow.md).
 // Touches outside the buttons pass through to the game (swipes).
 import { useModel, request, theme, SafeArea, Show, createSignal, type ElementProps } from "@robotag/ui";
@@ -61,10 +61,12 @@ function ArtifactPlate() {
     );
 }
 
-// Parked at a pedestal: the artifact's name and rarity and the Take button, or why not.
+// Parked at a pedestal: the artifact's name and rarity and the Take button; carrying one, the
+// Swap button (the carried one stays on this pedestal, docs/artifacts.md).
 function TakePanel() {
     const run = useModel("run");
     const offer = () => run()?.offer ?? "";
+    const swap = () => run()?.swap ?? false;
     const color = () => kRarity[run()?.offer_rarity ?? "common"];
     const [pressed, setPressed] = createSignal(false);
     return (
@@ -86,6 +88,9 @@ function TakePanel() {
                 >
                     <text style={{ color: color(), fontSize: 11, fontWeight: 700 }}>{rarityName(run()?.offer_rarity ?? "")}</text>
                     <text style={{ color: kStyle.text, fontSize: 20, fontWeight: 600 }}>{offer()}</text>
+                    <Show when={swap()}>
+                        <text style={{ color: kStyle.label, fontSize: 13 }}>{`Leave your ${run()?.carried ?? ""} here`}</text>
+                    </Show>
                     <Plate
                         width={150}
                         height={48}
@@ -93,16 +98,11 @@ function TakePanel() {
                         style={{ marginTop: 4 }}
                         onPressIn={() => setPressed(true)}
                         onPressOut={() => setPressed(false)}
-                        onPress={() => request("take")}
+                        onPress={() => request(swap() ? "swap" : "take")}
                     >
-                        <text style={{ color: kStyle.rim, fontSize: 20, fontWeight: 700 }}>TAKE</text>
+                        <text style={{ color: kStyle.rim, fontSize: 20, fontWeight: 700 }}>{swap() ? "SWAP" : "TAKE"}</text>
                     </Plate>
                 </view>
-            </Show>
-            <Show when={offer() === "" && (run()?.blocked ?? false)}>
-                <Plate width={270} height={44}>
-                    <text style={{ color: kStyle.label, fontSize: 14, fontWeight: 600 }}>One artifact per expedition</text>
-                </Plate>
             </Show>
             <Show when={run()?.exit_offer ?? false}>
                 <view

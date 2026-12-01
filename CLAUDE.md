@@ -33,7 +33,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `code/core/markers.hpp`: the hunter markers' maths: rail distances, walls hiding hunters, directions, danger (`docs/markers.md`); badges in `content/ui/markers.tsx`.
 - `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.
 - `tools/maze_layout.py`: the expedition labyrinth (nodes, branches, homes) -> rail + scene commands and the wall / floor meshes `content/models/maze/*.glb` (`docs/maze.md`).
-- `code/core/artifacts.hpp`: the artifact table (names, rarity, points, fakes) and the pedestal rules (stop, Take, one per run, fakes revealed) (`docs/artifacts.md`); wired in `coin_rush.cpp`, HUD slot and Take panel in `content/ui/hud.tsx`.
+- `code/core/artifacts.hpp`: the artifact table (names, rarity, points, fakes) and the pedestal rules (stop, Take, Swap, places kept between runs, fakes revealed) (`docs/artifacts.md`); wired in `coin_rush.cpp`, HUD slot and Take panel in `content/ui/hud.tsx`.
 - `tools/artifacts.py`: the artifact models, pedestals, rarity glows (LightShaft) and HUD icons, on the maze's pedestal alcoves; run it after `environment.py` -> `content/models/artifacts/*.glb`, `content/ui/icons/artifact_*.png`, rt commands (layer `artifacts`).
 - `code/core/expeditions.hpp`: the expeditions (`Expedition` components in the scene layer `expeditions`: which hunters run, speed, release, scatter), read at run start (`docs/expedition.md` "Expeditions").
 - `code/core/collection.hpp`: the collection (recovered artifacts, rarity points, Location 2 unlock at 4, saved text form); expedition select and collection screen in `content/ui/screens.tsx` (`docs/expedition.md` "Collection").
