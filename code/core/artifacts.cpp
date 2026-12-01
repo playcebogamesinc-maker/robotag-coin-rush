@@ -63,10 +63,10 @@ std::optional<Item> item_info(std::string_view item) {
 }
 
 Pedestals::Pedestals(std::vector<Pedestal> pedestals) : pedestals_(std::move(pedestals)) {
-    reset();
+    load_states();
 }
 
-void Pedestals::reset() {
+void Pedestals::load_states() {
     states_.assign(pedestals_.size(), State{});
     for (size_t i = 0; i < pedestals_.size(); ++i) {
         if (const std::optional<Item> item = item_info(pedestals_[i].item)) {
@@ -74,7 +74,15 @@ void Pedestals::reset() {
             states_[i].known = true;
         }
     }
-    carried_ = -1;
+    carried_ = nullptr;
+    carried_id_.clear();
+    vacated_ = -1;
+}
+
+void Pedestals::reset() {
+    // The empty pedestal gets what was carried at the end; the swaps already moved the rest.
+    if (carried_ && vacated_ >= 0) pedestals_[static_cast<size_t>(vacated_)].item = carried_id_;
+    load_states();
 }
 
 int Pedestals::find(const std::string& node) const {
@@ -94,20 +102,34 @@ Pedestals::Stop Pedestals::stop(const std::string& node, bool parked) {
         out.revealed = !s.revealed;
         s.revealed = true;
     } else if (!s.taken) {
-        out.offer = carried_ < 0;
-        out.blocked = carried_ >= 0;
+        out.offer = !carried_;
+        out.swap = carried_ != nullptr;
     }
     return out;
 }
 
 bool Pedestals::take(const std::string& node, bool parked) {
-    if (!parked || carried_ >= 0) return false;
+    if (!parked || carried_) return false;
     const int i = find(node);
     if (i < 0) return false;
     State& s = states_[static_cast<size_t>(i)];
     if (s.item.fake || s.taken) return false;
     s.taken = true;
-    carried_ = i;
+    carried_value_ = s.item;
+    carried_ = &carried_value_;
+    carried_id_ = pedestals_[static_cast<size_t>(i)].item;
+    vacated_ = i;
+    return true;
+}
+
+bool Pedestals::swap(const std::string& node, bool parked) {
+    if (!parked || !carried_) return false;
+    const int i = find(node);
+    if (i < 0) return false;
+    State& s = states_[static_cast<size_t>(i)];
+    if (s.item.fake || s.taken) return false;
+    std::swap(s.item, carried_value_);
+    std::swap(pedestals_[static_cast<size_t>(i)].item, carried_id_);
     return true;
 }
 

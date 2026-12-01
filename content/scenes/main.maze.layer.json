@@ -1916,7 +1916,7 @@
       "name": "Home Pinky",
       "components": {
         "Transform": {
-          "position": [-29.25, 2.02, -51.75]
+          "position": [-24.25, 2.02, -51.75]
         },
         "MazeSpot": {
           "role": "pinky",
@@ -1929,7 +1929,7 @@
       "name": "Home Blinky",
       "components": {
         "Transform": {
-          "position": [24.75, 2.02, -51.75]
+          "position": [19.75, 2.02, -51.75]
         },
         "MazeSpot": {
           "role": "blinky",
@@ -1942,7 +1942,7 @@
       "name": "Home Inky",
       "components": {
         "Transform": {
-          "position": [-29.25, 0.02, 29.25]
+          "position": [-29.25, 0.02, 24.25]
         },
         "MazeSpot": {
           "role": "inky",
@@ -1955,7 +1955,7 @@
       "name": "Home Clyde",
       "components": {
         "Transform": {
-          "position": [51.75, -1.48, 29.25]
+          "position": [51.75, -1.48, 24.25]
         },
         "MazeSpot": {
           "role": "clyde",

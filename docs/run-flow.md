@@ -11,7 +11,7 @@ the old coin chase's flow was milestone 5). Code: the `Run` system in
 |---|---|---|---|
 | `menu` | Expedition select: "Egyptian Pyramid", one-line rules, one card per expedition (title, one line, its hunters as coloured dots, **Start**), the Location 2 card (locked / coming soon), **Collection N / 5 · P points** (opens the collection screen, [expedition.md](expedition.md) "Collection") | all held | Start on a card |
 | `countdown` | Dark overlay with 3, 2, 1 (one second each) | all held; the player is already at the entrance | after 3 s -> `playing` |
-| `playing` | HUD: the carried artifact (top: picture in a rarity ring and its name, or "No artifact"), next-turn plate under it, pause button (top right); panels at the bottom: Take, A fake!, Leave | player drives, hunters released on their timers | Pause, an exit, a catch |
+| `playing` | HUD: the carried artifact (top: picture in a rarity ring and its name, or "No artifact"), next-turn plate under it, pause button (top right); panels at the bottom: Take / Swap, A fake!, Leave | player drives, hunters released on their timers | Pause, an exit, a catch |
 | `paused` | Pause menu: **Resume**, **Restart**, **Menu**; artifacts stop turning | all held | Resume (player and released hunters go again), Restart (= Play), Menu |
 | `over` | Results: the expedition's name, **Escaped!** or **Lost!** (caught by who), the artifact (picture, name, rarity; "New in your collection!" the first time; "The artifact is lost." when caught), time, collection, **Play Again**, **Menu** | all held (Escaped! plays the victory pose) | Play Again, Menu |
 
@@ -24,8 +24,8 @@ the old coin chase's flow was milestone 5). Code: the `Run` system in
 - **Parked at an exit empty-handed**: the **Leave without an artifact?** panel; **LEAVE**
   (request `escape`) ends the run as Escaped with nothing, driving away keeps exploring. So a
   wrong turn into an exit never ends a run by accident.
-- **Caught** by a hunter: **Lost**. The carried artifact vanishes (it isn't put back until the
-  next run) and the collection is not touched.
+- **Caught** by a hunter: **Lost**. The carried artifact is lost for this run (next run it is
+  back on a pedestal) and the collection is not touched.
 - The collection (artifact ids, `g_collection`) lasts while the app runs; saving it is E5
   (engine request #6).
 
@@ -67,13 +67,14 @@ The UI reads one model, `run` (C++ -> TSX), and sends requests back.
 | `caught`, `caught_by` | as in milestone 4 |
 | `hunters` | how many hunters run in this expedition |
 | `expedition`, `expeditions` | the expedition playing / last played (1 = first), and the list for the start screen: `title`, `subtitle`, `hunters` (count) |
-| `offer`, `offer_rarity`, `blocked`, `carried`, `carried_rarity`, `carried_icon`, `fake` | the artifacts ([artifacts.md](artifacts.md)) |
+| `distance`, `dead_ends`, `dead_ends_total`, `fakes_found` | the run log (E6): metres driven, dead ends entered (not the entrance or exits) of the total, fakes found; on the results |
+| `offer`, `offer_rarity`, `swap`, `carried`, `carried_rarity`, `carried_icon`, `fake` | the artifacts ([artifacts.md](artifacts.md)) |
 | `plan` | the queued premove (`up`, `left`, `right`, `down`, or empty): the HUD arrow |
 | `spawn` | the node this run started on |
 
 Requests: `play` (menu, results, pause menu; `{"expedition": N}` picks one, without it the last
 one again), `pause` (playing), `resume` (paused), `menu`
-(results, pause menu), `take` and `escape` (playing). Anything else, or a request in the wrong
+(results, pause menu), `take`, `swap` and `escape` (playing). Anything else, or a request in the wrong
 phase, is ignored.
 
 ## Not yet

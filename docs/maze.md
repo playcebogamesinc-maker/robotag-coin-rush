@@ -5,19 +5,19 @@ by Vlad on Nov 30 2026 as "draft 3". The old 54 m coin-chase grid (milestone 2) 
 
 ## Layout
 
-About 81 x 81 m, north (-z) at the top, entrance at the bottom. 42 rail nodes, 48 rails,
-868 m of rail. The outline is irregular on purpose (lobes and spurs, no square), and the floor
+About 81 x 81 m, north (-z) at the top, entrance at the bottom. 52 rail nodes, 58 rails,
+about 860 m of rail. The outline is irregular on purpose (lobes and spurs, no square), and the floor
 has small height changes.
 
 | What | How |
 |---|---|
 | Grid | Main nodes on a 13.5 m grid (`MAIN_NODES` in `tools/maze_layout.py`, `(x, y_south, h)` in layout metres). |
-| Turns | Every node has `junction_radius` 5 m: every corner and junction turn is a 5 m curve, never a sharp bend. Rails leave at least 2.5x the curve's cut straight (the tool asserts it). |
+| Turns | Every turn is a 5 m curve, never a sharp bend. Junctions (3 or 4 rails) curve their turns themselves (`junction_radius` 5 m). The engine doesn't curve a node with two rails, so every corner is two nodes where its 5 m arc meets the rails (the first keeps the corner's id, the second is `n_e1a71xxx`) joined by a rail `r_e1a71xxx` with a knot in the middle of the arc (fixed Dec 1 2026: the corners were sharp until then). Rails leave at least 2.5x the curve's cut straight (the tool asserts it). |
 | Corridors | 5 m wide (2.5 m each side of the rail), curving with the rail at turns. Rock at least 1 m thick between rails that don't meet. |
 | Height | Raised gallery +2 m (the north row `T1`-`T3`, three ramps of 27 m, about 7%), sunken hall -1.5 m (east, two ramps). Ramps only on straight rails; junctions on flat ground. Rails are cubic curves with flat ends, so a ramp is a smooth S. |
 | Dead ends | 12, every one a place: the **entrance** (south), two **exits** (west and east) and nine **pedestals** (five artifacts, four fakes, see [artifacts.md](artifacts.md)). Pedestal branches split a main rail at its middle; their corridor runs on 3.2 m past the node into an alcove holding the pedestal (`PEDESTAL_RUN`, `PEDESTAL_AT`). |
-| Hunter homes | Pinky `T1` (north-west), Blinky `T3` (north-east), Inky `C1` (west), Clyde `C4` (sunken hall). |
-| Start | The junction just inside the entrance, facing into the maze (the Player's `start_node` / `start_port`, and every run). |
+| Hunter homes | Pinky `T1` (north-west), Blinky `T3` (north-east), Inky `C1` (west), Clyde `C4` (sunken hall). All four are corners, so each hunter parks on its corner's first arc end. |
+| Start | The junction just inside the entrance (13.5 m in from the doorway's dead end), facing into the maze (the Player's `start_node` / `start_port`, and every run). |
 
 Places are `MazeSpot` components (`schemas/coin_rush.schema`): `role` (`entrance`, `exit`,
 `pedestal`, `blinky` ... `clyde`, or the old `spawn`), the rail `node`, and for pedestals the

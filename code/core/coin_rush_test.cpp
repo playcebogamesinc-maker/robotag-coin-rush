@@ -542,6 +542,9 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(flat(player(), counting_at) > 1.0f, "the player didn't drive after the countdown");
     session.ui_request("pause", "{}");
     run_for(2, model);
+    CHECK(std::atoi(field(model, "distance").c_str()) >= 1 &&
+              std::atoi(field(model, "distance").c_str()) <= 12,
+          "run log distance: %s (drove %.1f m)", model.c_str(), flat(player(), counting_at));
     CHECK(field(model, "phase") == "paused", "after pause: %s", model.c_str());
     const glm::vec3 paused_at = player();
     run_for(120, model);
@@ -581,9 +584,10 @@ void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
     // z = 29.25 to 56.25.
     CHECK(std::abs(paths.distance({-2.25f, 50}, {-2.25f, 40}) - 10.0f) < 0.05f, "same rail: %.2f",
           paths.distance({-2.25f, 50}, {-2.25f, 40}));
-    // Round that corner at (-2.25, 56.25): 10 m to the corner node + 9 m (node to node lines).
+    // Round that corner at (-2.25, 56.25), now a 5 m arc between two nodes: 5 m to the arc,
+    // its chord (5 x sqrt 2, node to node lines), 4 m on.
     const float corner = paths.distance({-2.25f, 46.25f}, {6.75f, 56.25f});
-    CHECK(std::abs(corner - 19.0f) < 0.05f, "corner: %.2f", corner);
+    CHECK(std::abs(corner - (9.0f + 5.0f * std::sqrt(2.0f))) < 0.05f, "corner: %.2f", corner);
     // Through the maze, never shorter than a straight line, symmetric.
     const float d = paths.distance({-29.25f, 0}, {24.75f, -20});
     CHECK(d >= glm::distance(glm::vec2(-29.25f, 0), glm::vec2(24.75f, -20)) && std::abs(d - paths.distance({24.75f, -20}, {-29.25f, 0})) < 0.05f,
@@ -665,7 +669,9 @@ void test_marks_model(const scene::Scene& scene, const std::string& content) {
 }  // namespace
 
 // The artifact table and the pedestal rules (docs/artifacts.md): take only while parked on a
-// real artifact's node, one per run, no swapping; a fake is revealed by stopping on it.
+// real artifact's node, one carried at a time; parked at another real one, swap (the carried
+// one stays on that pedestal); a fake is revealed by stopping on it, never taken or swapped;
+// the next run keeps the swapped places and the first pedestal gets what was carried.
 void test_pedestal_rules(const coin_rush::Maze& maze) {
     using coin_rush::Rarity;
     CHECK(coin_rush::rarity_points(Rarity::Common) == 1 &&
@@ -695,28 +701,44 @@ void test_pedestal_rules(const coin_rush::Maze& maze) {
     CHECK(!pedestals.take(mask, false), "taken while driving past");
     CHECK(!pedestals.take(maze.entrance, true), "taken where there is no pedestal");
     const auto stop = pedestals.stop(mask, true);
-    CHECK(stop.offer && !stop.blocked && !stop.revealed, "parked at the mask: no Take offered");
+    CHECK(stop.offer && !stop.swap && !stop.revealed, "parked at the mask: no Take offered");
+    CHECK(!pedestals.swap(mask, true), "swapped with nothing carried");
     CHECK(pedestals.take(mask, true), "the mask couldn't be taken");
-    CHECK(pedestals.carried() == pedestals.find(mask), "the mask isn't carried");
-    CHECK(!pedestals.stop(mask, true).offer, "the empty pedestal still offers the mask");
+    CHECK(pedestals.carrying() && pedestals.carried_id() == "mask", "the mask isn't carried");
+    CHECK(!pedestals.stop(mask, true).offer && !pedestals.stop(mask, true).swap,
+          "the empty pedestal still offers something");
     const auto other = pedestals.stop(crown, true);
-    CHECK(!other.offer && other.blocked, "a second artifact is offered while carrying one");
-    CHECK(!pedestals.take(crown, true), "swapped the mask for the crown");
-    CHECK(pedestals.carried() == pedestals.find(mask), "the carried artifact changed");
+    CHECK(!other.offer && other.swap, "no swap offered at the crown while carrying the mask");
+    CHECK(!pedestals.take(crown, true), "took a second artifact");
+    CHECK(!pedestals.swap(crown, false), "swapped while driving past");
+    CHECK(pedestals.swap(crown, true), "couldn't swap the mask for the crown");
+    CHECK(pedestals.carried_id() == "crown" && pedestals.item_id(pedestals.find(crown)) == "mask" &&
+              pedestals.carried_item().looks->id == std::string_view("crown"),
+          "after the swap: carrying %s", pedestals.carried_id().c_str());
+    CHECK(pedestals.stop(crown, true).swap, "the mask on the crown's pedestal can't be swapped back");
     CHECK(pedestals.stop(fake, true).revealed, "stopping on a fake didn't reveal it");
     CHECK(!pedestals.stop(fake, true).revealed, "a fake was revealed twice");
-    CHECK(!pedestals.stop(fake, true).offer, "a fake is offered");
+    CHECK(!pedestals.stop(fake, true).offer && !pedestals.stop(fake, true).swap, "a fake is offered");
+    CHECK(!pedestals.swap(fake, true), "swapped for a fake");
     pedestals.reset();
-    CHECK(pedestals.carried() < 0 && !pedestals.taken(pedestals.find(mask)) &&
+    CHECK(!pedestals.carrying() && !pedestals.taken(pedestals.find(mask)) &&
               !pedestals.revealed(pedestals.find(fake)),
           "a new run didn't put everything back");
+    CHECK(pedestals.item_id(pedestals.find(mask)) == "crown" &&
+              pedestals.item_id(pedestals.find(crown)) == "mask",
+          "the swap wasn't kept: %s / %s", pedestals.item_id(pedestals.find(mask)).c_str(),
+          pedestals.item_id(pedestals.find(crown)).c_str());
     CHECK(!pedestals.take(fake, true), "a fake was taken");
-    CHECK(pedestals.take(crown, true), "the crown couldn't be taken on a fresh run");
+    CHECK(pedestals.take(crown, true) && pedestals.carried_id() == "mask",
+          "the mask on the crown's old pedestal couldn't be taken");
+    pedestals.reset();  // Carried without a swap: back where it was.
+    CHECK(pedestals.item_id(pedestals.find(crown)) == "mask", "an unswapped take moved the mask");
 }
 
-// In a run: parked at a pedestal the run model offers its artifact; Take carries it over the
-// robot and puts out its glow; a second one can't be taken; a fake turns dull and says so;
-// Play Again puts everything back.
+// In a run: parked at a pedestal the run model offers its artifact; Take carries it (hidden, the
+// HUD slot shows it) and puts out its glow; at a second one Swap trades them (the carried one
+// appears on that pedestal); a fake turns dull and says so; Play Again keeps the swapped places
+// (and a swap back restores them for the tests after this one).
 void test_take_in_run(const scene::Scene& scene, const std::string& content,
                       const coin_rush::Maze& maze) {
     runtime::Session session;
@@ -757,16 +779,24 @@ void test_take_in_run(const scene::Scene& scene, const std::string& content,
     CHECK(field(model, "carried") == "Golden Mask" && field(model, "carried_icon") == "mask" &&
               field(model, "offer").empty(),
           "after Take: %s", model.c_str());
+    const glm::vec3 mask_spot = entity("Artifact mask")->transform.position;
+    const glm::vec3 crown_spot = entity("Artifact crown")->transform.position;
     const scene::Entity* carried = entity("Artifact mask");
-    CHECK(carried && carried->parent == player, "the mask doesn't ride on the player");
+    CHECK(carried && !carried->mesh && carried->parent.empty(), "the carried mask is still drawn");
     CHECK(!entity("Artifact Glow mask")->light_shaft, "the empty pedestal still glows");
     park("crown");
-    CHECK(field(model, "offer").empty() && field(model, "blocked") == "true",
+    CHECK(field(model, "offer") == "Pharaoh's Crown" && field(model, "swap") == "true",
           "parked at the crown while carrying: %s", model.c_str());
-    session.ui_request("take", "{}");
+    session.ui_request("swap", "{}");
     session.tick();
     model = run_model(session, model);
-    CHECK(field(model, "carried") == "Golden Mask", "swapped: %s", model.c_str());
+    // Still parked there: the mask can be swapped back.
+    CHECK(field(model, "carried") == "Pharaoh's Crown" && field(model, "offer") == "Golden Mask",
+          "swapped: %s", model.c_str());
+    CHECK(!entity("Artifact crown")->mesh && entity("Artifact mask")->mesh &&
+              glm::distance(entity("Artifact mask")->transform.position, crown_spot) < 0.01f &&
+              entity("Artifact Glow mask")->light_shaft,
+          "after the swap the mask isn't on the crown's pedestal");
     park("fake_legendary");
     CHECK(field(model, "fake") == "Anubis Relic", "parked at a fake: %s", model.c_str());
     const scene::Entity* fake = entity("Artifact fake_legendary");
@@ -778,11 +808,27 @@ void test_take_in_run(const scene::Scene& scene, const std::string& content,
     session.tick();
     model = run_model(session, model);
     CHECK(field(model, "carried").empty(), "a new run starts carrying: %s", model.c_str());
-    carried = entity("Artifact mask");
-    CHECK(carried && carried->parent.empty() && entity("Artifact Glow mask")->light_shaft &&
+    CHECK(entity("Artifact crown")->mesh && entity("Artifact Glow crown")->light_shaft &&
+              glm::distance(entity("Artifact crown")->transform.position, mask_spot) < 0.01f &&
+              glm::distance(entity("Artifact mask")->transform.position, crown_spot) < 0.01f &&
               entity("Artifact fake_legendary")->mesh->material ==
                   "materials/artifact.material.json",
-          "a new run didn't put the artifacts back");
+          "a new run didn't keep the swapped places");
+    for (int i = 0; i < 3 * 60; ++i) session.tick();
+    park("mask");  // The mask's old pedestal: the crown now.
+    CHECK(field(model, "offer") == "Pharaoh's Crown", "the crown isn't where the mask was: %s",
+          model.c_str());
+    // Swap back for the tests after this one.
+    session.ui_request("take", "{}");
+    park("crown");
+    session.ui_request("swap", "{}");
+    session.tick();
+    session.ui_request("pause", "{}");
+    session.ui_request("play", "{}");
+    session.tick();
+    CHECK(glm::distance(entity("Artifact mask")->transform.position, mask_spot) < 0.01f &&
+              glm::distance(entity("Artifact crown")->transform.position, crown_spot) < 0.01f,
+          "swapping back didn't restore the places");
     session.stop();
 }
 
@@ -843,6 +889,8 @@ void test_escape(const scene::Scene& scene, const std::string& content,
         session.ui_request("take", "{}");
         run_for(1);
         CHECK(field(model, "carried") == "Golden Scarab", "round %d: %s", round, model.c_str());
+        CHECK(field(model, "dead_ends") == "1" && field(model, "dead_ends_total") == "9",
+              "run log, parked at the scarab: %s", model.c_str());
         park(maze.exits[maze.exits.size() - 1]);
         CHECK(field(model, "outcome") == "escaped" &&
                   field(model, "new_artifact") == (round == 0 ? "true" : "false") &&

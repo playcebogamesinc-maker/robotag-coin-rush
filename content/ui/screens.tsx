@@ -308,6 +308,9 @@ export function Results() {
                         Time {clock(run()?.time ?? 0)} · Collection {String(run()?.collection ?? 0)} / {String(kArtifacts)} ·{" "}
                         {String(run()?.points ?? 0)} points
                     </Label>
+                    <Label muted>
+                        {`${run()?.distance ?? 0} m driven · dead ends ${run()?.dead_ends ?? 0} / ${run()?.dead_ends_total ?? 0} · fakes found ${run()?.fakes_found ?? 0}`}
+                    </Label>
                     <Button title="Play Again" style={{ alignSelf: "stretch" }} onPress={() => request("play")} />
                     <Button variant="ghost" title="Menu" style={{ alignSelf: "stretch" }} onPress={() => request("menu")} />
                 </Card>
