@@ -1,5 +1,5 @@
 // Coin Rush's game UI, from the game code's "run" model (code/core/coin_rush.cpp) and back to
-// it with requests ("play", "pause", "resume", "menu"). The run flow (docs/run-flow.md): start
+// it with requests ("play", "pause", "resume", "menu", "take"). The run flow (docs/run-flow.md): start
 // screen -> 3-2-1 countdown -> play (HUD: score, pause button, premove arrow) <-> pause menu ->
 // results (Caught! / Cleared!, score, best, Play Again, Menu). Hunter badges show where the four
 // hunters are: on the screen edges when off screen, over the robots when on screen (markers.tsx,
@@ -27,6 +27,14 @@ declare module "@robotag/ui" {
             new_best: boolean; // This run beat it (results).
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.
             spawn: string; // The node this run started on.
+            // The artifacts (docs/artifacts.md): parked at one, the Take button offers it.
+            offer: string; // Its name, "" = nothing to take here.
+            offer_rarity: "" | "common" | "uncommon" | "rare" | "legendary";
+            blocked: boolean; // Parked at another artifact while carrying one.
+            carried: string; // The carried artifact's name, "" = none.
+            carried_rarity: "" | "common" | "uncommon" | "rare" | "legendary";
+            carried_icon: string; // content/ui/icons/artifact_<carried_icon>.png
+            fake: string; // "A fake!": the artifact it imitated, "" = no notice.
         };
     }
 }

@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "all_modules.hpp"
+#include "core/artifacts.hpp"
 #include "core/coins.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
@@ -756,6 +757,128 @@ void test_marks_model(const scene::Scene& scene, const std::string& content) {
 
 }  // namespace
 
+// The artifact table and the pedestal rules (docs/artifacts.md): take only while parked on a
+// real artifact's node, one per run, no swapping; a fake is revealed by stopping on it.
+void test_pedestal_rules(const coin_rush::Maze& maze) {
+    using coin_rush::Rarity;
+    CHECK(coin_rush::rarity_points(Rarity::Common) == 1 &&
+              coin_rush::rarity_points(Rarity::Uncommon) == 2 &&
+              coin_rush::rarity_points(Rarity::Rare) == 4 &&
+              coin_rush::rarity_points(Rarity::Legendary) == 8,
+          "rarity points aren't 1 / 2 / 4 / 8");
+    for (const coin_rush::Pedestal& p : maze.pedestals) {
+        const auto item = coin_rush::item_info(p.item);
+        CHECK(item && item->looks, "pedestal %s: unknown item %s", p.node.c_str(), p.item.c_str());
+        if (item && item->fake) {
+            CHECK(p.item == "fake_" + std::string(coin_rush::rarity_id(item->rarity)) &&
+                      item->looks->rarity == item->rarity,
+                  "%s looks like %s", p.item.c_str(), std::string(item->looks->id).c_str());
+        }
+    }
+    CHECK(!coin_rush::item_info("fake_shiny") && !coin_rush::item_info("rock"), "unknown items");
+
+    coin_rush::Pedestals pedestals(maze.pedestals);
+    auto node_of = [&](const std::string& item) {
+        for (const coin_rush::Pedestal& p : maze.pedestals)
+            if (p.item == item) return p.node;
+        return std::string();
+    };
+    const std::string mask = node_of("mask"), crown = node_of("crown"), fake = node_of("fake_rare");
+    CHECK(!pedestals.stop(mask, false).offer, "driving past offers the artifact");
+    CHECK(!pedestals.take(mask, false), "taken while driving past");
+    CHECK(!pedestals.take(maze.entrance, true), "taken where there is no pedestal");
+    const auto stop = pedestals.stop(mask, true);
+    CHECK(stop.offer && !stop.blocked && !stop.revealed, "parked at the mask: no Take offered");
+    CHECK(pedestals.take(mask, true), "the mask couldn't be taken");
+    CHECK(pedestals.carried() == pedestals.find(mask), "the mask isn't carried");
+    CHECK(!pedestals.stop(mask, true).offer, "the empty pedestal still offers the mask");
+    const auto other = pedestals.stop(crown, true);
+    CHECK(!other.offer && other.blocked, "a second artifact is offered while carrying one");
+    CHECK(!pedestals.take(crown, true), "swapped the mask for the crown");
+    CHECK(pedestals.carried() == pedestals.find(mask), "the carried artifact changed");
+    CHECK(pedestals.stop(fake, true).revealed, "stopping on a fake didn't reveal it");
+    CHECK(!pedestals.stop(fake, true).revealed, "a fake was revealed twice");
+    CHECK(!pedestals.stop(fake, true).offer, "a fake is offered");
+    pedestals.reset();
+    CHECK(pedestals.carried() < 0 && !pedestals.taken(pedestals.find(mask)) &&
+              !pedestals.revealed(pedestals.find(fake)),
+          "a new run didn't put everything back");
+    CHECK(!pedestals.take(fake, true), "a fake was taken");
+    CHECK(pedestals.take(crown, true), "the crown couldn't be taken on a fresh run");
+}
+
+// In a run: parked at a pedestal the run model offers its artifact; Take carries it over the
+// robot and puts out its glow; a second one can't be taken; a fake turns dull and says so;
+// Play Again puts everything back.
+void test_take_in_run(const scene::Scene& scene, const std::string& content,
+                      const coin_rush::Maze& maze) {
+    runtime::Session session;
+    session.start(scene, content);
+    std::string model = start_playing(session);
+    std::string player;
+    for (const scene::Entity& e : session.scene().entities) {
+        if (e.name == "Player") player = e.id;
+    }
+    auto node_of = [&](const std::string& item) {
+        for (const coin_rush::Pedestal& p : maze.pedestals)
+            if (p.item == item) return p.node;
+        return std::string();
+    };
+    auto entity = [&](const std::string& name) -> const scene::Entity* {
+        for (const scene::Entity& e : session.scene().entities)
+            if (e.name == name) return &e;
+        return nullptr;
+    };
+    auto park = [&](const std::string& item) {
+        robots::place_robot(player, node_of(item), 0);
+        for (int i = 0; i < 10; ++i) {
+            session.tick();
+            model = run_model(session, model);
+        }
+    };
+    CHECK(entity("Artifact mask") && entity("Artifact Glow mask") &&
+              entity("Artifact Glow mask")->light_shaft,
+          "the scene has no mask with its glow (tools/artifacts.py)");
+    CHECK(field(model, "offer").empty() && field(model, "carried").empty(), "model: %s",
+          model.c_str());
+    park("mask");
+    CHECK(field(model, "offer") == "Golden Mask" && field(model, "offer_rarity") == "uncommon",
+          "parked at the mask: %s", model.c_str());
+    session.ui_request("take", "{}");
+    session.tick();
+    model = run_model(session, model);
+    CHECK(field(model, "carried") == "Golden Mask" && field(model, "carried_icon") == "mask" &&
+              field(model, "offer").empty(),
+          "after Take: %s", model.c_str());
+    const scene::Entity* carried = entity("Artifact mask");
+    CHECK(carried && carried->parent == player, "the mask doesn't ride on the player");
+    CHECK(!entity("Artifact Glow mask")->light_shaft, "the empty pedestal still glows");
+    park("crown");
+    CHECK(field(model, "offer").empty() && field(model, "blocked") == "true",
+          "parked at the crown while carrying: %s", model.c_str());
+    session.ui_request("take", "{}");
+    session.tick();
+    model = run_model(session, model);
+    CHECK(field(model, "carried") == "Golden Mask", "swapped: %s", model.c_str());
+    park("fake_legendary");
+    CHECK(field(model, "fake") == "Anubis Relic", "parked at a fake: %s", model.c_str());
+    const scene::Entity* fake = entity("Artifact fake_legendary");
+    CHECK(fake && fake->mesh && fake->mesh->material == "materials/artifact_fake.material.json" &&
+              !entity("Artifact Glow fake_legendary")->light_shaft,
+          "the revealed fake still looks real");
+    session.ui_request("pause", "{}");
+    session.ui_request("play", "{}");
+    session.tick();
+    model = run_model(session, model);
+    CHECK(field(model, "carried").empty(), "a new run starts carrying: %s", model.c_str());
+    carried = entity("Artifact mask");
+    CHECK(carried && carried->parent.empty() && entity("Artifact Glow mask")->light_shaft &&
+              entity("Artifact fake_legendary")->mesh->material ==
+                  "materials/artifact.material.json",
+          "a new run didn't put the artifacts back");
+    session.stop();
+}
+
 int main() {
     doc::Registry registry;
     modules::register_all_modules(registry);
@@ -785,6 +908,8 @@ int main() {
         test_maze_check_catches_dead_end(*maze);
         test_coin_spots(*maze);
         test_levels(*maze);
+        test_pedestal_rules(*maze);
+        test_take_in_run(*scene, project->content, *maze);
         test_drive_picks_up_coins(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
         test_marker_math(*maze, *scene);
