@@ -1,6 +1,6 @@
 // Coin Rush's game UI, from the game code's "run" model (code/core/coin_rush.cpp) and back to
-// it with requests ("play", "pause", "resume", "menu", "take", "escape"). The expedition run
-// (docs/run-flow.md, docs/expedition.md): start screen -> 3-2-1 countdown -> exploring (HUD: the
+// it with requests ("play" {expedition: N}, "pause", "resume", "menu", "take", "escape"). The expedition run
+// (docs/run-flow.md, docs/expedition.md): start screen (pick an expedition) -> 3-2-1 countdown -> exploring (HUD: the
 // carried artifact, pause button, next turn; Take / A fake! / Leave panels) <-> pause menu ->
 // results (Escaped! / Lost!, the artifact, time, Play Again, Menu). Hunter badges show where the
 // hunters are: on the screen edges when off screen, over the robots when on screen (markers.tsx,
@@ -21,7 +21,10 @@ declare module "@robotag/ui" {
             exit_offer: boolean; // Parked at an exit empty-handed: the Leave panel.
             caught: boolean; // A hunter touched the player: Lost!
             caught_by: string;
-            hunters: number;
+            hunters: number; // Hunters running in this expedition.
+            expedition: number; // The one playing / last played: 1 = first of `expeditions`.
+            // The location's expeditions (code/core/expeditions.hpp), for the start screen.
+            expeditions: { title: string; subtitle: string; hunters: number }[];
             phase: "menu" | "countdown" | "playing" | "paused" | "over";
             countdown: number; // 3, 2, 1 in the countdown, else 0.
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.

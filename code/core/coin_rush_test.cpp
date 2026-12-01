@@ -17,6 +17,7 @@
 
 #include "all_modules.hpp"
 #include "core/artifacts.hpp"
+#include "core/expeditions.hpp"
 #include "core/hunters.hpp"
 #include "core/markers.hpp"
 #include "core/maze.hpp"
@@ -50,9 +51,12 @@ std::string run_model(runtime::Session& session, std::string last = "") {
     return last;
 }
 
-// Presses Play on the start screen and waits out the 3-2-1: the run is on.
-std::string start_playing(runtime::Session& session, std::string model = "") {
-    session.ui_request("play", "{}");
+// Presses Play on the start screen and waits out the 3-2-1: the run is on. `expedition` 1, 2
+// picks one (the start screen's cards); 0 = the same as last time (Play Again).
+std::string start_playing(runtime::Session& session, std::string model = "", int expedition = 0) {
+    session.ui_request("play", expedition > 0
+                                   ? "{\"expedition\":" + std::to_string(expedition) + "}"
+                                   : std::string("{}"));
     for (int i = 0; i < 3 * 60 + 1; ++i) {
         session.tick();
         model = run_model(session, model);
@@ -424,7 +428,7 @@ void test_run_with_hunters(const scene::Scene& scene, const std::string& content
     for (const char* n : names) homes.push_back(where(n));
     const auto moved = [&](int i) { return glm::distance(where(names[i]), homes[i]) > 0.5f; };
 
-    std::string model = start_playing(session);
+    std::string model = start_playing(session, "", 2);  // Lost Treasure: all four hunters.
     int caught_tick = -1;
     bool held_early = true, blinky_first = false;
     for (int i = 0; i < 120 * 60 && caught_tick < 0; ++i) {
@@ -634,7 +638,7 @@ void test_marks_model(const scene::Scene& scene, const std::string& content) {
     };
     run_for(10);
     CHECK(marks.empty(), "marks sent on the start screen: %s", marks.c_str());
-    session.ui_request("play", "{}");
+    session.ui_request("play", "{\"expedition\":2}");
     run_for(3 * 60 + 10);
     for (const char* name : {"Blinky", "Pinky", "Inky", "Clyde"}) {
         CHECK(marks.find(std::string("\"name\":\"") + name + "\"") != std::string::npos,
@@ -646,6 +650,14 @@ void test_marks_model(const scene::Scene& scene, const std::string& content) {
     CHECK(fields == 4 && marks.find("\"vz\":") != std::string::npos && marks.find("\"d\":") != std::string::npos &&
               marks.find("\"pulse\":") != std::string::npos,
           "marks: %s", marks.c_str());
+    // First Discovery: only Blinky has a badge.
+    session.ui_request("pause", "{}");
+    run_for(1);
+    session.ui_request("play", "{\"expedition\":1}");
+    run_for(3 * 60 + 10);
+    CHECK(marks.find("\"Blinky\"") != std::string::npos && marks.find("\"Pinky\"") == std::string::npos &&
+              marks.find("\"Inky\"") == std::string::npos && marks.find("\"Clyde\"") == std::string::npos,
+          "First Discovery marks: %s", marks.c_str());
     session.stop();
 }
 
@@ -833,7 +845,7 @@ void test_escape(const scene::Scene& scene, const std::string& content,
     }
 
     // Caught while carrying the mask: Lost, the mask gone, the collection unchanged.
-    model = start_playing(session, model);
+    model = start_playing(session, model, 2);
     park(node_of("mask"));
     session.ui_request("take", "{}");
     run_for(1);
@@ -845,6 +857,112 @@ void test_escape(const scene::Scene& scene, const std::string& content,
         if (e.name == "Artifact mask") CHECK(!e.mesh, "the lost mask is still drawn");
     }
     session.stop();
+}
+
+// The expeditions (docs/expedition.md "Expeditions", code/core/expeditions.hpp): the scene has
+// First Discovery (Blinky alone, slow) and Lost Treasure (all four). In each run only its hunters
+// leave home, and none stands still once out (no hunter gets stuck); the others stay parked at
+// home all run. In First Discovery Blinky follows a player waiting at the end of a dead end
+// (the vase's pedestal) into it and catches them there.
+void test_expeditions(const scene::Scene& scene, const std::string& content,
+                      const coin_rush::Maze& maze) {
+    using coin_rush::Hunter;
+    std::vector<std::string> problems;
+    const std::vector<coin_rush::ExpeditionPlan> plans = coin_rush::load_expeditions(scene, &problems);
+    CHECK(problems.empty(), "%s", problems.empty() ? "" : problems[0].c_str());
+    CHECK(plans.size() == 2, "%zu expeditions", plans.size());
+    if (plans.size() != 2) return;
+    CHECK(plans[0].title == "First Discovery" && plans[0].hunters == std::vector<Hunter>{Hunter::Blinky} &&
+              plans[0].hunter_speed < plans[1].hunter_speed,
+          "First Discovery: %s, %zu hunters", plans[0].title.c_str(), plans[0].hunters.size());
+    CHECK(plans[1].title == "Lost Treasure" && plans[1].hunters.size() == 4, "Lost Treasure: %s",
+          plans[1].title.c_str());
+    // Release order and modes follow the plan.
+    const coin_rush::ExpeditionPlan& all = plans[1];
+    CHECK(all.release_tick(Hunter::Blinky) == all.first_release_ticks &&
+              all.release_tick(Hunter::Clyde) == all.first_release_ticks + 3 * all.release_gap_ticks &&
+              plans[0].release_tick(Hunter::Pinky) == -1,
+          "release ticks");
+    CHECK(plans[0].mode(Hunter::Pinky, 100000) == coin_rush::HunterMode::Home &&
+              plans[0].mode(Hunter::Blinky, plans[0].first_release_ticks) == coin_rush::HunterMode::Scatter &&
+              plans[0].mode(Hunter::Blinky, plans[0].first_release_ticks + plans[0].scatter_ticks) ==
+                  coin_rush::HunterMode::Chase,
+          "modes");
+    // An empty scene falls back to the old chase: all four.
+    CHECK(coin_rush::load_expeditions(scene::Scene{}).size() == 1 &&
+              coin_rush::load_expeditions(scene::Scene{})[0].hunters.size() == 4,
+          "fallback expedition");
+
+    std::string vase;
+    for (const coin_rush::Pedestal& p : maze.pedestals) {
+        if (p.item == "vase") vase = p.node;
+    }
+    const char* names[] = {"Blinky", "Pinky", "Inky", "Clyde"};
+    for (int expedition = 1; expedition <= 2; ++expedition) {
+        const coin_rush::ExpeditionPlan& plan = plans[static_cast<size_t>(expedition - 1)];
+        runtime::Session session;
+        session.start(scene, content);
+        std::string player;
+        for (const scene::Entity& e : session.scene().entities) {
+            if (e.name == "Player") player = e.id;
+        }
+        const auto where = [&](const char* name) {
+            for (const scene::Entity& e : session.scene().entities) {
+                if (e.name == name) return e.transform.position;
+            }
+            return glm::vec3(-1000.0f);
+        };
+        std::string model = start_playing(session, "", expedition);
+        CHECK(field(model, "expedition") == std::to_string(expedition) &&
+                  field(model, "hunters") == std::to_string(plan.hunters.size()) &&
+                  model.find("\"expeditions\":[{\"title\":\"First Discovery\"") != std::string::npos,
+              "expedition %d: %s", expedition, model.c_str());
+        if (expedition == 1) robots::place_robot(player, vase, 0);  // Waits in the vase's dead end.
+        std::vector<glm::vec3> homes, last;
+        for (const char* n : names) homes.push_back(where(n));
+        last = homes;
+        std::vector<int> still(4, 0), longest_still(4, 0);
+        std::vector<bool> left(4, false);
+        int caught_tick = -1;
+        for (int t = 0; t < 150 * 60 && caught_tick < 0; ++t) {
+            session.tick();
+            model = run_model(session, model);
+            if (field(model, "phase") == "over") caught_tick = t;
+            for (int i = 0; i < 4; ++i) {
+                const glm::vec3 at = where(names[i]);
+                left[static_cast<size_t>(i)] =
+                    left[static_cast<size_t>(i)] || glm::distance(at, homes[static_cast<size_t>(i)]) > 0.5f;
+                const bool moved = glm::distance(at, last[static_cast<size_t>(i)]) > 1e-4f;
+                last[static_cast<size_t>(i)] = at;
+                int& s = still[static_cast<size_t>(i)];
+                s = moved ? 0 : s + 1;
+                if (left[static_cast<size_t>(i)] && caught_tick < 0)
+                    longest_still[static_cast<size_t>(i)] = std::max(longest_still[static_cast<size_t>(i)], s);
+            }
+        }
+        std::printf("coin_rush_test: %s: caught after %.1f s by %s\n", plan.title.c_str(),
+                    caught_tick / 60.0, field(model, "caught_by").c_str());
+        for (int i = 0; i < 4; ++i) {
+            const bool runs = plan.runs(static_cast<Hunter>(i));
+            CHECK(left[static_cast<size_t>(i)] == runs, "%s: %s %s home", plan.title.c_str(), names[i],
+                  runs ? "never left" : "left");
+            // A U-turn at a dead end stops the robot for a moment (0.3 s turn); never 1 s.
+            CHECK(longest_still[static_cast<size_t>(i)] < 60, "%s: %s stood still %.1f s",
+                  plan.title.c_str(), names[i], longest_still[static_cast<size_t>(i)] / 60.0);
+        }
+        CHECK(caught_tick >= 0 && field(model, "outcome") == "lost", "%s: nobody caught the player: %s",
+              plan.title.c_str(), model.c_str());
+        if (expedition == 1) {
+            CHECK(field(model, "caught_by") == "Blinky", "First Discovery: caught by %s",
+                  field(model, "caught_by").c_str());
+            // Caught in there: the player is still at the end of the vase's dead end.
+            const scene::Entity* p = session.scene().find(player);
+            const rails::Node* end = maze.graph.find_node(vase);
+            CHECK(p && end && glm::distance(p->transform.position, end->data.position) < 3.0f,
+                  "the player left the dead end");
+        }
+        session.stop();
+    }
 }
 
 int main() {
@@ -877,6 +995,7 @@ int main() {
         test_pedestal_rules(*maze);
         test_take_in_run(*scene, project->content, *maze);
         test_escape(*scene, project->content, *maze);
+        test_expeditions(*scene, project->content, *maze);
         test_run_flow(*scene, project->content, *maze);
         test_marker_math(*maze, *scene);
         test_marks_model(*scene, project->content);

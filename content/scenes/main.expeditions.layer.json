@@ -1,0 +1,30 @@
+{
+  "type": "layer",
+  "version": 1,
+  "scene": "s_c014a001",
+  "entities": [
+    {
+      "id": "e_e4ed0001",
+      "name": "Expedition 1",
+      "components": {
+        "Expedition": {
+          "subtitle": "One hunter, slow. Learn the labyrinth.",
+          "hunter_speed": 0.5,
+          "first_release": 3.0
+        }
+      }
+    },
+    {
+      "id": "e_e4ed0002",
+      "name": "Expedition 2",
+      "components": {
+        "Expedition": {
+          "order": 2,
+          "title": "Lost Treasure",
+          "subtitle": "All four hunters are awake.",
+          "hunters": "Blinky Pinky Inky Clyde"
+        }
+      }
+    }
+  ]
+}

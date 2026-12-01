@@ -17,6 +17,7 @@ game code see the same entities as before (same ids, same draws).
 | `lights` | `main.lights.layer.json` | `Env Lights` and its 128 torch / fire-bowl lamps (`tools/environment.py`) |
 | `robots` | `main.robots.layer.json` | Player, Blinky, Pinky, Inky, Clyde |
 | `artifacts` | `main.artifacts.layer.json` | the pedestals, the artifacts and their glows (`tools/artifacts.py`, [artifacts.md](artifacts.md)) |
+| `expeditions` | `main.expeditions.layer.json` | "Expedition 1", "Expedition 2": an `Expedition` component each (which hunters, speed, release; [expedition.md](expedition.md) "Expeditions") |
 
 In the editor, **Window > Layers**: the eye hides a layer in the Scene view (e.g. hide
 `scenery` to see the maze and rails, or `lights` to declutter), the lock stops clicks picking

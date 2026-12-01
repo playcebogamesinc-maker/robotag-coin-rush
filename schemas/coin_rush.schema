@@ -12,3 +12,17 @@ component MazeSpot {
     node: string = ""       // Rail node id ("n_...") in the scene's railway.
     item: string = ""       // Pedestal: the artifact ("vase", ...) or "fake_<rarity>".
 }
+
+// One expedition of this location (milestone E4, docs/expedition.md "Expeditions"): its name
+// and which hunters run in it, how fast, when they leave home and how long they scatter. The
+// start screen lists the expeditions by `order`; hunters not listed stay parked at home.
+component Expedition {
+    order: i32 = 1                  @min(1) @max(99)  // Its place on the start screen.
+    title: string = "First Discovery"
+    subtitle: string = ""           // One line under the title on the start screen.
+    hunters: string = "Blinky"      // Hunter names, space-separated, in release order.
+    hunter_speed: f32 = 0.6         @min(0.1) @max(1.5)  // Share of the player's top speed.
+    first_release: f32 = 1          @unit("s") @min(0) @max(60)  // The first hunter leaves home.
+    release_gap: f32 = 2            @unit("s") @min(0) @max(60)  // The next ones, this far apart.
+    scatter: f32 = 5                @unit("s") @min(0) @max(60)  // Heading for its corner first.
+}

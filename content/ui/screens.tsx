@@ -1,6 +1,7 @@
 // The run flow's screens: start screen, countdown, pause menu and results. Each is a full-screen
 // dark backdrop that takes touches (so swipes don't reach the game behind it) with a card on top.
 import { useModel, request, theme, Button, Label, Panel, Show, type ElementProps } from "@robotag/ui";
+import { kHunterColors } from "./markers";
 
 function Backdrop(props: { dark?: boolean; children?: ElementProps["children"] }) {
     return (
@@ -41,13 +42,48 @@ const kArtifacts = 5; // code/core/artifacts.cpp artifacts().
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 
+// The hunters' colours in release order (Blinky, Pinky, Inky, Clyde).
+const kHunterDots = Object.values(kHunterColors);
+
+// One expedition on the start screen: its name, one line about it, its hunters as dots, Start.
+function ExpeditionCard(props: { index: number; title: string; subtitle: string; hunters: number }) {
+    return (
+        <view
+            style={{
+                alignSelf: "stretch",
+                gap: theme.space.sm,
+                padding: theme.space.md,
+                borderRadius: 14,
+                borderWidth: 1.5,
+                borderColor: "#f0c46e80",
+                backgroundColor: "#00000040",
+            }}
+        >
+            <view style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Label variant="title">{props.title}</Label>
+                <view style={{ flexDirection: "row", gap: 5 }}>
+                    {kHunterDots.slice(0, props.hunters).map((color) => (
+                        <view style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: color }} />
+                    ))}
+                </view>
+            </view>
+            <Label muted>{props.subtitle}</Label>
+            <Button
+                title="Start"
+                style={{ alignSelf: "stretch" }}
+                onPress={() => request("play", { expedition: props.index + 1 })}
+            />
+        </view>
+    );
+}
+
 export function StartScreen() {
     const run = useModel("run");
     return (
         <Show when={(run()?.phase ?? "menu") === "menu"}>
             <Backdrop>
                 <Card>
-                    <Label muted>Expedition</Label>
+                    <Label muted>Location</Label>
                     <Label variant="display" style={{ textAlign: "center" }}>
                         Egyptian Pyramid
                     </Label>
@@ -58,7 +94,9 @@ export function StartScreen() {
                     <Label variant="title">
                         Collection: {String(run()?.collection ?? 0)} / {String(kArtifacts)}
                     </Label>
-                    <Button title="Start" style={{ alignSelf: "stretch" }} onPress={() => request("play")} />
+                    {(run()?.expeditions ?? []).map((x, i) => (
+                        <ExpeditionCard index={i} title={x.title} subtitle={x.subtitle} hunters={x.hunters} />
+                    ))}
                 </Card>
             </Backdrop>
         </Show>
@@ -107,6 +145,7 @@ export function Results() {
         <Show when={run()?.phase === "over"}>
             <Backdrop>
                 <Card>
+                    <Label muted>{run()?.expeditions?.[(run()?.expedition ?? 1) - 1]?.title ?? ""}</Label>
                     <Label variant="display" color={escaped() ? theme.colors.success : theme.colors.danger}>
                         {escaped() ? "Escaped!" : "Lost!"}
                     </Label>
