@@ -4,6 +4,7 @@
   "rim": false,
   "shadow_tint": [0.45, 0.5, 0.62],
   "band_softness": 0.3,
+  "bands": 1,
   "base_map": "textures/env/hazard.png",
   "mapping": "uv",
   "tiling": [0.5, 0.5],

@@ -45,7 +45,8 @@ BAY_KINDS = [("plain", 0.55), ("door", 0.15), ("console", 0.12), ("handrail", 0.
 # Material slot -> material file (content/materials/env/); the files are made by the tool too.
 # Textures from tools/textures.py, 2 m per image (tiling 0.5); the meshes carry UVs that project
 # each face along its main axis in world metres (write_glb), the floor is projected from above.
-METAL = {"rim": False, "shadow_tint": [0.45, 0.5, 0.62], "band_softness": 0.3}
+# bands 1: lamp light falls off smoothly like the concept renders (toon steps it into rings otherwise).
+METAL = {"rim": False, "shadow_tint": [0.45, 0.5, 0.62], "band_softness": 0.3, "bands": 1}
 MATERIALS = {
     "wall":    {**METAL, "base_map": "textures/env/panels.png",
                 "normal_map": "textures/env/panels_n.png", "mapping": "uv",
