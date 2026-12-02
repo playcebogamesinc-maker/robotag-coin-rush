@@ -33,8 +33,8 @@ files with it); never `rt apply` a layer file on its own.
 | `coin.prefab.json` | game code: 138 spawned with `runtime::spawn_prefab` when the run starts | the coin's `Mesh` (`models/coin/coin.glb`) and `Spin` (120 deg/s) |
 | `robot.prefab.json` | Player | Olly: rig, animation graph, the five materials |
 | `hunter.prefab.json` | Blinky, Pinky, Inky, Clyde | a robot prefab instance (nested) with the hunter rules: speed 5.9, autopilot, contact group `hunters`, no bounce; Blinky's colours |
-| `ceiling_light.prefab.json` | 92 `Ceiling Light NNN` lamps (one per corridor bay) | the baked ceiling PointLight (cool white, 3, range 7 m) |
-| `junction_light.prefab.json` | 16 `Junction Light NNN` lamps (one over each junction) | the baked junction PointLight (cool white, 3.5, range 7.5 m) |
+| `ceiling_light.prefab.json` | 92 `Ceiling Light NNN` lamps (one per corridor bay) | the baked ceiling PointLight (cool white, 1.5, range 6.5 m) |
+| `junction_light.prefab.json` | 16 `Junction Light NNN` lamps (one over each junction) | the baked junction PointLight (cool white, 1.8, range 7 m) |
 
 - **Change one, all follow.** Open a prefab (double-click it in the Project panel), change it,
   Back saves it and every instance updates. E.g. lamp brightness: `ceiling_light.prefab.json`
