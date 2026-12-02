@@ -98,8 +98,15 @@ RESTYLE = {
 LAMP_COLOR = [0.86, 0.92, 1.0]
 # Vlad, Dec 2 2026: the first bakes (7 / 8, then 3 / 3.5) were too bright. Toon light is
 # linear in the bake (no sun = no bands): half the intensity = half as bright.
-CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 1.5, "range": 6.5, "radius": 0.3}
-JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 1.8, "range": 7.0, "radius": 0.4}
+# Spotlights pointing down (LAMP_ROTATION): a point light only 0.55 m under the ceiling burnt
+# bright spots into it (Vlad, Dec 2 2026); the cone (150 deg, soft edge) lights the walls and
+# floor, the ceiling gets only bounce light.
+CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 1.5, "range": 6.5, "radius": 0.3,
+                 "angle": 150.0, "softness": 0.5}
+JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 1.8, "range": 7.0, "radius": 0.4,
+                  "angle": 150.0, "softness": 0.5}
+LAMP_KIND = "SpotLight"
+LAMP_ROTATION = [-90.0, 0.0, 0.0]   # -Z (the cone's axis) points down.
 LAMP_PREFABS = {"Ceiling Light": ("prefabs/ceiling_light.prefab.json", CEILING_LIGHT, "e_c0140050"),
                 "Junction Light": ("prefabs/junction_light.prefab.json", JUNCTION_LIGHT, "e_c0140060")}
 STRIP_DROP = 0.3     # The strips hang this far below the ceiling (housing).
@@ -529,7 +536,9 @@ for name, (path, light, pid) in LAMP_PREFABS.items():
     full = os.path.join(content, path)
     if not os.path.exists(full):
         dump({"type": "prefab", "version": 1,
-              "entities": [{"id": pid, "name": name, "components": {"PointLight": light}}]}, full)
+              "entities": [{"id": pid, "name": name,
+                            "components": {"Transform": {"rotation": LAMP_ROTATION},
+                                           LAMP_KIND: light}}]}, full)
 
 # --- scene ----------------------------------------------------------------------------------
 scenes = os.path.join(content, "scenes")
