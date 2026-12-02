@@ -49,7 +49,7 @@ METAL = {"rim": False, "shadow_tint": [0.45, 0.5, 0.62], "band_softness": 0.3}
 MATERIALS = {
     "wall":    {**METAL, "base_map": "textures/env/panels.png",
                 "normal_map": "textures/env/panels_n.png", "mapping": "uv",
-                "tiling": [0.5, 0.5], "roughness": 0.55, "base_color": [0.95, 0.96, 0.98]},
+                "tiling": [0.5, 0.5], "roughness": 0.55, "base_color": [0.78, 0.79, 0.81]},
     "door":    {**METAL, "base_map": "textures/env/panels.png",
                 "normal_map": "textures/env/panels_n.png", "mapping": "uv",
                 "tiling": [0.5, 0.5], "roughness": 0.5, "base_color": [0.62, 0.64, 0.67]},
@@ -67,7 +67,7 @@ MATERIALS = {
     "screen":  {"family": "emissive", "base_color": [0.2, 0.8, 1.0], "intensity": 1.6,
                 "hot_core": False},
     # The strips' first-round look; the game swaps in ceiling_light_<colour> each round.
-    "ceiling_light": {"family": "emissive", "base_color": [1.0, 0.78, 0.22], "intensity": 2.5,
+    "ceiling_light": {"family": "emissive", "base_color": [1.0, 0.78, 0.22], "intensity": 1.8,
                       "hot_core": True},
 }
 # The round colours (tools/platform.py ROUNDS, code/core/coins.hpp kLevels): the ceiling
@@ -95,8 +95,9 @@ RESTYLE = {
 # round needs engine request #18 (docs/engine-requests/tinted-baked-lights.md); until then only
 # the strips change colour.
 LAMP_COLOR = [0.86, 0.92, 1.0]
-CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 7.0, "range": 8.0, "radius": 0.3}
-JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 8.0, "range": 8.5, "radius": 0.4}
+# Vlad, Dec 2 2026: the first bake (7 / 8) was too bright; about a third of that now.
+CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 3.0, "range": 7.0, "radius": 0.3}
+JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 3.5, "range": 7.5, "radius": 0.4}
 LAMP_PREFABS = {"Ceiling Light": ("prefabs/ceiling_light.prefab.json", CEILING_LIGHT, "e_c0140050"),
                 "Junction Light": ("prefabs/junction_light.prefab.json", JUNCTION_LIGHT, "e_c0140060")}
 STRIP_DROP = 0.3     # The strips hang this far below the ceiling (housing).
@@ -104,7 +105,7 @@ LAMP_Y = CEIL_Y - STRIP_DROP - 0.25
 # fog_end 34: the game stops drawing platforms past 30 m from the player (kCoinDrawDistance).
 FOG = {"fog": 1.0, "fog_start": 8.0, "fog_end": 34.0, "fog_color": [0.004, 0.005, 0.008],
        "fog_from_sky": False}
-LOOK = {"exposure": 0.65, "contrast": 1.1, "saturation": 1.0, "vignette": 0.45, "bloom": 0.6, **FOG}
+LOOK = {"exposure": 0.6, "contrast": 1.1, "saturation": 1.0, "vignette": 0.45, "bloom": 0.5, **FOG}
 BAKED = {"max_size": 1400, "ao_strength": 0.7, "ao_distance": 0.8}
 DETAIL_SCALE = 0.4   # Lightmap density of the small details (every face is a chart).
 
