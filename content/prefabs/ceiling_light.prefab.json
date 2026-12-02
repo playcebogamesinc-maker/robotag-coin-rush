@@ -8,8 +8,8 @@
       "components": {
         "PointLight": {
           "color": [0.86, 0.92, 1.0],
-          "intensity": 3.0,
-          "range": 7.0,
+          "intensity": 1.5,
+          "range": 6.5,
           "radius": 0.3
         }
       }
