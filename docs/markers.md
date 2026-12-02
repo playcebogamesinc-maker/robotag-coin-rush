@@ -19,7 +19,7 @@ No engine change.
 | On screen, behind a wall | The same badge, hollow with a dashed rim |
 | Close and coming (any of the above off screen) | Its screen edge glows in its colour, pulsing |
 
-- **The badge:** a dark bronze plate (like the HUD's), a rim in the hunter's colour, a robot
+- **The badge:** a navy glass plate (like the HUD's panels), a rim in the hunter's colour, a robot
   head inside. Pointer images are pre-rotated in 16 directions (`tools/hud_icons.py`).
 - **Where on the edge** (Vlad, Nov 30 2026; with the radius every badge is a nearby hunter,
   so it should sit where the robot really is): the hunter's tag point (1.6 m over it) is

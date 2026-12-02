@@ -10,7 +10,7 @@ How a Coin Rush run starts, pauses and ends. Design: `gameplay.md` ("Core loop",
 |---|---|---|---|
 | `menu` | Start screen: title, one-line rules, best score (once there is one), **Play** | all held | Play |
 | `countdown` | Dark overlay with 3, 2, 1 (one second each) | all held; the player is already on its spawn | after 3 s -> `playing` |
-| `playing` | HUD: score (top), next-turn plate under it, pause button (top right), MAP button (bottom) | player drives, hunters released on their timers | Pause, a catch, the last coin of level 5 |
+| `playing` | HUD: round chip with the platforms bar (top left), score + pause (top right), next-turn plate under them | player drives, hunters released on their timers | Pause, a catch, the last platform of round 5 |
 | `paused` | Pause menu: **Resume**, **Restart**, **Menu**; coins stop turning | all held | Resume (player and released hunters go again), Restart (= Play), Menu |
 | `over` | Results: **Caught!** (by who) or **Cleared!**, score, best or **New best!**, **Play Again**, **Menu** | all held (Cleared! plays the victory pose) | Play Again, Menu |
 
@@ -31,6 +31,15 @@ but stays deterministic for the same inputs (no wall clock, `engine-api-for-game
 robot is placed with the engine's `robots::place_robot` when the countdown starts, so you see
 where you are during 3-2-1.
 
+## The look
+
+`content/ui/style.tsx` (Vlad, Dec 2 2026, from the spaceship games' UI he showed): navy glass
+panels with a thin amber rim, an orange kicker in capitals over a bold white title, numbered stat
+rows, an orange main button and navy buttons with an amber rim, key chips (`Esc` on Resume).
+The round colours (`kRoundColors`) match the platforms. The HUD: round chip (round N / 5, five
+colour bars, this round's platforms lit) top left, score chip and pause top right, next-turn
+panel under them. No coins anywhere: the game's goal is lighting the platforms.
+
 ## The "run" model
 
 The UI reads one model, `run` (C++ -> TSX), and sends four requests back.
@@ -43,6 +52,7 @@ The UI reads one model, `run` (C++ -> TSX), and sends four requests back.
 | `best`, `new_best` | best score so far; this run beat it |
 | `plan` | the queued premove (`up`, `left`, `right`, `down`, or empty): the HUD arrow |
 | `spawn` | the node this run started on |
+| `platforms` | platforms in the maze (`coins_left` of them are still dark this round): the HUD's round bar |
 
 Requests: `play` (menu, results, pause menu), `pause` (playing), `resume` (paused), `menu`
 (results, pause menu). Anything else, or a request in the wrong phase, is ignored.

@@ -497,6 +497,7 @@ private:
         const int score = board_ ? board_->score() : 0;
         const int level = board_ ? board_->level() : 1;
         const int left = board_ ? board_->left() : 0;
+        const int platforms = board_ ? static_cast<int>(board_->spots().size()) : 0;
         const bool won = board_ && board_->won();
         const int count = phase_ == Phase::Countdown
                               ? static_cast<int>((countdown_ + 59) / 60)  // 3, 2, 1.
@@ -510,7 +511,8 @@ private:
                        phase_name(phase_) + "\",\"countdown\":" + std::to_string(count) +
                        ",\"best\":" + std::to_string(g_best_score) +
                        ",\"new_best\":" + flag(new_best_) + ",\"plan\":\"" + plan_ + "\"" +
-                       ",\"spawn\":\"" + spawn_ + "\"" + "}");
+                       ",\"spawn\":\"" + spawn_ + "\"" +
+                       ",\"platforms\":" + std::to_string(platforms) + "}");
     }
 
     // The hunter markers (docs/markers.md, content/ui/markers.tsx): for each hunter its
