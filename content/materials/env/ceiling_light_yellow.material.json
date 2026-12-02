@@ -3,6 +3,6 @@
   "version": 2,
   "family": "emissive",
   "base_color": [1.0, 0.78, 0.22],
-  "intensity": 2.5,
+  "intensity": 1.8,
   "hot_core": true
 }
