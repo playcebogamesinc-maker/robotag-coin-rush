@@ -6,11 +6,16 @@
       "id": "e_c0140060",
       "name": "Junction Light",
       "components": {
-        "PointLight": {
+        "Transform": {
+          "rotation": [-90.0, 0.0, 0.0]
+        },
+        "SpotLight": {
           "color": [0.86, 0.92, 1.0],
           "intensity": 1.8,
           "range": 7.0,
-          "radius": 0.4
+          "radius": 0.4,
+          "angle": 150.0,
+          "softness": 0.5
         }
       }
     }

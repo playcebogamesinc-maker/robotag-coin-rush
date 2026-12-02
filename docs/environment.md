@@ -52,7 +52,7 @@ needed):
 | `models/env/details/details_11.glb` (Env Details 1-1) | doors, consoles, handrails, hazard rings, lamp housings | bake (Static, `lightmap_scale` 0.4) |
 | `models/env/glow/glow_11.glb` (Env Glow 1-1) | console screens | emissive |
 | `models/env/ceiling_lights/ceiling_lights_11.glb` (Env Ceiling Lights 1-1) | lamp strips + junction rings | emissive, round colour |
-| Env Lights (`main.lights.layer.json`) | 92 `Ceiling Light NNN` (one per bay) + 16 `Junction Light NNN`, instances of `prefabs/ceiling_light.prefab.json` / `junction_light.prefab.json` | baked |
+| Env Lights (`main.lights.layer.json`) | 92 `Ceiling Light NNN` (one per bay) + 16 `Junction Light NNN`, instances of `prefabs/ceiling_light.prefab.json` / `junction_light.prefab.json`: SpotLights pointing down (a 150 deg cone, so the ceiling right above them stays dark: point lights 0.55 m under it burnt bright spots into it) | baked |
 | `materials/env/*.material.json` | one per slot (the `.glb.import.json` maps them), plus `ceiling_light_<colour>` | |
 | `main.scene.json` | Atmosphere (`Look`: exposure, contrast, bloom, dark blue fog 8-34 m; `BakedLighting`), the Ambient Light (a very dim cool fill) | |
 
