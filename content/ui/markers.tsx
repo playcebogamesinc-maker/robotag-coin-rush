@@ -43,15 +43,15 @@ export const kHunterColors: Record<string, string> = {
     Inky: "#1ad9e6",
     Clyde: "#ff8c1a",
 };
-const kPlate = "#22160ceb"; // Dark bronze, like the HUD's plates.
-const kGhostPlate = "#22160c80";
+const kPlate = "#0d1626eb"; // Navy glass, like the HUD's panels (style.tsx).
+const kGhostPlate = "#0d162680";
 
 // The follow camera's vertical field of view (engine robots::FollowRig).
 const kFovY = 60;
 const kBadge = 40; // Plate size, dp.
 const kBox = 72; // Badge with its pointer, dp (the pointer images' size).
 const kEdgeInset = 26; // Badge centre from the screen edge, dp.
-const kTopClear = 165; // Side badges start below the score and next-turn plates, dp.
+const kTopClear = 195; // Side badges start below the round chip and the next-turn panel, dp.
 const kBottomClear = 60;
 const kGap = 0.75; // Badges on one edge keep this share of their sizes apart.
 // Badge size by distance along the rails: kMaxSize at kNear metres or closer, kMinSize at

@@ -3,8 +3,8 @@
 // screen -> 3-2-1 countdown -> play (HUD: score, pause button, premove arrow) <-> pause menu ->
 // results (Caught! / Cleared!, score, best, Play Again, Menu). Hunter badges show where the four
 // hunters are: on the screen edges when off screen, over the robots when on screen (markers.tsx,
-// docs/markers.md). The score is the only running total in play (docs/gameplay.md); the level
-// shows only as the coins' colour. Built by
+// docs/markers.md). The round chip shows the round (1-5, its colour) and how many of its
+// platforms are lit; the look is style.tsx (navy glass panels, amber rims). Built by
 // `rt ui build games/coin-rush` (the editor rebuilds it on save). Skill: add-ui-screen.
 import { mount, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
 import { Hud } from "./hud";
@@ -16,8 +16,8 @@ declare module "@robotag/ui" {
         run: {
             score: number;
             level: number;
-            coins_left: number;
-            won: boolean; // The last coin of level 5 is gone: Cleared!
+            coins_left: number; // Platforms still dark this round (code names kept).
+            won: boolean; // The last platform of round 5 is lit: Cleared!
             caught: boolean; // A hunter touched the player: Caught!
             caught_by: string;
             hunters: number;
@@ -27,6 +27,7 @@ declare module "@robotag/ui" {
             new_best: boolean; // This run beat it (results).
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.
             spawn: string; // The node this run started on.
+            platforms: number; // Platforms in the maze (every round lights all of them).
         };
     }
 }
