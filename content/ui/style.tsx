@@ -2,7 +2,17 @@
 // glass panels with a thin amber rim, a small orange kicker line in capitals over a bold white
 // title, light body text, a muted byline, amber-rimmed key chips and an orange main button,
 // numbered rows for stats. Every screen and the HUD build from these pieces.
-import { createSignal, type ElementProps, type Style } from "@robotag/ui";
+import { createSignal, haptic, playSound, type ElementProps, type Style } from "@robotag/ui";
+
+// The display face (content/fonts/Rajdhani-*.ttf, SIL OFL): titles, kickers, numbers, buttons.
+// Body text stays in the built-in Inter.
+export const kFont = "Rajdhani";
+
+// Every press: a soft console tick and a light tap (M28 sounds and haptics).
+export function pressFeedback(kind: "light" | "medium" = "light") {
+    playSound("sounds/ui/click.sound.json");
+    haptic(kind);
+}
 
 export const kUi = {
     panel: "#0d1626eb", // Navy glass.
@@ -56,7 +66,7 @@ export function Frame(props: ElementProps & { radius?: number }) {
             }}
             onPressIn={props.onPress ? () => setHeld(true) : undefined}
             onPressOut={props.onPress ? () => setHeld(false) : undefined}
-            onPress={props.onPress}
+            onPress={props.onPress ? () => { pressFeedback(); props.onPress?.(); } : undefined}
         >
             {props.children}
         </view>
@@ -66,7 +76,7 @@ export function Frame(props: ElementProps & { radius?: number }) {
 // The small orange line in capitals over a title ("THE UNION ON THE LINE").
 export function Kicker(props: { text: string; color?: string; style?: Style }) {
     return (
-        <text style={{ color: props.color ?? kUi.accent, fontSize: 11, fontWeight: 600, ...props.style }}>
+        <text style={{ color: props.color ?? kUi.accent, fontFamily: kFont, fontSize: 13, fontWeight: 700, ...props.style }}>
             {props.text.toUpperCase()}
         </text>
     );
@@ -74,7 +84,7 @@ export function Kicker(props: { text: string; color?: string; style?: Style }) {
 
 export function Title(props: { text: string; color?: string; size?: number; style?: Style }) {
     return (
-        <text style={{ color: props.color ?? kUi.text, fontSize: props.size ?? 26, fontWeight: "bold", ...props.style }}>
+        <text style={{ color: props.color ?? kUi.text, fontFamily: kFont, fontSize: props.size ?? 30, fontWeight: "bold", textShadowColor: "#00000099", textShadowY: 2, textShadowBlur: 4, ...props.style }}>
             {props.text}
         </text>
     );
@@ -131,7 +141,7 @@ export function KeyChip(props: { text: string; style?: Style }) {
                 ...props.style,
             }}
         >
-            <text style={{ color: kUi.text, fontSize: 10, fontWeight: 600 }}>{props.text.toUpperCase()}</text>
+            <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 12, fontWeight: 700 }}>{props.text.toUpperCase()}</text>
         </view>
     );
 }
@@ -154,16 +164,17 @@ export function ActionButton(props: { title: string; primary?: boolean; hint?: s
                 backgroundColor: primary() ? (held() ? kUi.accentPressed : kUi.accent) : held() ? kUi.panelPressed : "#101b2ecc",
                 borderColor: primary() ? kUi.accent : kUi.rim,
                 borderWidth: 1.5,
-                scale: held() ? 0.96 : 1,
-                transition: "transform:0.1 background:0.1",
+                scale: held() ? 0.95 : 1,
+                transition: "transform:0.18 background:0.1",
+                transitionEasing: "spring",
                 ...props.style,
             }}
             onPressIn={() => setHeld(true)}
             onPressOut={() => setHeld(false)}
-            onPress={props.onPress}
+            onPress={() => { pressFeedback(primary() ? "medium" : "light"); props.onPress(); }}
         >
             {props.hint ? <KeyChip text={props.hint} style={primary() ? { backgroundColor: "#00000033", borderColor: kUi.accentText } : {}} /> : null}
-            <text style={{ color: primary() ? kUi.accentText : kUi.text, fontSize: 15, fontWeight: 600 }}>
+            <text style={{ color: primary() ? kUi.accentText : kUi.text, fontFamily: kFont, fontSize: 18, fontWeight: 700 }}>
                 {props.title.toUpperCase()}
             </text>
         </view>
@@ -197,10 +208,10 @@ export function StatRow(props: { index: number; label: string; value: string; co
                     justifyContent: "center",
                 }}
             >
-                <text style={{ color: kUi.text, fontSize: 11, fontWeight: 600 }}>{String(props.index)}</text>
+                <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 13, fontWeight: 700 }}>{String(props.index)}</text>
             </view>
-            <text style={{ flex: 1, color: kUi.body, fontSize: 12, fontWeight: 600 }}>{props.label.toUpperCase()}</text>
-            <text style={{ color: props.color ?? kUi.text, fontSize: 16, fontWeight: 600 }}>{props.value}</text>
+            <text style={{ flex: 1, color: kUi.body, fontFamily: kFont, fontSize: 14, fontWeight: 600 }}>{props.label.toUpperCase()}</text>
+            <text style={{ color: props.color ?? kUi.text, fontFamily: kFont, fontSize: 19, fontWeight: 700, fontVariant: "tabular-nums" }}>{props.value}</text>
         </view>
     );
 }

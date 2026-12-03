@@ -2,7 +2,26 @@
 // results. Each is a full-screen dim backdrop that takes touches (so swipes don't reach the game
 // behind it) with a navy panel on top: icon box, orange kicker, bold title, text, numbered stat
 // rows, buttons.
-import { useModel, request, Show, type ElementProps } from "@robotag/ui";
+import {
+    keyframes,
+    useModel,
+    request,
+    setCameraSettings,
+    setControls,
+    setVolumes,
+    Show,
+    Slider,
+    Toggle,
+    type ControlsModel,
+    type ElementProps,
+} from "@robotag/ui";
+
+declare module "@robotag/ui" {
+    interface Models {
+        controls: ControlsModel; // The player's control settings (engine M32).
+        camera_settings: { shake: number }; // The player's camera settings (engine M34).
+    }
+}
 import { kHunterColors } from "./markers";
 import {
     ActionButton,
@@ -16,11 +35,13 @@ import {
     Title,
     grouped,
     kRoundNames,
+    kFont,
     kUi,
     roundColor,
 } from "./style";
 
-function Backdrop(props: { dark?: boolean; children?: ElementProps["children"] }) {
+// `light`: the results, so the win orbit / catch punch-in stays visible behind the card.
+function Backdrop(props: { dark?: boolean; light?: boolean; children?: ElementProps["children"] }) {
     return (
         <view
             style={{
@@ -32,7 +53,7 @@ function Backdrop(props: { dark?: boolean; children?: ElementProps["children"] }
                 alignItems: "center",
                 justifyContent: "center",
                 padding: 20,
-                backgroundColor: props.dark ? kUi.backdropDark : kUi.backdrop,
+                backgroundColor: props.dark ? kUi.backdropDark : props.light ? "#03060c59" : kUi.backdrop,
             }}
             onPress={() => {}}
         >
@@ -43,7 +64,20 @@ function Backdrop(props: { dark?: boolean; children?: ElementProps["children"] }
 
 function Card(props: { children?: ElementProps["children"] }) {
     return (
-        <Frame style={{ alignSelf: "stretch", maxWidth: 420, padding: 20, gap: 14 }}>
+        <Frame
+            style={{
+                alignSelf: "stretch",
+                maxWidth: 420,
+                padding: 20,
+                gap: 14,
+                shadowColor: "#000000aa",
+                shadowY: 8,
+                shadowBlur: 24,
+                transition: "opacity:0.25 transform:0.4",
+                transitionEasing: "spring",
+                enter: { opacity: 0, translateY: 28, scale: 0.97 },
+            }}
+        >
             {props.children}
         </Frame>
     );
@@ -104,6 +138,9 @@ export function StartScreen() {
     );
 }
 
+// Each second of the 3-2-1 pops in and settles.
+const kTick = keyframes({ 0: { scale: 1.25, opacity: 0.6 }, 0.25: { scale: 1, opacity: 1 }, 1: { scale: 0.96, opacity: 1 } }, { duration: 1, repeat: "infinite" });
+
 export function Countdown() {
     const run = useModel("run");
     return (
@@ -112,7 +149,19 @@ export function Countdown() {
                 <view style={{ alignItems: "center", gap: 14 }}>
                     <Kicker text="Get ready" style={{ fontSize: 13 }} />
                     <Frame radius={14} style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
-                        <text style={{ color: kUi.text, fontSize: 96, fontWeight: "bold" }}>{String(run()?.countdown ?? 3)}</text>
+                        <text
+                            style={{
+                                color: kUi.text,
+                                fontFamily: kFont,
+                                fontSize: 110,
+                                fontWeight: 700,
+                                textShadowColor: kUi.accent,
+                                textShadowBlur: 16,
+                                animation: kTick,
+                            }}
+                        >
+                            {String(run()?.countdown ?? 3)}
+                        </text>
                     </Frame>
                     <Kicker text="Swipe to steer" color={kUi.muted} />
                 </view>
@@ -151,6 +200,39 @@ function RunStats(props: { results?: boolean }) {
     );
 }
 
+// The player's settings, saved on the phone by the engine: music and effects volume, camera
+// shake (some players get motion sick), vibration.
+function SettingRow(props: { label: string; children?: ElementProps["children"] }) {
+    return (
+        <view style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 34 }}>
+            <text style={{ width: 96, color: kUi.body, fontFamily: kFont, fontSize: 14, fontWeight: 600 }}>{props.label.toUpperCase()}</text>
+            <view style={{ flex: 1, alignItems: "flex-end" }}>{props.children}</view>
+        </view>
+    );
+}
+
+function Settings() {
+    const audio = useModel("audio");
+    const controls = useModel("controls");
+    const camera = useModel("camera_settings");
+    return (
+        <view style={{ alignSelf: "stretch", gap: 2, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: kUi.row }}>
+            <SettingRow label="Music">
+                <Slider value={audio()?.music ?? 1} color={kUi.accent} style={{ alignSelf: "stretch" }} onChange={(v) => setVolumes({ music: v })} />
+            </SettingRow>
+            <SettingRow label="Effects">
+                <Slider value={audio()?.sfx ?? 1} color={kUi.accent} style={{ alignSelf: "stretch" }} onChange={(v) => setVolumes({ sfx: v })} />
+            </SettingRow>
+            <SettingRow label="Camera shake">
+                <Slider value={camera()?.shake ?? 1} color={kUi.accent} style={{ alignSelf: "stretch" }} onChange={(v) => setCameraSettings({ shake: v })} />
+            </SettingRow>
+            <SettingRow label="Vibration">
+                <Toggle value={controls()?.vibration ?? true} onChange={(on) => setControls({ vibration: on })} />
+            </SettingRow>
+        </view>
+    );
+}
+
 export function PauseMenu() {
     const run = useModel("run");
     return (
@@ -159,6 +241,7 @@ export function PauseMenu() {
                 <Card>
                     <Header kicker="Run on hold" title="Paused" icon={<PauseIcon />} />
                     <RunStats />
+                    <Settings />
                     <ActionButton title="Resume" primary hint="Esc" onPress={() => request("resume")} />
                     <ActionButton title="Restart" onPress={() => request("play")} />
                     <ActionButton title="Menu" onPress={() => request("menu")} />
@@ -175,7 +258,7 @@ export function Results() {
     const hunterColor = () => kHunterColors[by()] ?? kUi.accent;
     return (
         <Show when={run()?.phase === "over"}>
-            <Backdrop>
+            <Backdrop light>
                 <Card>
                     <Show
                         when={won()}
