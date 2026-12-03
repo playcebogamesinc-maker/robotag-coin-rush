@@ -89,6 +89,7 @@ ROUNDS = {
     "blue":   [0.30, 0.55, 1.0],
     "red":    [1.0, 0.32, 0.16],
     "violet": [0.78, 0.40, 1.0],
+    "white":  [1.0, 1.0, 1.0],  # The menu (Vlad, Dec 3 2026): neutral until you tap to play.
 }
 # Existing materials restyled: the maze wall boxes (their tops = the hull seen in the menu; they
 # hide behind the lit wall faces while playing, so they stay cheap: no normal map), the ground

@@ -83,13 +83,14 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     session.start(scene, content);
     for (int i = 0; i < 120; ++i) session.tick();
     const std::string model = run_model(session);
-    int coins = 0, drawn = 0, instances = 0, lit = 0, ceiling = 0, ceiling_lit = 0;
-    int lights = 0, lights_on = 0, round_lights = 0, round_yellow = 0;
+    int coins = 0, drawn = 0, instances = 0, lit = 0, ceiling = 0, ceiling_white = 0;
+    int lights = 0, lights_on = 0, round_lights = 0, round_white = 0;
     const coin_rush::Level& first = coin_rush::kLevels[0];
     for (const scene::Entity& e : session.scene().entities) {
         if (e.mesh && e.mesh->mesh.starts_with(coin_rush::kCeilingLightsFolder)) {
             ++ceiling;
-            ceiling_lit += e.mesh->material == coin_rush::ceiling_material(coin_rush::kLevels[0]) ? 1 : 0;
+            ceiling_white +=
+                e.mesh->material == "materials/env/ceiling_light_white.material.json" ? 1 : 0;
         }
         if (e.name == "Glow" && e.mesh && e.mesh->material != coin_rush::kPlatformOff) ++lit;
         if (e.name == "Light" && e.point_light) {
@@ -98,11 +99,10 @@ void test_run(const scene::Scene& scene, const std::string& content) {
         }
         if (e.name == "Round Light" && e.point_light) {
             ++round_lights;
-            const glm::vec3 c = e.point_light->color;
-            round_yellow += e.point_light->mode == "realtime" &&
-                                    glm::distance(c, glm::vec3(first.light[0], first.light[1], first.light[2])) < 1e-3f
-                                ? 1
-                                : 0;
+            round_white += e.point_light->mode == "realtime" &&
+                                   glm::distance(e.point_light->color, glm::vec3(1.0f)) < 1e-3f
+                               ? 1
+                               : 0;
         }
         if (!e.name.starts_with("Platform ")) continue;
         ++coins;
@@ -119,12 +119,35 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     // Each platform has its real-time light, off while it's dark (Dec 3 2026).
     CHECK(lights == coins && lights_on == 0, "%d platform lights (%d on) for %d platforms", lights,
           lights_on, coins);
-    // Every ceiling lamp has a real-time light in the round's colour.
-    CHECK(round_lights > 50 && round_yellow == round_lights, "%d of %d lamp round lights yellow",
-          round_yellow, round_lights);
-    // The ceiling lamp strips glow in the first round's colour (tools/environment.py).
-    CHECK(ceiling > 0 && ceiling_lit == ceiling, "%d of %d ceiling strips in the round colour",
-          ceiling_lit, ceiling);
+    // On the menu every ceiling lamp's real-time light and strip is white (Vlad, Dec 3 2026)...
+    CHECK(round_lights > 50 && round_white == round_lights, "%d of %d lamp round lights white on the menu",
+          round_white, round_lights);
+    CHECK(ceiling > 0 && ceiling_white == ceiling, "%d of %d ceiling strips white on the menu",
+          ceiling_white, ceiling);
+    // ...and the first round's colour comes on when you tap to play (tools/environment.py).
+    runtime::Session play;
+    play.start(scene, content);
+    for (int i = 0; i < 30; ++i) play.tick();
+    play.ui_request("play", "{}");
+    for (int i = 0; i < 5; ++i) play.tick();
+    int round_yellow = 0, ceiling_lit = 0;
+    for (const scene::Entity& e : play.scene().entities) {
+        if (e.mesh && e.mesh->mesh.starts_with(coin_rush::kCeilingLightsFolder)) {
+            ceiling_lit += e.mesh->material == coin_rush::ceiling_material(first) ? 1 : 0;
+        }
+        if (e.name == "Round Light" && e.point_light) {
+            const glm::vec3 c = e.point_light->color;
+            round_yellow += e.point_light->mode == "realtime" &&
+                                    glm::distance(c, glm::vec3(first.light[0], first.light[1], first.light[2])) < 1e-3f
+                                ? 1
+                                : 0;
+        }
+    }
+    play.stop();
+    CHECK(round_yellow == round_lights, "%d of %d lamp round lights yellow in play", round_yellow,
+          round_lights);
+    CHECK(ceiling_lit == ceiling, "%d of %d ceiling strips in the round colour in play", ceiling_lit,
+          ceiling);
 }
 
 // Platforms line every rail at even spacing, off the nodes, one rail's in a row, on the track

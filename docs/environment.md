@@ -39,7 +39,8 @@ The lamp strips are their own mesh, `Env Ceiling Lights 1-1` (`models/env/ceilin
 The run (`code/core/coin_rush.cpp`, `light_ceiling`) swaps its material to
 `materials/env/ceiling_light_<colour>.material.json` when a run starts and at every new
 round: yellow, green, blue, red, violet, the platforms' colours (`code/core/coins.hpp`
-`ceiling_material`).
+`ceiling_material`). On the menu they are white (`ceiling_light_white`, and the lamps' real-time
+"Round Light"s white too; Vlad, Dec 3 2026): the first round's colour comes on when you tap to play.
 
 The light the lamps cast is baked, and the engine can't change a bake's colour at runtime yet,
 so the lamps are baked cool white and only the strips change colour. Engine request #18
