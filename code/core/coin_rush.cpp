@@ -97,6 +97,8 @@ const char* phase_name(Phase phase) {
 }
 
 constexpr int64_t kCountdownTicks = 3 * 60;  // 3-2-1, one second each.
+// The win orbit's radius: inside a 4 m corridor with the robot in the middle (docs/environment.md).
+constexpr float kWinOrbitRadius = 1.6f;
 // Platforms farther than this from the player aren't drawn: the fog has swallowed
 // them (Look fog_end 34 m from the camera, which rides a few metres behind). They are instanced
 // (one draw for all bodies), but every instance still costs vertices and outline work.
@@ -429,6 +431,22 @@ private:
         publish();
     }
 
+    // The win shot: robots::show_win's orbit, but tight enough for our 4 m corridors (its
+    // 4 m radius would put the camera inside the walls).
+    void show_win_orbit() {
+        runtime::CameraShot shot;
+        shot.kind = runtime::CameraShot::Kind::Orbit;
+        shot.name = "win";
+        shot.entity = player_;
+        shot.blend = 1.0f;
+        shot.distance = kWinOrbitRadius;
+        shot.height = 1.2f;
+        shot.speed = 25.0f;
+        shot.look_height = 0.6f;
+        shot.fov = 55.0f;
+        runtime::show_camera_shot(shot);
+    }
+
     // Caught! or Cleared!: everything stands still, the score stays, the best is updated.
     void end_run(bool cleared) {
         phase_ = Phase::Over;
@@ -440,7 +458,7 @@ private:
         // engine's "tag_hit" effect on the contact, content/fx/tag_hit.fx.json).
         if (cleared) {
             robots::trigger_robot_anim("victory", player_);
-            robots::show_win(player_, 1.0f);
+            show_win_orbit();
             runtime::play_effect("win_burst", player_);
         } else {
             robots::show_tag_punch(0.6f);
