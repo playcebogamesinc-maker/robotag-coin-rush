@@ -247,7 +247,14 @@ def main():
                                 "material": "materials/platform.material.json"}}},
                    {"id": "e_c0150002", "name": "Glow", "parent": "e_c0150001", "components": {
                        "Mesh": {"mesh": "models/platform/platform_glow.glb",
-                                "material": "materials/platform_off.material.json"}}}]},
+                                "material": "materials/platform_off.material.json"}}},
+                   # Its light (Vlad, Dec 3 2026: lit platforms should light the floor): off
+                   # (intensity 0) until the platform lights up, then the round's colour
+                   # (code/core/coin_rush.cpp show_coin). Real-time: the nearest few are drawn.
+                   {"id": "e_c0150003", "name": "Light", "parent": "e_c0150001", "components": {
+                       "Transform": {"position": [0.0, 0.5, 0.0]},
+                       "PointLight": {"color": [1.0, 0.78, 0.22], "intensity": 0.0, "range": 2.5,
+                                      "radius": 0.1, "mode": "realtime", "priority": 1}}}]},
                keep=True)
     print(f"platform.glb: {len(body.pos)} vertices, {len(body.idx) // 3} triangles; "
           f"platform_glow.glb: {len(glow.pos)} vertices, {len(glow.idx) // 3} triangles")

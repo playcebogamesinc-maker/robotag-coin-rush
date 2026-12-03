@@ -33,11 +33,9 @@ visible. A new run or the menu goes back to the follow camera (`robots::show_fol
 - The hunter badges project through `runtime::game_camera()` and send its field of view
   (`hunter_marks.fov`), so framing, speed FOV and the tall-phone FOV don't shift them
   (`docs/markers.md`).
-- The menu and the intro (Dec 3 2026, `docs/run-flow.md`): the menu's camera is the scene's
-  `Main Camera` (a Fixed shot) riding an invisible rider on the rails at eye height (1.55 m,
-  3.5 m/s, random exits), so it stays inside the corridors under the ceiling. On tap your robot
-  drives after it and under it, and `robots::show_follow(1.2)` blends back into the follow
-  camera. The engine's `show_intro` fly-over isn't used: it comes down from above the railway,
+- The menu (Dec 3 2026, `docs/run-flow.md`): the normal follow camera behind your robot, which
+  drives by itself, invisible (4 m/s, random exits); on tap it is simply yours, so there is no
+  camera move at all. The engine's `show_intro` fly-over isn't used: it comes down from above the railway,
   and the level has a ceiling.
 
 ## Music and mix
@@ -57,8 +55,8 @@ the current round's (the platforms' and ceiling strips' colour). Display face Ra
 presses, cards that slide in, a console tick + haptic on every press (`pressFeedback`,
 `tools/ui_sounds.py`). HUD: only the round per cent (top left, the round's colour, glowing),
 the next-turn arrow (top centre, navigation-style, 60 % opaque, `tools/hud_icons.py`) and
-pause (top right); no swipe indicator, no round banner (the per cent changes colour). The menu:
-title, best score and a breathing "Tap to play" pill over the roaming camera. Pause: score,
+pause (top right); no swipe indicator, no round banner (the per cent changes colour). The menu: only
+the best score (top left) and a breathing "TAP TO PLAY" in white text (no title, no panel). Pause: score,
 round dots and per cent, Resume / Restart / Menu, the settings (music and effects volume,
 camera shake, vibration; saved on the phone by the engine) folded under "Settings".
 `content/ui/theme.json` gives engine widgets the same colours, font and press feedback.

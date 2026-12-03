@@ -8,51 +8,39 @@ How a Coin Rush run starts, pauses and ends. Design: `gameplay.md` ("Core loop",
 
 | Phase | What you see | Robots | Leaves by |
 |---|---|---|---|
-| `menu` | The camera roams the empty deck by itself; the title, the best score (once there is one) and a "Tap to play" pill at the bottom. A tap anywhere plays | all held and invisible | Tap |
-| `intro` | Nothing on screen: your robot rolls in under the camera, the hunters appear, the camera settles behind you (1.5-4 s) | your robot drives on its own after the camera; the hunters' release clock runs (released ones head for their corners, away from you) | when the camera is behind you -> `playing` |
+| `menu` | The follow camera roams the deck behind your robot driving by itself (invisible); the best score top left (once there is one) and "TAP TO PLAY" in white text at the bottom. A tap anywhere plays | all invisible; the hunters held at home, your robot drives itself | Tap -> `playing` at once |
 | `playing` | HUD: round per cent (top left), next-turn arrow (top centre), pause (top right); hunter badges | you steer, hunters on their release timers | Pause, a catch, the last platform of round 5 |
 | `paused` | Pause card: score, round, **Resume**, **Restart**, **Menu**, Settings | all held | Resume, Restart (= Play), Menu |
 | `over` | Results card: **Caught** (by who, in its colour) or **Cleared**, score, best or **New best**, **Play again**, **Menu** | all held (Cleared plays the victory pose) | Play again, Menu |
 
 Play / Play again / Restart all start a fresh run: board back to round 1 (yellow, 1 point),
-score 0, the hunters back home. From the pause or results screen it first cuts to a new place
-on the deck (a random central spawn) and starts the intro there. A caught player is never
+score 0, the hunters back home (they appear over 0.6 s). From the menu your robot is yours at
+once, where it is (it fades in over 0.25 s and keeps rolling). From the pause or results screen
+the camera cuts to your robot parked on a random central spawn (swipe to go). A caught player is never
 revived: Over only leaves through a new run or the menu.
 
 Desktop shortcuts (editor Play, `robotag_player`): **Space** / **Enter** = Play (Again),
 **Escape** / **P** = pause / resume.
 
-## The menu and the intro (Vlad, Dec 3 2026)
+## The menu and tap to play (Vlad, Dec 3 2026)
 
-No countdown. On the menu no robot is seen: they are held and fully dissolved (`MaterialEffect`
-dissolve 1; the faint contact patch under them goes with engine request #19,
-`engine-requests/hidden-robots.md`). The camera is the scene's `Main Camera`, shown as a Fixed
-shot, riding the "ghost": the game's own `robots::Rider` on the maze's rails (no robot, no
-contacts) that starts on a random central spawn and takes random exits at 3.5 m/s, keeping to
-the middle of the maze (more than 14 m from the spawns' centre it takes only exits heading back
-in), so a run still starts central, far from the hunters' corners. The camera
-sits 1.55 m over it, tipped down 9°, its view turning after the rails with a lag; `present()`
-moves it between ticks so it is smooth at any frame rate. Riding the rails keeps it in the
-corridors and under the ceiling.
+No countdown, no intro. On the menu no robot is seen: they are fully dissolved
+(`MaterialEffect` dissolve 1; the faint contact patch under them and your robot's motor sound go
+with engine request #19, `engine-requests/hidden-robots.md`). The hunters wait at home, held.
+Your robot starts on a random central spawn (the run's `spawn` in the model) and drives by
+itself at 4 m/s: a driver (`robots::set_driver`, `Run::Roam`) takes random exits, only ones
+heading back in once more than 14 m from the spawns' centre, so a run starts central, far from
+the hunters' corners. The camera is the normal follow camera behind it ("on top, like
+following the player"; a first version rode at eye height on an invisible rider).
 
-On tap (`Run::new_run`):
-
-1. The ghost slows to 1.5 m/s over 0.5 s.
-2. Your robot appears on the last intersection the camera went through (behind it), facing the
-   same way, and drives after it on its own: a driver gives it the camera's exits
-   (`robots::set_driver`). That node is the run's `spawn` in the model.
-3. The hunters are put back home and appear over 0.6 s (dissolve 1 -> 0), and their release
-   clock starts (as it started with the countdown before): Blinky leaves after 1 s, the others
-   2 s apart. Nobody chases in the intro: a released hunter heads for its corner, or away from
-   you when within 16 m.
-4. Once your robot is 1 m in front of the camera, `robots::show_follow(1.2)` blends from the
-   roaming view back to the follow camera; 1.3 s later play starts: the driver goes (you
-   steer; with no swipe the robot stops at the next intersection), the hunter badges appear and
-   the hunters hunt with their brains (release, scatter, chase as before, `hunters.md`). If
-   something goes wrong the blend starts after 6 s anyway.
+On tap (`Run::new_run`) the driver goes and your robot's top speed is back: it is yours from
+that tick, rolling on where it was (with no swipe it stops at the next intersection). It fades
+in over 0.25 s, the hunters (put back home) over 0.6 s, the hunter badges show, and the hunters'
+release clock starts: Blinky leaves home after 1 s, the others 2 s apart, scatter, then chase
+(`hunters.md`).
 
 (A first try let the waiting hunters drive about their corners; their loops cross the central
-spawns and CI caught a run lost in its first second. They wait at home as before.)
+spawns and CI caught a run lost in its first second. They wait at home.)
 
 ## The look
 
@@ -73,7 +61,7 @@ The UI reads one model, `run` (C++ -> TSX), and sends four requests back.
 | Field | Meaning |
 |---|---|
 | `score`, `level`, `coins_left`, `won`, `caught`, `caught_by`, `hunters` | as in milestones 3-4 |
-| `phase` | `menu`, `intro`, `playing`, `paused`, `over` |
+| `phase` | `menu`, `playing`, `paused`, `over` |
 | `best`, `new_best` | best score so far; this run beat it |
 | `plan` | the queued premove (`up`, `left`, `right`, `down`, or empty): the HUD arrow |
 | `spawn` | the node your robot appeared on this run |

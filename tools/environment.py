@@ -106,15 +106,23 @@ RESTYLE = {
 # round needs engine request #18 (docs/engine-requests/tinted-baked-lights.md); until then only
 # the strips change colour.
 LAMP_COLOR = [0.86, 0.92, 1.0]
-# Vlad, Dec 2 2026: the first bakes (7 / 8, then 3 / 3.5) were too bright. Toon light is
-# linear in the bake (no sun = no bands): half the intensity = half as bright.
+# Vlad, Dec 2 2026: the first bakes (7 / 8, then 3 / 3.5) were too bright; at 1.5 / 1.8 with
+# a 150 deg cone (Dec 2) the lamps made no visible light (Vlad, Dec 3). Toon light is linear in
+# the bake (no sun = no bands): half the intensity = half as bright. A narrower cone (120 deg)
+# puts pools of light on the floor and the walls under each lamp, darker between them.
 # Spotlights pointing down (LAMP_ROTATION): a point light only 0.55 m under the ceiling burnt
-# bright spots into it (Vlad, Dec 2 2026); the cone (150 deg, soft edge) lights the walls and
-# floor, the ceiling gets only bounce light.
-CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 1.5, "range": 6.5, "radius": 0.3,
-                 "angle": 150.0, "softness": 0.5}
-JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 1.8, "range": 7.0, "radius": 0.4,
-                  "angle": 150.0, "softness": 0.5}
+# bright spots into it (Vlad, Dec 2 2026); the ceiling gets only bounce light.
+CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 2.2, "range": 7.0, "radius": 0.3,
+                 "angle": 120.0, "softness": 0.6}
+JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 2.6, "range": 7.5, "radius": 0.4,
+                  "angle": 120.0, "softness": 0.6}
+# Each lamp also has a small real-time light in the round's colour (Vlad, Dec 3 2026: the
+# strips should make light): it tints the strip's housing, the ceiling and the upper walls round
+# it and glows in the air (haze). The game recolours it each round (code/core/coin_rush.cpp
+# light_ceiling); the quality profile draws only the nearest few (max_lights).
+ROUND_LIGHT_NAME = "Round Light"
+ROUND_LIGHT = {"color": [1.0, 0.78, 0.22], "intensity": 0.3, "range": 3.5, "radius": 0.1,
+               "mode": "realtime", "haze": 0.6}
 LAMP_KIND = "SpotLight"
 LAMP_ROTATION = [-90.0, 0.0, 0.0]   # -Z (the cone's axis) points down.
 LAMP_PREFABS = {"Ceiling Light": ("prefabs/ceiling_light.prefab.json", CEILING_LIGHT, "e_c0140050"),
@@ -545,14 +553,16 @@ for name, fields in RESTYLE.items():
     dump({"type": "material", "version": 2, **fields},
          os.path.join(content, f"materials/{name}.material.json"))
 # The lamp prefabs, written only when missing (Vlad may tune them in the editor: every lamp of
-# that kind follows).
+# that kind follows): the baked white spot, and the round-coloured real-time light as a child.
 for name, (path, light, pid) in LAMP_PREFABS.items():
     full = os.path.join(content, path)
     if not os.path.exists(full):
         dump({"type": "prefab", "version": 1,
               "entities": [{"id": pid, "name": name,
                             "components": {"Transform": {"rotation": LAMP_ROTATION},
-                                           LAMP_KIND: light}}]}, full)
+                                           LAMP_KIND: light}},
+                           {"id": pid[:-1] + "1", "name": ROUND_LIGHT_NAME, "parent": pid,
+                            "components": {"PointLight": ROUND_LIGHT}}]}, full)
 
 # --- scene ----------------------------------------------------------------------------------
 scenes = os.path.join(content, "scenes")

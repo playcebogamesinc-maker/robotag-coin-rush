@@ -14,7 +14,7 @@ Their Robots have `contact_group: "hunters"` (they pass through each other) and
 `bounce: false` (touching the player is logged, nobody bounces).
 
 The run (`code/core/coin_rush.cpp`) drives them: they are hidden and held on the menu; a run
-puts each back home, held, and starts their release clock when the intro starts (`run-flow.md`),
+puts each back home, held, and starts their release clock at the tap (`run-flow.md`),
 gives each its brain as the robot's driver (`robots::set_driver` with
 `choose_swipe(hunter_target(...))`) and sets the level 1 speed (`robots::set_top_speed`). Every
 tick it releases hunters on time and updates each one's target; on each level it raises their
