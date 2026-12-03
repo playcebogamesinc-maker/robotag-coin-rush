@@ -41,6 +41,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `tools/platform_layout.py`: places the platforms in the scene (layer `platforms`, prefab instances); the game only recolours them (`docs/platforms.md`).
 - `tools/robot_sounds.py`, `tools/music.py`, `tools/ui_sounds.py`, `tools/ambience.py`: robot sounds, music + stingers, the UI tick, the ship hum (`docs/feel.md`).
 - `tools/moment_fx.py`: the catch, round-clear and win effects (`docs/feel.md`); `content/ui/audio.tsx` plays music and stingers from the run model.
+- `tools/menu_bot_model.py`: the no-shadow robot model for hidden robots (a triangle 3 m under the floor) -> `content/robots/menu_bot.gltf` (`docs/run-flow.md`).
 - `tools/coin_sound.py`: the coin pickup sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` when a coin is taken (`docs/coins.md` "Pickup").
 
 ## Milestones
