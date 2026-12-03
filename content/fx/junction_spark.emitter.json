@@ -1,0 +1,30 @@
+{
+  "type": "emitter",
+  "version": 1,
+  "duration": 0.1,
+  "rate": 0.0,
+  "burst": 5,
+  "max_particles": 8,
+  "priority": 1,
+  "cone_angle": 60.0,
+  "speed": 2.0,
+  "speed_variation": 0.5,
+  "lifetime": 0.25,
+  "lifetime_variation": 0.3,
+  "gravity": 1.0,
+  "size_start": 0.05,
+  "size_end": 0.01,
+  "color_start": [
+    1.0,
+    0.9,
+    0.6
+  ],
+  "color_end": [
+    1.0,
+    0.45,
+    0.1
+  ],
+  "intensity": 2.0,
+  "sprite": "spark",
+  "stretch": 0.03
+}

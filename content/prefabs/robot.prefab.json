@@ -13,7 +13,13 @@
           "accent_material": "materials/olly_blue.material.json",
           "visor_material": "materials/olly_visor.material.json",
           "eye_material": "materials/olly_eye.material.json",
-          "wheel_material": "materials/olly_tyre.material.json"
+          "wheel_material": "materials/olly_tyre.material.json",
+          "launch_effect": "fx/launch_puff.fx.json",
+          "brake_effect": "fx/brake_sparks.fx.json",
+          "junction_effect": "fx/junction_spark.fx.json",
+          "turn_effect": "fx/turn_dust.fx.json",
+          "corner_effect": "fx/wheel_sparks.fx.json",
+          "corner_accel": 12.0
         }
       }
     }

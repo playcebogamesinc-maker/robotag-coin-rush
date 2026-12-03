@@ -1,0 +1,40 @@
+{
+  "type": "emitter",
+  "version": 1,
+  "duration": 0.2,
+  "rate": 0.0,
+  "burst": 14,
+  "max_particles": 20,
+  "priority": 1,
+  "cone_angle": 35.0,
+  "direction": [
+    0.0,
+    0.6,
+    1.0
+  ],
+  "speed": 3.5,
+  "speed_variation": 0.4,
+  "lifetime": 0.45,
+  "lifetime_variation": 0.3,
+  "gravity": 1.0,
+  "drag": 1.0,
+  "floor": "bounce",
+  "bounce": 0.3,
+  "size_start": 0.06,
+  "size_end": 0.015,
+  "color_start": [
+    1.0,
+    0.85,
+    0.4
+  ],
+  "color_end": [
+    1.0,
+    0.3,
+    0.05
+  ],
+  "curve": "ease_in",
+  "intensity": 2.0,
+  "sprite": "spark",
+  "stretch": 0.04,
+  "world_space": true
+}
