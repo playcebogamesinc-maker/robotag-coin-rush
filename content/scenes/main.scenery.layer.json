@@ -42,6 +42,84 @@
           "mesh": "models/env/ceiling_lights/ceiling_lights_11.glb"
         }
       }
+    },
+    {
+      "id": "e_e9a70300",
+      "name": "Env Vent 1",
+      "components": {
+        "Transform": {
+          "position": [-25.12, 0.25, -20.0],
+          "rotation": [0.0, -90.0, 0.0]
+        },
+        "EffectSource": {
+          "effect": "fx/vent_steam.fx.json"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70301",
+      "name": "Env Vent 2",
+      "components": {
+        "Transform": {
+          "position": [-25.12, 0.25, 1.0],
+          "rotation": [0.0, -90.0, 0.0]
+        },
+        "EffectSource": {
+          "effect": "fx/vent_steam.fx.json"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70302",
+      "name": "Env Vent 3",
+      "components": {
+        "Transform": {
+          "position": [-10.88, 0.25, -13.333],
+          "rotation": [0.0, 90.0, 0.0]
+        },
+        "EffectSource": {
+          "effect": "fx/vent_steam.fx.json"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70303",
+      "name": "Env Vent 4",
+      "components": {
+        "Transform": {
+          "position": [-1.75, 0.25, -28.88],
+          "rotation": [0.0, -0.0, 0.0]
+        },
+        "EffectSource": {
+          "effect": "fx/vent_steam.fx.json"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70304",
+      "name": "Env Vent 5",
+      "components": {
+        "Transform": {
+          "position": [7.12, 0.25, 16.25],
+          "rotation": [0.0, 90.0, 0.0]
+        },
+        "EffectSource": {
+          "effect": "fx/vent_steam.fx.json"
+        }
+      }
+    },
+    {
+      "id": "e_e9a70305",
+      "name": "Env Vent 6",
+      "components": {
+        "Transform": {
+          "position": [12.75, 0.25, -28.88],
+          "rotation": [0.0, -0.0, 0.0]
+        },
+        "EffectSource": {
+          "effect": "fx/vent_steam.fx.json"
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,51 @@
+{
+  "type": "emitter",
+  "version": 1,
+  "duration": 3.0,
+  "loop": true,
+  "prewarm": true,
+  "rate": 4.0,
+  "max_particles": 14,
+  "priority": 0,
+  "shape": "sphere",
+  "radius": 0.08,
+  "cone_angle": 20.0,
+  "direction": [
+    0.0,
+    0.35,
+    1.0
+  ],
+  "speed": 0.7,
+  "speed_variation": 0.3,
+  "lifetime": 2.6,
+  "lifetime_variation": 0.3,
+  "gravity": -0.08,
+  "drag": 0.9,
+  "noise": 0.3,
+  "noise_scale": 1.0,
+  "noise_speed": 0.5,
+  "size_start": 0.25,
+  "size_end": 1.1,
+  "size_variation": 0.25,
+  "spin": 12.0,
+  "spin_variation": 1.0,
+  "color_start": [
+    0.5,
+    0.55,
+    0.62
+  ],
+  "color_end": [
+    0.7,
+    0.74,
+    0.8
+  ],
+  "alpha_start": 0.35,
+  "alpha_end": 0.0,
+  "fade_in": 0.25,
+  "curve": "ease_out",
+  "sprite": "glow",
+  "texture": "fx/smoke_flipbook.png",
+  "flipbook_columns": 4,
+  "flipbook_rows": 4,
+  "blend": "alpha"
+}

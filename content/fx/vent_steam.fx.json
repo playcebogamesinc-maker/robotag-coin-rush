@@ -1,0 +1,10 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 0,
+  "emitters": [
+    {
+      "emitter": "fx/vent_steam.emitter.json"
+    }
+  ]
+}

@@ -65,6 +65,9 @@
           "fog_end": 34.0,
           "fog_color": [0.004, 0.005, 0.008],
           "fog_from_sky": false
+        },
+        "AudioSource": {
+          "sound": "sounds/ambience/ship_hum.sound.json"
         }
       }
     }
