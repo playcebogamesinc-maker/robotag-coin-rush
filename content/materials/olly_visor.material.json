@@ -4,5 +4,6 @@
   "base_color": [0.01, 0.01, 0.015],
   "roughness": 0.15,
   "specular": true,
-  "rim": false
+  "rim": false,
+  "outline": 2.0
 }
