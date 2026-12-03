@@ -674,6 +674,15 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         }
     };
 
+    // Robot.model: hidden robots wear the no-shadow model (a triangle under the floor).
+    const auto model_of = [&](const std::string& name) -> std::string {
+        const scene::Entity* e = entity(name);
+        if (!e) return "?";
+        for (const auto& box : e->module_components) {
+            if (const auto* r = scene::module_component_as<robots::Robot>(*box)) return r->model;
+        }
+        return "?";
+    };
     const auto bot = [&]() -> glm::vec3 {
         const scene::Entity* e = entity("Menu Bot");
         return e ? e->transform.position : glm::vec3(-1000.0f);
@@ -743,6 +752,10 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(field(model, "phase") == "menu", "start: %s", model.c_str());
     CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde") && hidden("Menu Bot"),
           "robots seen on the menu");
+    for (const char* name : {"Player", "Blinky", "Menu Bot"}) {  // No shadow under them either.
+        CHECK(model_of(name) == "robots/menu_bot.gltf", "%s on the menu has model \"%s\"", name,
+              model_of(name).c_str());
+    }
     // The menu bot drives round (7 m/s) and the camera follows it; your robot
     // and the hunters wait.
     CHECK(entity("Menu Bot") && flat(bot(), bot_at) > 4.0f, "the menu bot didn't roam");
@@ -781,6 +794,9 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(biggest_step < 1.2f, "the camera jumped %.1f m in a tick after the tap (no blend)",
           static_cast<double>(biggest_step));
     CHECK(shown("Player"), "the player still hidden after 1 s");
+    CHECK(model_of("Player").empty() && model_of("Blinky").empty(),
+          "in play your robot / Blinky have models \"%s\" / \"%s\" (Olly expected)",
+          model_of("Player").c_str(), model_of("Blinky").c_str());
     CHECK(shown("Blinky") && shown("Pinky") && shown("Inky") && shown("Clyde"), "hunters hidden in play");
     CHECK(flat(player(), start_at) > 1.0f, "your robot didn't drive off after the tap");
 

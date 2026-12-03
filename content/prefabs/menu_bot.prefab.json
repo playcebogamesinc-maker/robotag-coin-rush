@@ -7,12 +7,13 @@
       "name": "Menu Bot",
       "components": {
         "Robot": {
-          "top_speed": 7.0,
+          "top_speed": 6.6,
           "player": false,
           "contact_group": "player",
           "bounce": false,
           "hit_flash": false,
-          "camera": "robots/menu.camera.json"
+          "camera": "robots/menu.camera.json",
+          "model": "robots/menu_bot.gltf"
         },
         "MaterialEffect": {
           "dissolve": 1.0

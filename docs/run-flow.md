@@ -25,17 +25,20 @@ Desktop shortcuts (editor Play, `robotag_player`): **Space** / **Enter** = Play 
 ## The menu and tap to play (Vlad, Dec 3 2026)
 
 No countdown, no intro. On the menu no robot is seen. The hunters wait at home and your robot on
-a central spawn, held and fully dissolved (`MaterialEffect` dissolve 1; the faint contact patch
-under hidden robots goes with engine request #19, `engine-requests/hidden-robots.md`). The
+a central spawn, held and fully dissolved (`MaterialEffect` dissolve 1; the contact shadow
+the engine draws under every robot is moved under the floor: while hidden, every robot's `Robot.model` is
+`robots/menu_bot.gltf`, one tiny triangle 3 m down (`tools/menu_bot_model.py`), so the engine's
+contact shadow, drawn at a robot's lowest point, darkens nothing, until engine request #19,
+`engine-requests/hidden-robots.md`). The
 camera follows the **menu bot** (Vlad's idea, Dec 3 2026): `content/prefabs/menu_bot.prefab.json`,
 a robot of its own spawned by the game (`runtime::spawn_prefab`), dissolved from the start,
 silent, no effects, in your robot's contact group `player` (the two pass through each other;
-`Player` has `contact_group` "player" in `main.robots.layer.json`). It drives at 7 m/s (calmer than your
+`Player` has `contact_group` "player" in `main.robots.layer.json`). It drives at 6.6 m/s (calmer than your
 9.8, Vlad; not below 6.5 until engine request #20) with random exits (`Run::Roam`, only ones heading back in once more than 14 m from the spawns'
 centre), and a Follow camera shot naming it makes the engine's follow camera ride behind it
 exactly as it does behind you: over the rails, through the junction curves, the robot in the
 middle of the screen. Its own camera document, `robots/menu.camera.json`, is calmer than
-play's: smoothing 0.2 s, no turn toward junctions, no widening with speed, no framing box. The test (`test_run_flow`) checks that for 10 s of menu: the camera's eye
+play's: smoothing 0.3 s, looking 6 m ahead, no turn toward junctions, no widening with speed, no framing box. The test (`test_run_flow`) checks that for 10 s of menu: the camera's eye
 stays over the rails and the path the bot drove (within 1.2 m), 3 to 9 m from it, the bot within
 35 degrees of the view's middle; after the tap the same behind you (over the rails), with no
 jump while the camera blends.

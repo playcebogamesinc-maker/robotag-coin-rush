@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <deque>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -126,7 +127,13 @@ const char* phase_name(Phase phase) {
 // 4 m/s) left the camera on a line to its spawn, through the walls (engine request #20,
 // docs/engine-requests/follow-camera-slow-robots.md).
 constexpr const char* kMenuBotPrefab = "prefabs/menu_bot.prefab.json";
-constexpr float kMenuSpeed = 7.0f;  // m/s; at least 6.5 until engine request #20.
+constexpr float kMenuSpeed = 6.6f;  // m/s; not below 6.5 until engine request #20.
+// No shadow under a hidden robot (Vlad: "I see the shadow from the menu robot"). The engine draws
+// a contact shadow under every robot, even a dissolved one (engine request #19), at the bottom
+// of its first draw; this model (tools/menu_bot_model.py) is one tiny triangle 3 m under the
+// robot, so that shadow lands under the floor. The menu bot always has it; your robot and the
+// hunters get it while the menu hides them.
+constexpr const char* kNoShadowModel = "robots/menu_bot.gltf";
 // It keeps to the middle of the maze: past this many metres from the spawns' centre it only
 // takes exits that head back in, so a run starts central, far from the hunters' corners.
 constexpr float kAttractRadius = 14.0f;
@@ -460,8 +467,10 @@ private:
             hunters_[i].released = false;
             if (targets_ && i < targets_->size()) (*targets_)[i] = hunters_[i].home;
             set_dissolve(scene, hunters_[i].id, 1.0f);
+            set_shadowless(scene, hunters_[i].id, true);
         }
         set_dissolve(scene, player_, 1.0f);
+        set_shadowless(scene, player_, true);
         robots::set_driver(player_, {});
         robots::set_top_speed(player_, player_speed_);
         launching_ = false;
@@ -525,6 +534,23 @@ private:
 
     // Dissolve a robot (1 = invisible; its MaterialEffect covers its rig, engine M27). Hidden
     // robots still leave the engine's contact shadow under them: engine request #19.
+    // While hidden (the menu): the robot's model is kNoShadowModel, so no shadow shows under it;
+    // shown: its own model again.
+    void set_shadowless(scene::Scene& scene, const std::string& id, bool hidden) {
+        scene::Entity* e = scene.find(id);
+        if (!e) return;
+        for (auto& box : e->module_components) {
+            robots::Robot* r = scene::module_component_as<robots::Robot>(*box);
+            if (!r) continue;
+            if (hidden && r->model != kNoShadowModel) {
+                own_models_[id] = r->model;
+                r->model = kNoShadowModel;
+            } else if (!hidden && r->model == kNoShadowModel) {
+                r->model = own_models_[id];
+            }
+        }
+    }
+
     static void set_dissolve(scene::Scene& scene, const std::string& id, float amount) {
         scene::Entity* e = scene.find(id);
         if (!e) return;
@@ -551,7 +577,9 @@ private:
             robots::place_robot(h.id, "", h.home_port);
             (*targets_)[i] = h.home;
             set_dissolve(scene, h.id, 1.0f);
+            set_shadowless(scene, h.id, false);
         }
+        set_shadowless(scene, player_, false);
         set_hunter_speed();
         for (float& d : last_distance_) d = -1.0f;
         ++runs_;
@@ -889,6 +917,7 @@ private:
     bool follow_cut_ = false;       // Cut to the follow camera on the next tick.
     std::string menu_bot_;          // The menu bot's entity ("" = none).
     std::shared_ptr<Roam> roam_;    // Its driver's state (the way it went).
+    std::map<std::string, std::string> own_models_;  // Robot.model of the robots made shadowless.
     bool spawn_bot_ = false;        // Spawn the menu bot on the next tick.
     bool launching_ = false;        // Your robot drives off after the menu bot's way.
     uint32_t rng_ = 1;
