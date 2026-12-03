@@ -1,0 +1,13 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "music/run_loop.wav",
+  "intro": "music/run_intro.wav",
+  "bus": "music",
+  "volume": 0.35,
+  "loop": true,
+  "spatial": false,
+  "priority": 255,
+  "fade_in": 0.5,
+  "fade_out": 1.0
+}

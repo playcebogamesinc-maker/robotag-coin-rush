@@ -1,0 +1,10 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "music/round_clear.wav",
+  "bus": "music",
+  "volume": 0.6,
+  "spatial": false,
+  "priority": 250,
+  "duck_music": true
+}

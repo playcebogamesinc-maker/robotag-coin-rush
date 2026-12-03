@@ -1,0 +1,12 @@
+{
+  "type": "mixer",
+  "version": 1,
+  "snapshots": {
+    "pause": {
+      "music": 0.6,
+      "sfx": 0.3,
+      "music_lowpass": 900.0,
+      "sfx_lowpass": 1500.0
+    }
+  }
+}
