@@ -1,0 +1,39 @@
+{
+  "type": "emitter",
+  "version": 1,
+  "duration": 0.2,
+  "rate": 0.0,
+  "burst": 8,
+  "max_particles": 10,
+  "priority": 1,
+  "shape": "ring",
+  "radius": 0.15,
+  "cone_angle": 80.0,
+  "speed": 1.2,
+  "speed_variation": 0.4,
+  "lifetime": 0.7,
+  "lifetime_variation": 0.3,
+  "drag": 3.0,
+  "gravity": -0.05,
+  "size_start": 0.2,
+  "size_end": 0.6,
+  "size_variation": 0.3,
+  "spin": 40.0,
+  "spin_variation": 1.0,
+  "color_start": [
+    0.42,
+    0.47,
+    0.55
+  ],
+  "color_end": [
+    0.62,
+    0.66,
+    0.72
+  ],
+  "alpha_start": 0.55,
+  "fade_in": 0.1,
+  "curve": "ease_out",
+  "sprite": "glow",
+  "blend": "alpha",
+  "floor_fade": 0.1
+}

@@ -1,0 +1,16 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 1,
+  "cooldown": 0.3,
+  "emitters": [
+    {
+      "emitter": "fx/robot_sparks.emitter.json",
+      "offset": [
+        0.0,
+        -0.23,
+        0.0
+      ]
+    }
+  ]
+}
