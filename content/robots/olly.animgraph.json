@@ -25,7 +25,7 @@
         },
         "wave": {
           "clip": "robots/anims/wave.clip.json",
-          "joints": "head arm_r"
+          "joints": "head arm_r eyes"
         }
       },
       "transitions": [
