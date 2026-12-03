@@ -66,15 +66,21 @@ spawns and CI caught a run lost in its first second. They wait at home.)
 
 ## The look
 
-`content/ui/style.tsx` (Vlad, Dec 3 2026: "more modern and better fit for our style, no orange
-as the main colour, minimalism"): smoked dark glass with a faint white hairline, white text and
-a white pill for the main button, hairline pills for the others; the only colour is the
-current round's (`kRoundColors`, the same as the platforms and ceiling strips), plus the
-hunter's colour on Caught. Big numbers and buttons in Rajdhani, small labels in Inter capitals.
-The HUD has three things: the round per cent (top left, in the round's colour), the next-turn
-arrow (top centre, a bare navigation-style arrow at 60 % opacity, `content/ui/icons/turn_*.png`
-from `tools/hud_icons.py`) and pause (top right). It covers the top 10 % of the screen
-(`setCameraFrame`). Preview pictures: project files `coin-rush/ui-minimal/`.
+`content/ui/style.tsx` (Vlad, Dec 3 2026: modern, simple, cool and comfortable; references: a
+sci-fi HUD of dark translucent panels and a compact tutorial card). Dark smoked-glass panels with
+rounded corners and a faint hairline rim, bold condensed numbers in Rajdhani (tabular), small
+capital kickers above them, slim segmented bars (`SegmentBar`), rounded-square icon tiles
+(`IconTile`) and key-chip buttons (`ActionButton`: the main one solid white with dark text). No
+orange: the only colour is the current round's (`kRoundColors`, the same as the platforms and
+ceiling strips), plus the hunter's colour on Caught.
+The HUD has three things: a small glass panel top left (`ROUND n/5`, the round per cent in the
+round's colour, a ten-segment bar), the next-turn arrow (top centre, a bare navigation-style
+arrow at 60 % opacity, `content/ui/icons/turn_*.png` from `tools/hud_icons.py`) and pause (top
+right, a square glass button). It covers the top 10 % of the screen (`setCameraFrame`).
+The pause and results cards: an icon tile (pause sign in the round's colour, the hunter's head in
+its colour, or a tick when cleared), a kicker over the score, two cells (round with its bar, best),
+one white button and key chips (pause: Restart / Menu / Settings, which opens the sliders in the
+card). Preview pictures: project files `coin-rush/ui-modern/`.
 
 ## The "run" model
 
