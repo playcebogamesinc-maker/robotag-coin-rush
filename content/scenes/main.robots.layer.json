@@ -13,7 +13,8 @@
         },
         "Robot": {
           "start_node": "n_3a2e000a",
-          "start_port": 2
+          "start_port": 2,
+          "contact_group": "player"
         }
       }
     },

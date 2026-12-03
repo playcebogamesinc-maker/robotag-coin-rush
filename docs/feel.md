@@ -33,9 +33,9 @@ visible. A new run or the menu goes back to the follow camera (`robots::show_fol
 - The hunter badges project through `runtime::game_camera()` and send its field of view
   (`hunter_marks.fov`), so framing, speed FOV and the tall-phone FOV don't shift them
   (`docs/markers.md`).
-- The menu (Dec 3 2026, `docs/run-flow.md`): the game rides the camera 3.2 m over your
-  invisible robot (4 m/s, random exits), looking down the rails; on tap the robot appears
-  behind the view, is yours at once, and the camera blends back into the follow camera in 0.5 s. The engine's `show_intro` fly-over isn't used: it comes down from above the railway,
+- The menu (Dec 3 2026, `docs/run-flow.md`): the follow camera behind a hidden menu bot
+  (`prefabs/menu_bot.prefab.json`, 4 m/s, random exits); on tap your robot starts behind the
+  camera and drives off, the bot goes, and the view blends back behind you in 0.5 s. The engine's `show_intro` fly-over isn't used: it comes down from above the railway,
   and the level has a ceiling.
 
 ## Music and mix

@@ -113,27 +113,24 @@ const char* phase_name(Phase phase) {
     return "menu";
 }
 
-// The menu (Vlad, Dec 3 2026): the camera roams the empty deck from where it follows you in
-// play (Vlad, Dec 3: "on top, like following the player"): your robot drives round by itself at
-// this speed, invisible, taking random exits, and the normal follow camera rides behind it.
+// The menu (Vlad, Dec 3 2026: "spawn an invisible robot that will move around the level and
+// camera will follow him"): a hidden robot of its own, the "Menu Bot"
+// (content/prefabs/menu_bot.prefab.json: dissolved, silent, in your robot's contact group so the
+// two pass through each other), drives round the deck at this speed taking random exits, and the
+// engine's follow camera follows it (a Follow shot naming it), so the camera moves exactly as
+// it does behind you in play: over the rails, through the junction curves, the robot's place
+// in the middle of the screen.
+constexpr const char* kMenuBotPrefab = "prefabs/menu_bot.prefab.json";
 constexpr float kAttractSpeed = 4.0f;  // m/s.
 // It keeps to the middle of the maze: past this many metres from the spawns' centre it only
 // takes exits that head back in, so a run starts central, far from the hunters' corners.
 constexpr float kAttractRadius = 14.0f;
-// The menu's camera (Vlad, Dec 3 2026: "follow the rails just like if there was a robot to
-// follow"; on tap the robot appears behind the camera, which blends back behind it): the
-// scene's "Main Camera", moved by the game, rides over your hidden robot as high as the follow
-// camera (content/robots/coin_rush.camera.json: 3.2 m up) and looks as far ahead as it would
-// from 6 m back (6 + 5 m ahead, 0.8 m up). The engine's follow camera on the hidden robot kept
-// one direction and went through walls (Dec 3 2026), so the game places this one itself.
-constexpr const char* kMenuCamera = "Main Camera";
-constexpr float kMenuBack = 0.0f, kMenuHeight = 3.2f, kMenuAhead = 11.0f, kMenuLookHeight = 0.8f;
-constexpr float kMenuFov = 60.0f;
-constexpr float kMenuSmoothing = 0.12f;  // s: time to close most of the gap.
-constexpr float kTrailStep = 0.25f;      // m between remembered points of the path.
-constexpr float kMenuToFollow = 0.5f;    // s: the blend back behind your robot on tap.
-// Tap to play: your robot appears where it is and is yours at once (it keeps rolling); the
-// hunters appear at home. Both fade in (dissolve) over these many ticks.
+// Tap to play: your robot appears on an intersection the menu bot went through at least this
+// far behind it (behind the camera, which rides 6 m back), facing the same way, and drives off
+// the way the bot went; the camera blends from the bot to you in kMenuToFollow seconds.
+constexpr float kBehindCamera = 7.5f;
+constexpr float kMenuToFollow = 0.5f;
+// Your robot and the hunters fade in (dissolve) over these many ticks when a run starts.
 constexpr int64_t kPlayerFadeTicks = 15;   // 0.25 s.
 constexpr int64_t kHunterFadeTicks = 36;   // 0.6 s.
 // The win orbit's radius: inside a 4 m corridor with the robot in the middle (docs/environment.md).
@@ -224,9 +221,7 @@ public:
             }
             if (found > 0) centre_ /= static_cast<float>(found);
         }
-        for (const scene::Entity& e : scene.entities) {
-            if (e.name == kMenuCamera && e.camera && e.parent.empty()) camera_ = e.id;
-        }
+        runtime::preload_prefab(scene, kMenuBotPrefab);
         enter_menu(scene);
         publish();
     }
@@ -243,11 +238,19 @@ public:
             robots::show_follow(0.0f);
         }
         if (phase_ == Phase::Menu) {
-            menu_camera(scene);
+            if (spawn_bot_) spawn_menu_bot(scene);
             return;
         }
-        if (appear_ < kHunterFadeTicks && phase_ != Phase::Menu) appear(scene);
+        if (appear_ < kHunterFadeTicks) appear(scene);
         if (phase_ != Phase::Playing) return;
+        if (launching_) {  // Your robot is off the way the menu bot went: swipes steer it now.
+            const scene::Entity* p = scene.find(player_);
+            const robots::RailRider* rr = p ? find_component<robots::RailRider>(*p) : nullptr;
+            if ((rr && rr->node.empty()) || ticks_ > 120) {
+                robots::set_driver(player_, {});
+                launching_ = false;
+            }
+        }
         if (check_catch()) {
             end_run(false);
             return;
@@ -287,12 +290,6 @@ public:
             runtime::play_effect(std::string("round_") + board_->level_info().colour, player_);
         }
         if (changed) publish();
-    }
-
-    // The menu camera between ticks (smooth at any frame rate).
-    void present(scene::Scene& scene, float alpha) override {
-        if (phase_ != Phase::Menu || !cam_valid_) return;
-        write_camera(scene, glm::mix(eye_before_, eye_, alpha), glm::mix(look_before_, look_, alpha));
     }
 
     // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu".
@@ -418,13 +415,15 @@ private:
         }
     }
 
-    // The platforms near the player get their meshes (lit or dark), the far ones lose them
-    // (in the menu too: the follow camera rides behind the invisible player). Platforms past
-    // the fog can't be seen.
+    // The platforms near the player (on the menu: the menu bot) get their meshes (lit or dark),
+    // the far ones lose them. Platforms past the fog can't be seen.
     void draw_near_coins(scene::Scene& scene) {
         const scene::Entity* player = scene.find(player_);
         if (!player) return;
-        const glm::vec3 at = player->transform.position;
+        glm::vec3 at = player->transform.position;
+        if (phase_ == Phase::Menu) {
+            if (const scene::Entity* bot = scene.find(menu_bot_)) at = bot->transform.position;
+        }
         const Level lit = board_->level_info();
         int drawn = 0;
         for (size_t i = 0; i < coins_.size(); ++i) {
@@ -443,10 +442,9 @@ private:
         coins_drawn_ = drawn;
     }
 
-    // The menu (Vlad, Dec 3 2026): no robots to be seen, the camera roams the deck. The hunters
-    // wait at home, held and invisible (dissolved); your robot, invisible too, starts on a random
-    // central spawn and drives by itself (random exits, kept near the middle) under the normal
-    // follow camera.
+    // The menu (Vlad, Dec 3 2026): no robots to be seen, the camera roams the deck behind the
+    // menu bot (spawned on the next tick). The hunters wait at home and your robot on a central
+    // spawn, held and invisible (dissolved).
     void enter_menu(scene::Scene& scene) {
         phase_ = Phase::Menu;
         robots::set_held("", true);
@@ -457,92 +455,49 @@ private:
             set_dissolve(scene, hunters_[i].id, 1.0f);
         }
         set_dissolve(scene, player_, 1.0f);
+        robots::set_driver(player_, {});
+        robots::set_top_speed(player_, player_speed_);
+        launching_ = false;
         plan_.clear();
         rng_ = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++menus_ * 40503u) ^ 0x9e3779b9u;
         spawn_ = place_player();
-        robots::set_top_speed(player_, kAttractSpeed);
-        auto roam = std::make_shared<Roam>(Roam{rng_ ^ 0x5bd1e995u, centre_});
-        robots::set_driver(player_, [roam](const robots::DriveRequest& r) {
+        spawn_bot_ = true;
+    }
+
+    // The menu bot (kMenuBotPrefab) on a random central spawn, driving off with random exits,
+    // and the camera following it. Spawned from a tick: spawning moves scene.entities.
+    void spawn_menu_bot(scene::Scene& scene) {
+        spawn_bot_ = false;
+        remove_menu_bot(scene);
+        if (!maze_) return;
+        const std::string spawn = pick_spawn(*maze_, next_random());
+        const int node = map_.find_node(spawn);
+        if (node < 0) return;
+        const rails::Node& n = *map_.nodes()[static_cast<size_t>(node)].node;
+        menu_bot_ = runtime::spawn_prefab(scene, kMenuBotPrefab, n.data.position);
+        if (menu_bot_.empty()) return;
+        const int ports = static_cast<int>(n.ports.size());
+        // Steering for it lands on the Robots system's next tick, after it has found the robot.
+        robots::place_robot(menu_bot_, spawn, static_cast<int>(next_random() % std::max(ports, 1)));
+        robots::set_top_speed(menu_bot_, kAttractSpeed);
+        robots::set_held(menu_bot_, false);  // After any "hold everyone" still on its way.
+        roam_ = std::make_shared<Roam>();
+        roam_->rng = rng_ ^ 0x5bd1e995u;
+        roam_->centre = centre_;
+        const std::shared_ptr<Roam> roam = roam_;
+        robots::set_driver(menu_bot_, [roam](const robots::DriveRequest& r) {
             return roam->choose(*r.map, r.node, r.entry);
         });
-        robots::set_held(player_, false);
-        trail_.clear();
-        cam_valid_ = false;
-        menu_shot_ = true;
+        runtime::CameraShot shot;  // Follow (the default kind), this robot, a cut.
+        shot.entity = menu_bot_;
+        shot.blend = 0.0f;
+        shot.name = "menu";
+        runtime::show_camera_shot(shot);
     }
 
-    // One tick of the menu camera (see kMenuCamera): the path your robot drove, newest first;
-    // the eye over it kMenuBack metres back, looking ahead of the robot.
-    void menu_camera(scene::Scene& scene) {
-        const scene::Entity* robot = scene.find(player_);
-        if (!robot || camera_.empty()) return;
-        const glm::vec3 at = robot->transform.position;
-        if (!trail_.empty() && glm::distance(at, trail_.front()) > 3.0f) trail_.clear();  // Placed.
-        if (trail_.empty() || glm::distance(at, trail_.front()) >= kTrailStep) trail_.push_front(at);
-        // Ahead: the way it drove the last metre and a half, else the way it faces.
-        const glm::mat4 m = scene::world_matrix(scene, *robot);
-        glm::vec3 ahead = -glm::vec3(m[2]);
-        if (const std::optional<glm::vec3> back = trail_point(1.5f)) {
-            if (glm::distance(at, *back) > 0.5f) ahead = at - *back;
-        }
-        ahead.y = 0.0f;
-        ahead = glm::dot(ahead, ahead) > 1e-6f ? glm::normalize(ahead) : glm::vec3(0, 0, -1);
-        const glm::vec3 up(0.0f, 1.0f, 0.0f);
-        const std::optional<glm::vec3> behind = kMenuBack > 0.0f ? trail_point(kMenuBack) : at;
-        const glm::vec3 eye = (behind ? *behind : at - ahead * kMenuBack) + up * kMenuHeight;
-        const glm::vec3 look = at + up * kMenuLookHeight + ahead * kMenuAhead;
-        if (!cam_valid_) {
-            eye_ = eye;
-            look_ = look;
-            cam_valid_ = true;
-        }
-        eye_before_ = eye_;
-        look_before_ = look_;
-        const float k = 1.0f - std::exp(-runtime::kTickSeconds / kMenuSmoothing);
-        eye_ += (eye - eye_) * k;
-        look_ += (look - look_) * k;
-        write_camera(scene, eye_, look_);
-        // Trim: a little more path than the camera needs.
-        float kept = 0.0f;
-        for (size_t i = 0; i + 1 < trail_.size(); ++i) {
-            kept += glm::distance(trail_[i], trail_[i + 1]);
-            if (kept > kMenuBack + 3.0f) {
-                trail_.resize(i + 2);
-                break;
-            }
-        }
-        if (menu_shot_) {  // After the first placement, so the shot starts in the right place.
-            menu_shot_ = false;
-            runtime::CameraShot shot;
-            shot.kind = runtime::CameraShot::Kind::Fixed;
-            shot.entity = kMenuCamera;
-            shot.fov = kMenuFov;
-            shot.name = "menu";
-            runtime::show_camera_shot(shot);
-        }
-    }
-
-    // The point `distance` metres back along the path (none if the path is shorter).
-    std::optional<glm::vec3> trail_point(float distance) const {
-        float left = distance;
-        for (size_t i = 0; i + 1 < trail_.size(); ++i) {
-            const float d = glm::distance(trail_[i], trail_[i + 1]);
-            if (d >= left) return glm::mix(trail_[i], trail_[i + 1], d > 0.0f ? left / d : 0.0f);
-            left -= d;
-        }
-        return std::nullopt;
-    }
-
-    // "Main Camera" at `eye` looking at `look`.
-    void write_camera(scene::Scene& scene, const glm::vec3& eye, const glm::vec3& look) const {
-        scene::Entity* cam = scene.find(camera_);
-        if (!cam) return;
-        const glm::vec3 d = look - eye;
-        const float flat = std::sqrt(d.x * d.x + d.z * d.z);
-        cam->transform.position = eye;
-        // Transform rotation is Y (yaw), then X (pitch): forward = (-sin y, 0, -cos y) at pitch 0.
-        cam->transform.rotation = glm::vec3(glm::degrees(std::atan2(d.y, flat)),
-                                            glm::degrees(std::atan2(-d.x, -d.z)), 0.0f);
+    void remove_menu_bot(scene::Scene& scene) {
+        if (!menu_bot_.empty()) runtime::despawn(scene, menu_bot_);
+        menu_bot_.clear();
     }
 
     uint32_t next_random() {
@@ -574,9 +529,9 @@ private:
 
     // Tap to play (Vlad, Dec 3 2026: fast, the robot yours at once): a fresh board on level 1,
     // score 0, the hunters at home with their release clock starting now. From the menu your
-    // robot appears where it is driving and keeps rolling, steered by you from this tick; the
-    // camera is already behind it. Restart / Play Again start on a random central spawn,
-    // parked (swipe to go).
+    // robot appears behind the camera and drives off after the menu bot, which is taken away,
+    // and the camera blends back behind you (start_behind_menu_bot). Restart / Play Again start
+    // on a random central spawn, parked (swipe to go).
     void new_run(scene::Scene& scene) {
         if (!board_) return;
         const bool from_menu = phase_ == Phase::Menu;
@@ -595,7 +550,8 @@ private:
         ++runs_;
         robots::set_driver(player_, {});
         robots::set_top_speed(player_, player_speed_);
-        if (from_menu) robots::show_follow(kMenuToFollow);  // From the menu camera, right behind.
+        launching_ = false;
+        if (from_menu) start_behind_menu_bot(scene);
         if (!from_menu) {
             rng_ ^= static_cast<uint32_t>(clock_ * 2246822519u) ^ (runs_ * 3266489917u);
             spawn_ = place_player();
@@ -617,6 +573,41 @@ private:
         crash::breadcrumb("run " + std::to_string(runs_) + " started at " + spawn_);
         crash::set_context("level", "1");
         publish();
+    }
+
+    // Tap to play from the menu: your robot on the newest intersection the menu bot went
+    // through at least kBehindCamera metres behind it (else the oldest it remembers behind it),
+    // facing the same way, launched the way the bot went (a driver for that one intersection,
+    // dropped once it rolls: then swipes steer it); the bot goes and the camera blends to you.
+    void start_behind_menu_bot(scene::Scene& scene) {
+        const scene::Entity* bot = scene.find(menu_bot_);
+        const Roam::Step* from = nullptr;
+        if (bot && roam_) {
+            const glm::vec3 at = bot->transform.position;
+            const glm::vec3 ahead = -glm::vec3(scene::world_matrix(scene, *bot)[2]);
+            for (auto it = roam_->steps.rbegin(); it != roam_->steps.rend(); ++it) {
+                const glm::vec3 to = it->position - at;
+                if (glm::dot(glm::vec2(to.x, to.z), glm::vec2(ahead.x, ahead.z)) > 0.0f) continue;  // Ahead.
+                from = &*it;
+                if (glm::length(glm::vec2(to.x, to.z)) >= kBehindCamera) break;
+            }
+        }
+        if (from) {
+            spawn_ = from->node;
+            robots::place_robot(player_, from->node, from->entry);
+            const std::string node = from->node;
+            const robots::Swipe way = from->swipe;
+            robots::set_driver(player_, [node, way](const robots::DriveRequest& r) -> std::optional<robots::Swipe> {
+                if (r.node >= 0 && r.map->nodes()[static_cast<size_t>(r.node)].node->id == node) return way;
+                return std::nullopt;
+            });
+            launching_ = true;
+        } else {
+            spawn_ = place_player();  // No path yet (tapped at once): a spawn, parked.
+        }
+        set_dissolve(scene, player_, 1.0f);
+        remove_menu_bot(scene);
+        robots::show_follow(kMenuToFollow);  // From behind the bot back to behind you.
     }
 
     // The first ticks of a run: your robot (0.25 s) and the hunters (0.6 s) fade in.
@@ -821,9 +812,26 @@ private:
     // The menu's driver for your invisible robot: random exits (never back), heading back
     // towards the middle once past kAttractRadius from it.
     struct Roam {
+        struct Step {  // An intersection it was asked about and the way it chose there.
+            std::string node;
+            int entry = -1;
+            robots::Swipe swipe = robots::Swipe::Up;
+            glm::vec3 position{0.0f};
+        };
         uint32_t rng = 1;
         glm::vec2 centre{0.0f};
+        std::deque<Step> steps;  // Oldest first, the last few.
         std::optional<robots::Swipe> choose(const robots::RailMap& map, int node, int entry) {
+            const std::optional<robots::Swipe> w = pick(map, node, entry);
+            if (w) {
+                const rails::Node& n = *map.nodes()[static_cast<size_t>(node)].node;
+                if (!steps.empty() && steps.back().node == n.id && steps.back().entry == entry) steps.pop_back();
+                steps.push_back({n.id, entry, *w, n.data.position});
+                while (steps.size() > 8) steps.pop_front();
+            }
+            return w;
+        }
+        std::optional<robots::Swipe> pick(const robots::RailMap& map, int node, int entry) {
             if (node < 0) return std::nullopt;
             rng = rng * 1664525u + 1013904223u;
             const uint32_t r = rng >> 8;
@@ -850,13 +858,10 @@ private:
     robots::RailMap map_;           // The maze's rails (spawn ports).
     glm::vec2 centre_{0.0f};        // The middle of the spawns (x, z): the menu keeps near it.
     bool follow_cut_ = false;       // Cut to the follow camera on the next tick.
-    // The menu camera (menu_camera).
-    std::string camera_;            // "Main Camera"'s entity id.
-    std::deque<glm::vec3> trail_;   // The path your robot drove, newest first.
-    bool menu_shot_ = false;        // Show the menu shot once the camera is placed.
-    bool cam_valid_ = false;
-    glm::vec3 eye_{0.0f}, eye_before_{0.0f};    // This tick's and the last tick's eye...
-    glm::vec3 look_{0.0f}, look_before_{0.0f};  // ...and the point it looks at.
+    std::string menu_bot_;          // The menu bot's entity ("" = none).
+    std::shared_ptr<Roam> roam_;    // Its driver's state (the way it went).
+    bool spawn_bot_ = false;        // Spawn the menu bot on the next tick.
+    bool launching_ = false;        // Your robot drives off after the menu bot's way.
     uint32_t rng_ = 1;
     uint32_t menus_ = 0;
     int64_t appear_ = 0;         // Ticks since the run started (the fade-in).

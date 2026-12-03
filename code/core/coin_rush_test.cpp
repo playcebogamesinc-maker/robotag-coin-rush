@@ -626,9 +626,9 @@ void test_run_with_hunters(const scene::Scene& scene, const std::string& content
 }
 
 // The run flow (docs/run-flow.md): the session opens on the menu with every robot invisible,
-// the hunters held at home and your robot driving round by itself under the follow camera
-// (swipes do nothing); Play makes the robot yours at once where it is (it fades in and keeps
-// rolling) and the hunters appear; pause freezes everyone and resume goes on; Menu hides the
+// the hunters and your robot held, and a hidden menu bot driving round under the follow camera
+// (swipes do nothing); Play takes the bot away and starts your robot behind it, driving off,
+// and the hunters appear; pause freezes everyone and resume goes on; Menu hides the
 // robots again; Play from the pause menu starts over on a spawn.
 void test_run_flow(const scene::Scene& scene, const std::string& content,
                    const coin_rush::Maze& /*maze*/) {
@@ -658,10 +658,6 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         const scene::Entity* e = entity(name);
         return e && (!e->material_effect || e->material_effect->dissolve <= 0.01f);
     };
-    const auto camera = [&]() {
-        const scene::Entity* e = entity("Main Camera");
-        return e ? e->transform.position : glm::vec3(-1000.0f);
-    };
     const auto flat = [](glm::vec3 a, glm::vec3 b) {
         return glm::distance(glm::vec2(a.x, a.z), glm::vec2(b.x, b.z));
     };
@@ -678,34 +674,42 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         }
     };
 
+    const auto bot = [&]() -> glm::vec3 {
+        const scene::Entity* e = entity("Menu Bot");
+        return e ? e->transform.position : glm::vec3(-1000.0f);
+    };
+
     std::string model;
     run_for(30, model);
     const glm::vec3 menu_at = player();
-    const glm::vec3 camera_at = camera();
+    const glm::vec3 bot_at = bot();
     const glm::vec3 blinky_at = entity("Blinky") ? entity("Blinky")->transform.position : glm::vec3(0.0f);
     swipe_up();
     run_for(120, model);
     CHECK(field(model, "phase") == "menu", "start: %s", model.c_str());
-    CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde"), "robots seen on the menu");
-    // Your invisible robot drives round by itself (4 m/s: about 8 m in 2 s); the hunters wait.
-    CHECK(flat(player(), menu_at) > 4.0f, "the menu robot didn't roam");
-    // The menu camera rides over it, as high as the follow camera (3.2 m).
-    CHECK(flat(camera(), camera_at) > 4.0f, "the menu camera didn't move");
-    CHECK(std::abs(camera().y - player().y - 3.2f) < 0.5f && flat(camera(), player()) < 2.0f,
-          "menu camera at (%.1f, %.1f, %.1f), robot at (%.1f, %.1f, %.1f)",
-          static_cast<double>(camera().x), static_cast<double>(camera().y), static_cast<double>(camera().z),
-          static_cast<double>(player().x), static_cast<double>(player().y), static_cast<double>(player().z));
+    CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde") && hidden("Menu Bot"),
+          "robots seen on the menu");
+    // The menu bot drives round (4 m/s: about 8 m in 2 s) and the camera follows it; your robot
+    // and the hunters wait.
+    CHECK(entity("Menu Bot") && flat(bot(), bot_at) > 4.0f, "the menu bot didn't roam");
+    CHECK(glm::distance(player(), menu_at) < 0.01f, "your robot moved on the menu");
     CHECK(entity("Blinky") && glm::distance(entity("Blinky")->transform.position, blinky_at) < 0.01f,
           "a hunter moved on the menu");
 
-    const glm::vec3 tap_at = player();
+    const glm::vec3 bot_at_tap = bot();
     session.ui_request("play", "{}");
     run_for(1, model);
     CHECK(field(model, "phase") == "playing", "after Play: %s", model.c_str());
-    run_for(40, model);
-    CHECK(shown("Player"), "the player still hidden after 40 ticks");
+    run_for(10, model);
+    const glm::vec3 start_at = player();
+    CHECK(!entity("Menu Bot"), "the menu bot is still there in play");
+    // Your robot starts behind where the menu bot was (behind the camera) and drives off.
+    CHECK(flat(start_at, bot_at_tap) > 3.0f, "your robot started %.1f m from the menu bot",
+          static_cast<double>(flat(start_at, bot_at_tap)));
+    run_for(50, model);
+    CHECK(shown("Player"), "the player still hidden after 1 s");
     CHECK(shown("Blinky") && shown("Pinky") && shown("Inky") && shown("Clyde"), "hunters hidden in play");
-    CHECK(flat(player(), tap_at) > 1.0f, "the player stopped at the tap");
+    CHECK(flat(player(), start_at) > 1.0f, "your robot didn't drive off after the tap");
 
     swipe_up();
     run_for(60, model);
