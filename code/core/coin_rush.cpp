@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <deque>
 #include <memory>
 #include <optional>
 #include <string>
@@ -19,6 +20,7 @@
 #include "robots/core/robot_motion.hpp"
 #include "robots/core/robots_module.hpp"
 #include "runtime/session.hpp"
+#include "scene/hierarchy.hpp"
 #include "scene/module_component.hpp"
 #include "schema/coin_rush.gen.hpp"
 
@@ -118,6 +120,18 @@ constexpr float kAttractSpeed = 4.0f;  // m/s.
 // It keeps to the middle of the maze: past this many metres from the spawns' centre it only
 // takes exits that head back in, so a run starts central, far from the hunters' corners.
 constexpr float kAttractRadius = 14.0f;
+// The menu's camera (Vlad, Dec 3 2026: "follow the rails just like if there was a robot to
+// follow"; on tap the robot appears behind the camera, which blends back behind it): the
+// scene's "Main Camera", moved by the game, rides over your hidden robot as high as the follow
+// camera (content/robots/coin_rush.camera.json: 3.2 m up) and looks as far ahead as it would
+// from 6 m back (6 + 5 m ahead, 0.8 m up). The engine's follow camera on the hidden robot kept
+// one direction and went through walls (Dec 3 2026), so the game places this one itself.
+constexpr const char* kMenuCamera = "Main Camera";
+constexpr float kMenuBack = 0.0f, kMenuHeight = 3.2f, kMenuAhead = 11.0f, kMenuLookHeight = 0.8f;
+constexpr float kMenuFov = 60.0f;
+constexpr float kMenuSmoothing = 0.12f;  // s: time to close most of the gap.
+constexpr float kTrailStep = 0.25f;      // m between remembered points of the path.
+constexpr float kMenuToFollow = 0.5f;    // s: the blend back behind your robot on tap.
 // Tap to play: your robot appears where it is and is yours at once (it keeps rolling); the
 // hunters appear at home. Both fade in (dissolve) over these many ticks.
 constexpr int64_t kPlayerFadeTicks = 15;   // 0.25 s.
@@ -210,6 +224,9 @@ public:
             }
             if (found > 0) centre_ /= static_cast<float>(found);
         }
+        for (const scene::Entity& e : scene.entities) {
+            if (e.name == kMenuCamera && e.camera && e.parent.empty()) camera_ = e.id;
+        }
         enter_menu(scene);
         publish();
     }
@@ -224,6 +241,10 @@ public:
         if (follow_cut_) {  // Shots are shown from ticks (the constructor is too early).
             follow_cut_ = false;
             robots::show_follow(0.0f);
+        }
+        if (phase_ == Phase::Menu) {
+            menu_camera(scene);
+            return;
         }
         if (appear_ < kHunterFadeTicks && phase_ != Phase::Menu) appear(scene);
         if (phase_ != Phase::Playing) return;
@@ -266,6 +287,12 @@ public:
             runtime::play_effect(std::string("round_") + board_->level_info().colour, player_);
         }
         if (changed) publish();
+    }
+
+    // The menu camera between ticks (smooth at any frame rate).
+    void present(scene::Scene& scene, float alpha) override {
+        if (phase_ != Phase::Menu || !cam_valid_) return;
+        write_camera(scene, glm::mix(eye_before_, eye_, alpha), glm::mix(look_before_, look_, alpha));
     }
 
     // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu".
@@ -439,7 +466,83 @@ private:
             return roam->choose(*r.map, r.node, r.entry);
         });
         robots::set_held(player_, false);
-        follow_cut_ = true;
+        trail_.clear();
+        cam_valid_ = false;
+        menu_shot_ = true;
+    }
+
+    // One tick of the menu camera (see kMenuCamera): the path your robot drove, newest first;
+    // the eye over it kMenuBack metres back, looking ahead of the robot.
+    void menu_camera(scene::Scene& scene) {
+        const scene::Entity* robot = scene.find(player_);
+        if (!robot || camera_.empty()) return;
+        const glm::vec3 at = robot->transform.position;
+        if (!trail_.empty() && glm::distance(at, trail_.front()) > 3.0f) trail_.clear();  // Placed.
+        if (trail_.empty() || glm::distance(at, trail_.front()) >= kTrailStep) trail_.push_front(at);
+        // Ahead: the way it drove the last metre and a half, else the way it faces.
+        const glm::mat4 m = scene::world_matrix(scene, *robot);
+        glm::vec3 ahead = -glm::vec3(m[2]);
+        if (const std::optional<glm::vec3> back = trail_point(1.5f)) {
+            if (glm::distance(at, *back) > 0.5f) ahead = at - *back;
+        }
+        ahead.y = 0.0f;
+        ahead = glm::dot(ahead, ahead) > 1e-6f ? glm::normalize(ahead) : glm::vec3(0, 0, -1);
+        const glm::vec3 up(0.0f, 1.0f, 0.0f);
+        const std::optional<glm::vec3> behind = kMenuBack > 0.0f ? trail_point(kMenuBack) : at;
+        const glm::vec3 eye = (behind ? *behind : at - ahead * kMenuBack) + up * kMenuHeight;
+        const glm::vec3 look = at + up * kMenuLookHeight + ahead * kMenuAhead;
+        if (!cam_valid_) {
+            eye_ = eye;
+            look_ = look;
+            cam_valid_ = true;
+        }
+        eye_before_ = eye_;
+        look_before_ = look_;
+        const float k = 1.0f - std::exp(-runtime::kTickSeconds / kMenuSmoothing);
+        eye_ += (eye - eye_) * k;
+        look_ += (look - look_) * k;
+        write_camera(scene, eye_, look_);
+        // Trim: a little more path than the camera needs.
+        float kept = 0.0f;
+        for (size_t i = 0; i + 1 < trail_.size(); ++i) {
+            kept += glm::distance(trail_[i], trail_[i + 1]);
+            if (kept > kMenuBack + 3.0f) {
+                trail_.resize(i + 2);
+                break;
+            }
+        }
+        if (menu_shot_) {  // After the first placement, so the shot starts in the right place.
+            menu_shot_ = false;
+            runtime::CameraShot shot;
+            shot.kind = runtime::CameraShot::Kind::Fixed;
+            shot.entity = kMenuCamera;
+            shot.fov = kMenuFov;
+            shot.name = "menu";
+            runtime::show_camera_shot(shot);
+        }
+    }
+
+    // The point `distance` metres back along the path (none if the path is shorter).
+    std::optional<glm::vec3> trail_point(float distance) const {
+        float left = distance;
+        for (size_t i = 0; i + 1 < trail_.size(); ++i) {
+            const float d = glm::distance(trail_[i], trail_[i + 1]);
+            if (d >= left) return glm::mix(trail_[i], trail_[i + 1], d > 0.0f ? left / d : 0.0f);
+            left -= d;
+        }
+        return std::nullopt;
+    }
+
+    // "Main Camera" at `eye` looking at `look`.
+    void write_camera(scene::Scene& scene, const glm::vec3& eye, const glm::vec3& look) const {
+        scene::Entity* cam = scene.find(camera_);
+        if (!cam) return;
+        const glm::vec3 d = look - eye;
+        const float flat = std::sqrt(d.x * d.x + d.z * d.z);
+        cam->transform.position = eye;
+        // Transform rotation is Y (yaw), then X (pitch): forward = (-sin y, 0, -cos y) at pitch 0.
+        cam->transform.rotation = glm::vec3(glm::degrees(std::atan2(d.y, flat)),
+                                            glm::degrees(std::atan2(-d.x, -d.z)), 0.0f);
     }
 
     uint32_t next_random() {
@@ -492,6 +595,7 @@ private:
         ++runs_;
         robots::set_driver(player_, {});
         robots::set_top_speed(player_, player_speed_);
+        if (from_menu) robots::show_follow(kMenuToFollow);  // From the menu camera, right behind.
         if (!from_menu) {
             rng_ ^= static_cast<uint32_t>(clock_ * 2246822519u) ^ (runs_ * 3266489917u);
             spawn_ = place_player();
@@ -746,6 +850,13 @@ private:
     robots::RailMap map_;           // The maze's rails (spawn ports).
     glm::vec2 centre_{0.0f};        // The middle of the spawns (x, z): the menu keeps near it.
     bool follow_cut_ = false;       // Cut to the follow camera on the next tick.
+    // The menu camera (menu_camera).
+    std::string camera_;            // "Main Camera"'s entity id.
+    std::deque<glm::vec3> trail_;   // The path your robot drove, newest first.
+    bool menu_shot_ = false;        // Show the menu shot once the camera is placed.
+    bool cam_valid_ = false;
+    glm::vec3 eye_{0.0f}, eye_before_{0.0f};    // This tick's and the last tick's eye...
+    glm::vec3 look_{0.0f}, look_before_{0.0f};  // ...and the point it looks at.
     uint32_t rng_ = 1;
     uint32_t menus_ = 0;
     int64_t appear_ = 0;         // Ticks since the run started (the fade-in).

@@ -30,8 +30,14 @@ with engine request #19, `engine-requests/hidden-robots.md`). The hunters wait a
 Your robot starts on a random central spawn (the run's `spawn` in the model) and drives by
 itself at 4 m/s: a driver (`robots::set_driver`, `Run::Roam`) takes random exits, only ones
 heading back in once more than 14 m from the spawns' centre, so a run starts central, far from
-the hunters' corners. The camera is the normal follow camera behind it ("on top, like
-following the player"; a first version rode at eye height on an invisible rider).
+the hunters' corners. The camera sits behind and above it like the follow camera ("on top, like
+following the player"; a first version rode at eye height on an invisible rider): the game
+moves the scene's `Main Camera` (a Fixed shot) over the hidden robot, 3.2 m up, looking 11 m
+ahead (where the follow camera looks from 6 m back; `Run::menu_camera`, smoothed, moved between
+ticks in `present()`). The engine's own follow camera on the hidden robot kept one direction and
+went through walls (Vlad, Dec 3 2026). On tap the robot appears under and just behind the view,
+and the camera blends back behind it into the follow camera in 0.5 s (Vlad: "spawn behind the
+camera, blend quickly to the correct position").
 
 On tap (`Run::new_run`) the driver goes and your robot's top speed is back: it is yours from
 that tick, rolling on where it was (with no swipe it stops at the next intersection). It fades

@@ -658,6 +658,10 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         const scene::Entity* e = entity(name);
         return e && (!e->material_effect || e->material_effect->dissolve <= 0.01f);
     };
+    const auto camera = [&]() {
+        const scene::Entity* e = entity("Main Camera");
+        return e ? e->transform.position : glm::vec3(-1000.0f);
+    };
     const auto flat = [](glm::vec3 a, glm::vec3 b) {
         return glm::distance(glm::vec2(a.x, a.z), glm::vec2(b.x, b.z));
     };
@@ -677,6 +681,7 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     std::string model;
     run_for(30, model);
     const glm::vec3 menu_at = player();
+    const glm::vec3 camera_at = camera();
     const glm::vec3 blinky_at = entity("Blinky") ? entity("Blinky")->transform.position : glm::vec3(0.0f);
     swipe_up();
     run_for(120, model);
@@ -684,6 +689,12 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde"), "robots seen on the menu");
     // Your invisible robot drives round by itself (4 m/s: about 8 m in 2 s); the hunters wait.
     CHECK(flat(player(), menu_at) > 4.0f, "the menu robot didn't roam");
+    // The menu camera rides over it, as high as the follow camera (3.2 m).
+    CHECK(flat(camera(), camera_at) > 4.0f, "the menu camera didn't move");
+    CHECK(std::abs(camera().y - player().y - 3.2f) < 0.5f && flat(camera(), player()) < 2.0f,
+          "menu camera at (%.1f, %.1f, %.1f), robot at (%.1f, %.1f, %.1f)",
+          static_cast<double>(camera().x), static_cast<double>(camera().y), static_cast<double>(camera().z),
+          static_cast<double>(player().x), static_cast<double>(player().y), static_cast<double>(player().z));
     CHECK(entity("Blinky") && glm::distance(entity("Blinky")->transform.position, blinky_at) < 0.01f,
           "a hunter moved on the menu");
 
