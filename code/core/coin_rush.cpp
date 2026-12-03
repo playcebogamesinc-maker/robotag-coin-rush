@@ -119,11 +119,14 @@ const char* phase_name(Phase phase) {
 // two pass through each other), drives round the deck at this speed taking random exits, and the
 // engine's follow camera follows it (a Follow shot naming it), so the camera moves exactly as
 // it does behind you in play: over the rails, through the junction curves, the robot's place
-// in the middle of the screen. It drives at your robot's top speed, like you would: the follow
-// camera's trail over the rails only grows when a robot drives at least 10 cm a tick (6 m/s),
-// so a slower menu bot (it had 4 m/s) left the camera on a line to its spawn, through the walls
-// (engine request #20, docs/engine-requests/follow-camera-slow-robots.md).
+// in the middle of the screen. Calmer than play (Vlad): 7 m/s instead of your 9.8, and its own
+// camera document (robots/menu.camera.json: softer smoothing, no turn toward junctions, no
+// widening with speed, no framing box). Not slower: the follow camera's trail over the rails
+// only grows when a robot drives at least 10 cm a tick (6 m/s), so a slower menu bot (it had
+// 4 m/s) left the camera on a line to its spawn, through the walls (engine request #20,
+// docs/engine-requests/follow-camera-slow-robots.md).
 constexpr const char* kMenuBotPrefab = "prefabs/menu_bot.prefab.json";
+constexpr float kMenuSpeed = 7.0f;  // m/s; at least 6.5 until engine request #20.
 // It keeps to the middle of the maze: past this many metres from the spawns' centre it only
 // takes exits that head back in, so a run starts central, far from the hunters' corners.
 constexpr float kAttractRadius = 14.0f;
@@ -483,7 +486,7 @@ private:
         const int ports = static_cast<int>(n.ports.size());
         // Steering for it lands on the Robots system's next tick, after it has found the robot.
         robots::place_robot(menu_bot_, spawn, static_cast<int>(next_random() % std::max(ports, 1)));
-        robots::set_top_speed(menu_bot_, player_speed_);
+        robots::set_top_speed(menu_bot_, kMenuSpeed);
         robots::set_held(menu_bot_, false);  // After any "hold everyone" still on its way.
         roam_ = std::make_shared<Roam>();
         roam_->rng = rng_ ^ 0x5bd1e995u;

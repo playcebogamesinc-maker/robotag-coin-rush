@@ -34,7 +34,7 @@ visible. A new run or the menu goes back to the follow camera (`robots::show_fol
   (`hunter_marks.fov`), so framing, speed FOV and the tall-phone FOV don't shift them
   (`docs/markers.md`).
 - The menu (Dec 3 2026, `docs/run-flow.md`): the follow camera behind a hidden menu bot
-  (`prefabs/menu_bot.prefab.json`, your top speed, random exits); on tap your robot starts behind the
+  (`prefabs/menu_bot.prefab.json`, 7 m/s, calm camera `robots/menu.camera.json`, random exits); on tap your robot starts behind the
   camera and drives off, the bot goes, and the view blends back behind you in 0.5 s. The engine's `show_intro` fly-over isn't used: it comes down from above the railway,
   and the level has a ceiling.
 

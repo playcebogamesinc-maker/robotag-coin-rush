@@ -30,11 +30,12 @@ under hidden robots goes with engine request #19, `engine-requests/hidden-robots
 camera follows the **menu bot** (Vlad's idea, Dec 3 2026): `content/prefabs/menu_bot.prefab.json`,
 a robot of its own spawned by the game (`runtime::spawn_prefab`), dissolved from the start,
 silent, no effects, in your robot's contact group `player` (the two pass through each other;
-`Player` has `contact_group` "player" in `main.robots.layer.json`). It drives at your robot's top speed
-(9.8 m/s), like you, with random exits (`Run::Roam`, only ones heading back in once more than 14 m from the spawns'
+`Player` has `contact_group` "player" in `main.robots.layer.json`). It drives at 7 m/s (calmer than your
+9.8, Vlad; not below 6.5 until engine request #20) with random exits (`Run::Roam`, only ones heading back in once more than 14 m from the spawns'
 centre), and a Follow camera shot naming it makes the engine's follow camera ride behind it
 exactly as it does behind you: over the rails, through the junction curves, the robot in the
-middle of the screen. The test (`test_run_flow`) checks that for 10 s of menu: the camera's eye
+middle of the screen. Its own camera document, `robots/menu.camera.json`, is calmer than
+play's: smoothing 0.2 s, no turn toward junctions, no widening with speed, no framing box. The test (`test_run_flow`) checks that for 10 s of menu: the camera's eye
 stays over the path the bot drove (within 1.2 m), 3 to 9 m from it, the bot within 35 degrees of
 the view's middle; and the same behind you after the tap.
 

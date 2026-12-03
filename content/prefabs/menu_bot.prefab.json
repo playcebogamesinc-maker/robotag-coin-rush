@@ -7,12 +7,12 @@
       "name": "Menu Bot",
       "components": {
         "Robot": {
-          "top_speed": 9.8,
+          "top_speed": 7.0,
           "player": false,
           "contact_group": "player",
           "bounce": false,
           "hit_flash": false,
-          "camera": "robots/coin_rush.camera.json"
+          "camera": "robots/menu.camera.json"
         },
         "MaterialEffect": {
           "dissolve": 1.0

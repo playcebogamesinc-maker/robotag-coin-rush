@@ -727,7 +727,7 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(field(model, "phase") == "menu", "start: %s", model.c_str());
     CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde") && hidden("Menu Bot"),
           "robots seen on the menu");
-    // The menu bot drives round (at your speed, 9.8 m/s) and the camera follows it; your robot
+    // The menu bot drives round (7 m/s) and the camera follows it; your robot
     // and the hunters wait.
     CHECK(entity("Menu Bot") && flat(bot(), bot_at) > 4.0f, "the menu bot didn't roam");
     CHECK(glm::distance(player(), menu_at) < 0.01f, "your robot moved on the menu");
