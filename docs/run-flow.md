@@ -28,7 +28,9 @@ No countdown. On the menu no robot is seen: they are held and fully dissolved (`
 dissolve 1; the faint contact patch under them goes with engine request #19,
 `engine-requests/hidden-robots.md`). The camera is the scene's `Main Camera`, shown as a Fixed
 shot, riding the "ghost": the game's own `robots::Rider` on the maze's rails (no robot, no
-contacts) that starts on a random central spawn and takes random exits at 3.5 m/s. The camera
+contacts) that starts on a random central spawn and takes random exits at 3.5 m/s, keeping to
+the middle of the maze (more than 14 m from the spawns' centre it takes only exits heading back
+in), so a run still starts central, far from the hunters' corners. The camera
 sits 1.55 m over it, tipped down 9°, its view turning after the rails with a lag; `present()`
 moves it between ticks so it is smooth at any frame rate. Riding the rails keeps it in the
 corridors and under the ceiling.

@@ -110,6 +110,10 @@ constexpr float kAttractEye = 1.55f;       // Eye over the rail, m (robots are ~
 constexpr float kAttractPitch = -9.0f;     // Degrees, looking down the corridor.
 constexpr float kAttractTurn = 2.5f;       // How fast the view turns after the rails (1/s).
 constexpr float kAttractFov = 62.0f;
+// The ghost keeps to the middle of the maze: past this many metres from the spawns' centre it
+// only takes exits that head back in. Your robot starts where it went, so the run starts
+// central like before, far from the hunters' corners.
+constexpr float kAttractRadius = 14.0f;
 // The intro: the ghost slows down to this, your robot (placed at the last intersection the
 // camera passed, so behind it) catches up and drives under it; once it is this far in front
 // the camera blends back into the follow camera, and play starts when the blend is done.
@@ -200,6 +204,14 @@ public:
             paths_.emplace(maze_->graph);
             walls_ = wall_rects(scene);
             map_.build(maze_->graph);
+            int found = 0;
+            for (const std::string& id : maze_->spawns) {
+                if (const rails::Node* n = maze_->graph.find_node(id)) {
+                    centre_ += glm::vec2(n->data.position.x, n->data.position.z);
+                    ++found;
+                }
+            }
+            if (found > 0) centre_ /= static_cast<float>(found);
         }
         for (const scene::Entity& e : scene.entities) {
             if (e.name == kAttractCamera && e.camera && e.parent.empty()) camera_ = e.id;
@@ -455,18 +467,39 @@ private:
         const uint32_t r = next_random();
         std::swap(order[0], order[r % 3]);
         std::swap(order[1], order[1 + (r / 3) % 2]);
+        // Far from the middle: exits heading back in first, the others only if none does.
+        const auto inward = [&](int node, int entry, robots::Swipe w) {
+            const int exit = map_.resolve(node, entry, w);
+            if (exit < 0) return false;
+            const rails::Node& n = *map_.nodes()[static_cast<size_t>(node)].node;
+            const glm::vec2 at(n.data.position.x, n.data.position.z);
+            if (glm::distance(at, centre_) <= kAttractRadius) return true;
+            const glm::vec3 dir = rails::port_direction(n, exit);
+            return glm::dot(glm::vec2(dir.x, dir.z), centre_ - at) > 0.0f;
+        };
         if (ghost_.parked) {
             const int node = ghost_.node, entry = ghost_.entry;
-            for (robots::Swipe w : order) {
-                const int exit = map_.resolve(node, entry, w);
-                if (exit < 0 || !robots::swipe_accepted(robots::swipe(map_, ghost_, w))) continue;
-                last_stop_ = {node, entry};
-                route_->push_back({map_.nodes()[static_cast<size_t>(node)].node->id, exit});
-                break;
+            for (int pass = 0; pass < 2; ++pass) {
+                bool went = false;
+                for (robots::Swipe w : order) {
+                    const int exit = map_.resolve(node, entry, w);
+                    if (exit < 0 || (pass == 0 && !inward(node, entry, w))) continue;
+                    if (!robots::swipe_accepted(robots::swipe(map_, ghost_, w))) continue;
+                    last_stop_ = {node, entry};
+                    route_->push_back({map_.nodes()[static_cast<size_t>(node)].node->id, exit});
+                    went = true;
+                    break;
+                }
+                if (went) break;
             }
-        } else if (!ghost_.plan && robots::next_stop_ahead(map_, ghost_)) {
-            for (robots::Swipe w : order) {
-                if (robots::swipe_accepted(robots::swipe(map_, ghost_, w))) break;
+        } else if (!ghost_.plan) {
+            if (const std::optional<robots::StopAhead> ahead = robots::next_stop_ahead(map_, ghost_)) {
+                for (int pass = 0; pass < 2 && !ghost_.plan; ++pass) {
+                    for (robots::Swipe w : order) {
+                        if (pass == 0 && !inward(ahead->node, ahead->entry, w)) continue;
+                        if (robots::swipe_accepted(robots::swipe(map_, ghost_, w))) break;
+                    }
+                }
             }
         }
         if (ghost_.plan) pending_ = *ghost_.plan;
@@ -827,6 +860,7 @@ private:
     Stop last_stop_;                // The last intersection it went through (your robot starts there).
     std::shared_ptr<std::deque<Turn>> route_ = std::make_shared<std::deque<Turn>>();
     std::string camera_;            // "Main Camera"'s entity id.
+    glm::vec2 centre_{0.0f};        // The middle of the spawns (x, z): the ghost keeps near it.
     bool show_attract_ = false;     // Show the attract shot on the next tick.
     bool cam_valid_ = false;
     glm::vec3 eye_{0.0f}, eye_before_{0.0f};  // This tick's and the last tick's eye...
