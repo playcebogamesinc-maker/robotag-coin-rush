@@ -1,0 +1,17 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 1,
+  "loop": true,
+  "duration": 1.0,
+  "emitters": [
+    {
+      "emitter": "fx/wheel_sparks.emitter.json",
+      "offset": [
+        0.0,
+        -0.23,
+        0.0
+      ]
+    }
+  ]
+}

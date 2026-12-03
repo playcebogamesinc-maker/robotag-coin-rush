@@ -1,0 +1,16 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 0,
+  "cooldown": 0.15,
+  "emitters": [
+    {
+      "emitter": "fx/junction_spark.emitter.json",
+      "offset": [
+        0.0,
+        -0.23,
+        0.0
+      ]
+    }
+  ]
+}
