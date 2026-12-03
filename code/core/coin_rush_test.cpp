@@ -51,12 +51,16 @@ std::string run_model(runtime::Session& session, std::string last = "") {
     return last;
 }
 
-// Presses Play on the start screen and waits out the 3-2-1: the run is on.
+std::string field(const std::string& json, const std::string& name);
+
+// Taps Play and waits out the intro (your robot rolls in, the camera settles behind it): the
+// run is on. The intro takes a few seconds, never more than about 8.
 std::string start_playing(runtime::Session& session, std::string model = "") {
     session.ui_request("play", "{}");
-    for (int i = 0; i < 3 * 60 + 1; ++i) {
+    for (int i = 0; i < 10 * 60; ++i) {
         session.tick();
         model = run_model(session, model);
+        if (i > 0 && field(model, "phase") == "playing") break;
     }
     return model;
 }
@@ -551,21 +555,20 @@ void test_run_with_hunters(const scene::Scene& scene, const std::string& content
     };
     std::vector<glm::vec3> homes;
     for (const char* n : names) homes.push_back(where(n));
-    const auto moved = [&](int i) { return glm::distance(where(names[i]), homes[i]) > 0.5f; };
 
     std::string model = start_playing(session);
+    CHECK(field(model, "phase") == "playing", "the intro didn't end: %s", model.c_str());
     int caught_tick = -1;
-    bool held_early = true, blinky_first = false;
+    bool near_home = true;
     for (int i = 0; i < 120 * 60 && caught_tick < 0; ++i) {
         session.tick();
         model = run_model(session, model);
-        if (i == 50) held_early = !moved(0) && !moved(1) && !moved(2) && !moved(3);
-        if (i == 120) blinky_first = moved(0) && !moved(1) && !moved(2) && !moved(3);
+        // Before its release a hunter drives about at home (since the intro, Dec 3 2026).
+        for (int k = 0; k < 4 && i < 50; ++k) near_home = near_home && glm::distance(where(names[k]), homes[k]) < 30.0f;
         if (model.find("\"caught\":true") != std::string::npos) caught_tick = i;
     }
     CHECK(model.find("\"hunters\":4") != std::string::npos, "run model: %s", model.c_str());
-    CHECK(held_early, "a hunter left home before its release");
-    CHECK(blinky_first, "Blinky isn't the only one out after 2 s");
+    CHECK(near_home, "a hunter left home before its release");
     for (const robots::ContactEvent& c : robots::contact_log()) {
         CHECK(!(coin_rush::hunter_from_name(c.a) && coin_rush::hunter_from_name(c.b)),
               "%s touched %s: hunters must pass through each other", c.a.c_str(), c.b.c_str());
@@ -599,14 +602,21 @@ void test_run_with_hunters(const scene::Scene& scene, const std::string& content
     session.stop();
 }
 
-// The run flow (docs/run-flow.md): the session opens on the start screen with everything held
-// (swipes do nothing); Play counts 3-2-1 with everything frozen, then the player is on a central
-// spawn and drives; pause freezes everyone and resume goes on; Play from the pause menu starts
-// over on a random spawn.
+// The run flow (docs/run-flow.md): the session opens on the menu with every robot held and
+// invisible while the camera roams the deck (swipes do nothing); Play starts the intro (your
+// robot appears and drives on its own, the hunters appear) and play follows once the camera is
+// behind you; pause freezes everyone and resume goes on; Menu hides the robots again; Play
+// from the pause menu starts over somewhere else.
 void test_run_flow(const scene::Scene& scene, const std::string& content,
                    const coin_rush::Maze& maze) {
     runtime::Session session;
     session.start(scene, content);
+    const auto entity = [&](const std::string& name) -> const scene::Entity* {
+        for (const scene::Entity& e : session.scene().entities) {
+            if (e.name == name) return &e;
+        }
+        return nullptr;
+    };
     const auto player = [&]() -> glm::vec3 {
         for (const scene::Entity& e : session.scene().entities) {
             for (const auto& box : e.module_components) {
@@ -616,6 +626,18 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
             }
         }
         return glm::vec3(-1000.0f);
+    };
+    const auto hidden = [&](const std::string& name) {
+        const scene::Entity* e = entity(name);
+        return e && e->material_effect && e->material_effect->dissolve >= 0.99f;
+    };
+    const auto shown = [&](const std::string& name) {
+        const scene::Entity* e = entity(name);
+        return e && (!e->material_effect || e->material_effect->dissolve <= 0.01f);
+    };
+    const auto camera = [&]() {
+        const scene::Entity* e = entity("Main Camera");
+        return e ? e->transform.position : glm::vec3(-1000.0f);
     };
     const auto node_at = [&](const std::string& id) {
         for (const rails::Node& n : maze.graph.nodes) {
@@ -642,29 +664,36 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     std::string model;
     run_for(30, model);
     const glm::vec3 menu_at = player();
+    const glm::vec3 camera_at = camera();
     swipe_up();
     run_for(120, model);
     CHECK(field(model, "phase") == "menu", "start: %s", model.c_str());
-    CHECK(glm::distance(player(), menu_at) < 0.01f, "the player drove on the start screen");
+    CHECK(glm::distance(player(), menu_at) < 0.01f, "the player drove on the menu");
+    CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde"), "robots seen on the menu");
+    // The camera rides the rails at eye height (3.5 m/s: about 7 m in 2 s).
+    CHECK(glm::distance(camera(), camera_at) > 4.0f, "the menu camera didn't roam");
+    CHECK(std::abs(camera().y - 1.55f) < 0.3f, "menu camera at height %.2f", static_cast<double>(camera().y));
 
     session.ui_request("play", "{}");
     run_for(1, model);
-    CHECK(field(model, "phase") == "countdown" && field(model, "countdown") == "3",
-          "after Play: %s", model.c_str());
+    CHECK(field(model, "phase") == "intro", "after Play: %s", model.c_str());
     const std::string spawn = field(model, "spawn");
     CHECK(!spawn.empty(), "no spawn: %s", model.c_str());
-    swipe_up();
-    run_for(60, model);
-    CHECK(field(model, "countdown") == "2", "1 s into the countdown: %s", model.c_str());
-    const glm::vec3 counting_at = player();
-    CHECK(flat(counting_at, node_at(spawn)) < 0.5f, "the player isn't on spawn %s", spawn.c_str());
-    run_for(120, model);
-    CHECK(field(model, "phase") == "playing", "after 3 s: %s", model.c_str());
-    CHECK(glm::distance(player(), counting_at) < 0.01f, "the player moved in the countdown");
+    run_for(5, model);
+    CHECK(shown("Player"), "the player is still hidden in the intro");
+    CHECK(flat(player(), node_at(spawn)) < 2.0f, "the player didn't start on %s", spawn.c_str());
+    int intro = 6;
+    while (field(model, "phase") == "intro" && intro < 10 * 60) {
+        run_for(1, model);
+        ++intro;
+    }
+    std::printf("coin_rush_test: the intro took %.1f s\n", intro / 60.0);
+    CHECK(field(model, "phase") == "playing", "after the intro: %s", model.c_str());
+    CHECK(shown("Blinky") && shown("Pinky") && shown("Inky") && shown("Clyde"), "hunters hidden in play");
+    CHECK(flat(player(), node_at(spawn)) > 3.0f, "the player didn't drive in the intro");
 
     swipe_up();
     run_for(60, model);
-    CHECK(flat(player(), counting_at) > 1.0f, "the player didn't drive after the countdown");
     session.ui_request("pause", "{}");
     run_for(2, model);
     CHECK(field(model, "phase") == "paused", "after pause: %s", model.c_str());
@@ -672,13 +701,14 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     run_for(120, model);
     CHECK(glm::distance(player(), paused_at) < 0.01f, "the player moved while paused");
     session.ui_request("menu", "{}");  // The pause menu's Menu button.
-    run_for(1, model);
+    run_for(2, model);
     CHECK(field(model, "phase") == "menu", "pause -> menu: %s", model.c_str());
+    CHECK(hidden("Player") && hidden("Inky"), "robots seen on the menu after a run");
 
     std::set<std::string> spawns;
     for (int run = 0; run < 8; ++run) {
-        session.ui_request("play", "{}");
-        run_for(3 * 60 + 1 + run * 7, model);
+        run_for(run * 7, model);
+        model = start_playing(session, model);
         CHECK(field(model, "phase") == "playing" && field(model, "score") == "0", "run %d: %s", run,
               model.c_str());
         spawns.insert(field(model, "spawn"));
@@ -791,8 +821,7 @@ void test_marks_model(const scene::Scene& scene, const std::string& content,
     };
     run_for(10);
     CHECK(marks.empty(), "marks sent on the start screen: %s", marks.c_str());
-    session.ui_request("play", "{}");
-    run_for(3 * 60 + 10);  // The countdown.
+    start_playing(session);  // The intro.
     for (int s = 0; s < 8; ++s) {  // Hunters leave home and come closer: judged every second.
         run_for(60);
         check_listed();

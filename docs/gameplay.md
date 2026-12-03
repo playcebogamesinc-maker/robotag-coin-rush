@@ -12,7 +12,7 @@ It keeps everything that makes RoboTag feel like RoboTag: rail movement, swipe t
 
 ## Core loop
 
-1. A 3-2-1 countdown plays. You spawn at a random intersection near the centre of the maze.
+1. On the menu the camera roams the empty maze by itself. Tap to play: your robot rolls in under the camera and drives on, the hunters appear at home, and the camera settles behind you (no countdown; Vlad, Dec 3 2026).
 2. The hunters leave their homes one by one and start hunting.
 3. You collect coins along the rails, weighing the shortest route against where the hunters are heading.
 4. When the last coin is gone, the level is cleared. Every coin respawns in the same spot, in a new colour and worth twice as much, and the hunters speed up.
@@ -87,7 +87,7 @@ The map is a single hand-built labyrinth of rails and walls. Its layout decides 
 ## Run flow
 
 1. **Enter** from the Events tab in the main menu. The event runs fully offline, with no matchmaking.
-2. **Countdown.** A full-screen dark overlay shows 3-2-1 while everything is frozen.
+2. **Intro** (Dec 3 2026, replacing a 3-2-1 countdown). The menu's camera roams the empty maze; on "Tap to play" your robot appears behind it and drives after it on its own, the hunters appear at home and drive about there, keeping away from you, and the camera lets your robot pass and settles behind it. Then the hunter badges appear and the release clock starts ([run-flow.md](run-flow.md)).
 3. **Level 1 starts.** The player can move, and the hunters begin their staggered release.
 4. **Level clear.** The last coin is collected. The coins respawn in the next colour, the point value doubles, the hunters get faster, and play carries on.
 5. **End of run.** It's either Caught!, when a hunter touches you on any level, or Cleared!, when you collect the last coin of level 5. Everything freezes.
@@ -99,8 +99,9 @@ Pausing freezes the player and the hunters. Closing the pause menu never revives
 
 The HUD is kept minimal so the maze stays the focus.
 
-- **Score.** The only running number on screen.
-- **Premove arrow.** Shows your queued turn.
+- **Round progress** (Dec 3 2026). Top left, the share of this round's platforms lit, in per cent, in the round's colour. The score shows on the pause and results screens.
+- **Premove arrow.** Top centre, a bare see-through arrow for your queued turn.
+- **Pause.** Top right, the only button.
 - **Hunter markers** (Nov 30 2026, replacing a hold-to-view map that failed playtests; [markers.md](markers.md)). Every hunter within 42 m along the rails has one badge in its colour; farther ones have none (it fades out and back in). Off screen it sticks to the screen edge where the robot would come on screen (behind you = the bottom edge) with a pointer; the closer the hunter (along the rails), the bigger the badge. No distance numbers. On screen it floats over the robot, hollow when a wall hides it. A hunter that is close and coming makes its edge of the screen glow.
 - **No map or minimap.** Players watched the minimap instead of the game; the markers replace both.
 

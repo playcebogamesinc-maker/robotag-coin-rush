@@ -1,14 +1,14 @@
 {
     "colors": {
-        "background": "#0b1220",
-        "surface": "#101b2e",
-        "surfaceAlt": "#18243a",
-        "border": "#e0912a",
-        "text": "#f1f4f9",
-        "textMuted": "#8b97aa",
-        "primary": "#ff9d1e",
-        "primaryText": "#1b1206",
-        "overlay": "#03060cb8"
+        "background": "#05070a",
+        "surface": "#0a0d12",
+        "surfaceAlt": "#151a22",
+        "border": "#ffffff24",
+        "text": "#f4f6fa",
+        "textMuted": "#9aa3b2",
+        "primary": "#f4f6fa",
+        "primaryText": "#0a0d12",
+        "overlay": "#05070acc"
     },
     "text": {
         "label": { "fontSize": 17, "fontWeight": 700, "fontFamily": "Rajdhani" },

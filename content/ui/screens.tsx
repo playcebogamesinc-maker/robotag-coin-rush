@@ -1,7 +1,9 @@
-// The run flow's screens in the UI style (style.tsx): start screen, countdown, pause menu and
-// results. Each is a full-screen dim backdrop that takes touches (so swipes don't reach the game
-// behind it) with a navy panel on top: icon box, orange kicker, bold title, text, numbered stat
-// rows, buttons.
+// The run flow's screens (docs/run-flow.md), minimal (Vlad, Dec 3 2026; style.tsx):
+//   - Menu: the camera roams the empty deck by itself; only the title at the top and a
+//     "Tap to play" pill at the bottom. A tap anywhere starts the run.
+//   - Intro (the robots roll in, the camera settles behind yours): nothing on screen.
+//   - Paused: a glass card with the score, the round, Resume / Restart / Menu and the settings.
+//   - Over: Caught! (in the hunter's colour) or Cleared!, the score, the best, Play again / Menu.
 import {
     keyframes,
     useModel,
@@ -9,12 +11,17 @@ import {
     setCameraSettings,
     setControls,
     setVolumes,
+    createSignal,
+    SafeArea,
     Show,
     Slider,
     Toggle,
     type ControlsModel,
     type ElementProps,
 } from "@robotag/ui";
+import { kHunterColors } from "./markers";
+import { roundPercent } from "./hud";
+import { Display, Divider, Label, PillButton, RoundDots, grouped, kFont, kUi, pressFeedback, roundColor } from "./style";
 
 declare module "@robotag/ui" {
     interface Models {
@@ -22,26 +29,9 @@ declare module "@robotag/ui" {
         camera_settings: { shake: number }; // The player's camera settings (engine M34).
     }
 }
-import { kHunterColors } from "./markers";
-import {
-    ActionButton,
-    Body,
-    Byline,
-    Frame,
-    IconBox,
-    Kicker,
-    RoundBars,
-    StatRow,
-    Title,
-    grouped,
-    kRoundNames,
-    kFont,
-    kUi,
-    roundColor,
-} from "./style";
 
-// `light`: the results, so the win orbit / catch punch-in stays visible behind the card.
-function Backdrop(props: { dark?: boolean; light?: boolean; children?: ElementProps["children"] }) {
+// A full-screen layer that takes touches (so swipes don't reach the game behind it).
+function Scrim(props: { color?: string; onPress?: () => void; children?: ElementProps["children"] }) {
     return (
         <view
             style={{
@@ -50,152 +40,116 @@ function Backdrop(props: { dark?: boolean; light?: boolean; children?: ElementPr
                 top: 0,
                 right: 0,
                 bottom: 0,
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 20,
-                backgroundColor: props.dark ? kUi.backdropDark : props.light ? "#03060c59" : kUi.backdrop,
+                backgroundColor: props.color ?? "#00000000",
+                transition: "opacity:0.3",
+                enter: { opacity: 0 },
+                exit: { opacity: 0 },
             }}
-            onPress={() => {}}
+            onPress={props.onPress ?? (() => {})}
         >
             {props.children}
         </view>
     );
 }
 
+// The centred glass card of the pause and results screens.
 function Card(props: { children?: ElementProps["children"] }) {
     return (
-        <Frame
-            style={{
-                alignSelf: "stretch",
-                maxWidth: 420,
-                padding: 20,
-                gap: 14,
-                shadowColor: "#000000aa",
-                shadowY: 8,
-                shadowBlur: 24,
-                transition: "opacity:0.25 transform:0.4",
-                transitionEasing: "spring",
-                enter: { opacity: 0, translateY: 28, scale: 0.97 },
-            }}
-        >
-            {props.children}
-        </Frame>
-    );
-}
-
-// Icon box + kicker over a title: every card's header.
-function Header(props: { kicker: string; title: string; titleColor?: string; icon: ElementProps["children"] }) {
-    return (
-        <view style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-            <IconBox size={44}>{props.icon}</IconBox>
-            <view style={{ flex: 1, gap: 2 }}>
-                <Kicker text={props.kicker} />
-                <Title text={props.title} color={props.titleColor} />
+        <SafeArea style={{ flex: 1 }}>
+            {/* SafeArea sets its own padding: the side margin goes on a view inside it. */}
+            <view style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 }}>
+            <view
+                style={{
+                    alignSelf: "stretch",
+                    maxWidth: 380,
+                    paddingHorizontal: 24,
+                    paddingVertical: 26,
+                    gap: 18,
+                    alignItems: "center",
+                    borderRadius: 28,
+                    backgroundColor: kUi.glass,
+                    borderColor: kUi.line,
+                    borderWidth: 1,
+                    shadowColor: "#00000099",
+                    shadowY: 10,
+                    shadowBlur: 30,
+                    transition: "opacity:0.25 transform:0.4",
+                    transitionEasing: "spring",
+                    enter: { opacity: 0, translateY: 24, scale: 0.97 },
+                }}
+            >
+                {props.children}
             </view>
-        </view>
+            </view>
+        </SafeArea>
     );
 }
 
-// A platform seen from above: a glowing plate in a dark frame (the game's buttons).
-function PlatformIcon(props: { color?: string }) {
-    return (
-        <view style={{ width: 14, height: 24, borderRadius: 3, borderColor: kUi.rim, borderWidth: 1.5, padding: 2 }}>
-            <view style={{ flex: 1, borderRadius: 1.5, backgroundColor: props.color ?? kUi.accent }} />
-        </view>
-    );
-}
-
-function HunterIcon(props: { color: string }) {
-    return <image src="ui/icons/hunter_head.png" style={{ width: 26, height: 26, tintColor: props.color }} />;
-}
-
-function PauseIcon() {
-    return (
-        <view style={{ flexDirection: "row", gap: 5 }}>
-            <view style={{ width: 5, height: 18, borderRadius: 1.5, backgroundColor: kUi.accent }} />
-            <view style={{ width: 5, height: 18, borderRadius: 1.5, backgroundColor: kUi.accent }} />
-        </view>
-    );
-}
+// The pill breathes slowly so the eye finds it.
+const kBreathe = keyframes({ 0: { opacity: 1, scale: 1 }, 0.5: { opacity: 0.7, scale: 0.97 }, 1: { opacity: 1, scale: 1 } }, { duration: 2.4, repeat: "infinite" });
 
 export function StartScreen() {
     const run = useModel("run");
+    const best = () => run()?.best ?? 0;
+    const start = () => {
+        pressFeedback("medium");
+        request("play");
+    };
     return (
         <Show when={(run()?.phase ?? "menu") === "menu"}>
-            <Backdrop>
-                <Card>
-                    <Header kicker="Robotag arcade" title="Coin Rush" icon={<PlatformIcon />} />
-                    <Body text="Roll over the platforms to light them up. Light every one to clear the round: five rounds, five colours. Four hunters are on your trail, and one touch ends the run." />
-                    <RoundBars level={5} width={24} />
-                    <Byline text="Swipe to steer" />
-                    <Show when={(run()?.best ?? 0) > 0}>
-                        <StatRow index={1} label="Best score" value={grouped(run()?.best ?? 0)} />
-                    </Show>
-                    <ActionButton title="Play" primary onPress={() => request("play")} />
-                </Card>
-            </Backdrop>
+            <Scrim onPress={start}>
+                {/* Darker at the top and bottom so the words read over the moving deck. */}
+                <view style={{ position: "absolute", left: 0, right: 0, top: 0, height: 220, backgroundColor: "#05070aa6", backgroundGradientColor: "#05070a00" }} />
+                <view style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 260, backgroundColor: "#05070a00", backgroundGradientColor: "#05070ab3" }} />
+                <SafeArea style={{ flex: 1, alignItems: "center" }}>
+                    <view style={{ marginTop: 56, alignItems: "center", gap: 6 }}>
+                        <Display text="COIN RUSH" size={52} />
+                        <RoundDots level={5} size={5} />
+                        <Show when={best() > 0}>
+                            <view style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 6 }}>
+                                <Label text="Best" />
+                                <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 18, fontWeight: 700, fontVariant: "tabular-nums" }}>{grouped(best())}</text>
+                            </view>
+                        </Show>
+                    </view>
+                    <view style={{ flex: 1 }} />
+                    <view
+                        style={{
+                            marginBottom: 56,
+                            paddingHorizontal: 34,
+                            height: 54,
+                            borderRadius: 27,
+                            alignItems: "center",
+                            justifyContent: "center",
+                            backgroundColor: kUi.white,
+                            shadowColor: "#00000080",
+                            shadowY: 6,
+                            shadowBlur: 18,
+                            animation: kBreathe,
+                        }}
+                        onPress={start}
+                    >
+                        <text style={{ color: kUi.ink, fontFamily: kFont, fontSize: 20, fontWeight: 700 }}>TAP TO PLAY</text>
+                    </view>
+                </SafeArea>
+            </Scrim>
         </Show>
     );
 }
 
-// Each second of the 3-2-1 pops in and settles.
-const kTick = keyframes({ 0: { scale: 1.25, opacity: 0.6 }, 0.25: { scale: 1, opacity: 1 }, 1: { scale: 0.96, opacity: 1 } }, { duration: 1, repeat: "infinite" });
-
-export function Countdown() {
-    const run = useModel("run");
-    return (
-        <Show when={run()?.phase === "countdown"}>
-            <Backdrop dark>
-                <view style={{ alignItems: "center", gap: 14 }}>
-                    <Kicker text="Get ready" style={{ fontSize: 13 }} />
-                    <Frame radius={14} style={{ width: 150, height: 150, alignItems: "center", justifyContent: "center" }}>
-                        <text
-                            style={{
-                                color: kUi.text,
-                                fontFamily: kFont,
-                                fontSize: 110,
-                                fontWeight: 700,
-                                textShadowColor: kUi.accent,
-                                textShadowBlur: 16,
-                                animation: kTick,
-                            }}
-                        >
-                            {String(run()?.countdown ?? 3)}
-                        </text>
-                    </Frame>
-                    <Kicker text="Swipe to steer" color={kUi.muted} />
-                </view>
-            </Backdrop>
-        </Show>
-    );
-}
-
-// Score, round and platforms lit: the pause menu's and the results' rows.
-function RunStats(props: { results?: boolean }) {
+// Score big, with the round reached and how far into it.
+function ScoreBlock(props: { label: string }) {
     const run = useModel("run");
     const level = () => run()?.level ?? 1;
-    const total = () => run()?.platforms ?? 0;
-    const lit = () => total() - (run()?.coins_left ?? 0);
+    const percent = () => (run()?.won ? 100 : roundPercent(run()?.platforms ?? 0, run()?.coins_left ?? 0));
     return (
-        <view style={{ alignSelf: "stretch", gap: 6 }}>
-            <StatRow index={1} label="Score" value={grouped(run()?.score ?? 0)} highlight={props.results} />
-            <StatRow
-                index={2}
-                label={props.results ? "Round reached" : "Round"}
-                value={`${level()} / 5  ${kRoundNames[level() - 1] ?? ""}`}
-                color={roundColor(level())}
-            />
-            <Show
-                when={props.results}
-                fallback={<StatRow index={3} label="Platforms lit" value={`${lit()} / ${total()}`} />}
-            >
-                <Show
-                    when={run()?.new_best}
-                    fallback={<StatRow index={3} label="Best" value={grouped(run()?.best ?? 0)} />}
-                >
-                    <StatRow index={3} label="New best!" value={grouped(run()?.best ?? 0)} color={kUi.accent} highlight />
-                </Show>
-            </Show>
+        <view style={{ alignItems: "center", gap: 4 }}>
+            <Label text={props.label} />
+            <Display text={grouped(run()?.score ?? 0)} size={58} style={{ lineHeight: 60 }} />
+            <view style={{ flexDirection: "row", gap: 10, alignItems: "center", marginTop: 4 }}>
+                <RoundDots level={level()} />
+                <text style={{ color: roundColor(level()), fontFamily: kFont, fontSize: 16, fontWeight: 700, fontVariant: "tabular-nums" }}>{`${percent()}%`}</text>
+            </view>
         </view>
     );
 }
@@ -204,8 +158,8 @@ function RunStats(props: { results?: boolean }) {
 // shake (some players get motion sick), vibration.
 function SettingRow(props: { label: string; children?: ElementProps["children"] }) {
     return (
-        <view style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 34 }}>
-            <text style={{ width: 96, color: kUi.body, fontFamily: kFont, fontSize: 14, fontWeight: 600 }}>{props.label.toUpperCase()}</text>
+        <view style={{ flexDirection: "row", alignItems: "center", gap: 12, height: 36 }}>
+            <Label text={props.label} style={{ width: 92, color: kUi.text }} />
             <view style={{ flex: 1, alignItems: "flex-end" }}>{props.children}</view>
         </view>
     );
@@ -216,15 +170,15 @@ function Settings() {
     const controls = useModel("controls");
     const camera = useModel("camera_settings");
     return (
-        <view style={{ alignSelf: "stretch", gap: 2, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, backgroundColor: kUi.row }}>
+        <view style={{ alignSelf: "stretch", gap: 2, transition: "opacity:0.2", enter: { opacity: 0 } }}>
             <SettingRow label="Music">
-                <Slider value={audio()?.music ?? 1} color={kUi.accent} style={{ alignSelf: "stretch" }} onChange={(v) => setVolumes({ music: v })} />
+                <Slider value={audio()?.music ?? 1} color={kUi.white} style={{ alignSelf: "stretch" }} onChange={(v) => setVolumes({ music: v })} />
             </SettingRow>
             <SettingRow label="Effects">
-                <Slider value={audio()?.sfx ?? 1} color={kUi.accent} style={{ alignSelf: "stretch" }} onChange={(v) => setVolumes({ sfx: v })} />
+                <Slider value={audio()?.sfx ?? 1} color={kUi.white} style={{ alignSelf: "stretch" }} onChange={(v) => setVolumes({ sfx: v })} />
             </SettingRow>
-            <SettingRow label="Camera shake">
-                <Slider value={camera()?.shake ?? 1} color={kUi.accent} style={{ alignSelf: "stretch" }} onChange={(v) => setCameraSettings({ shake: v })} />
+            <SettingRow label="Shake">
+                <Slider value={camera()?.shake ?? 1} color={kUi.white} style={{ alignSelf: "stretch" }} onChange={(v) => setCameraSettings({ shake: v })} />
             </SettingRow>
             <SettingRow label="Vibration">
                 <Toggle value={controls()?.vibration ?? true} onChange={(on) => setControls({ vibration: on })} />
@@ -235,18 +189,37 @@ function Settings() {
 
 export function PauseMenu() {
     const run = useModel("run");
+    const [settings, setSettings] = createSignal(false);
     return (
         <Show when={run()?.phase === "paused"}>
-            <Backdrop>
+            <Scrim color={kUi.scrim}>
                 <Card>
-                    <Header kicker="Run on hold" title="Paused" icon={<PauseIcon />} />
-                    <RunStats />
-                    <Settings />
-                    <ActionButton title="Resume" primary hint="Esc" onPress={() => request("resume")} />
-                    <ActionButton title="Restart" onPress={() => request("play")} />
-                    <ActionButton title="Menu" onPress={() => request("menu")} />
+                    <Label text="Paused" style={{ fontSize: 12, color: kUi.text }} />
+                    <ScoreBlock label="Score" />
+                    <view style={{ alignSelf: "stretch", gap: 10 }}>
+                        <PillButton title="Resume" primary onPress={() => request("resume")} />
+                        <PillButton title="Restart" onPress={() => request("play")} />
+                        <PillButton title="Menu" onPress={() => request("menu")} />
+                    </view>
+                    <Divider />
+                    <Show
+                        when={settings()}
+                        fallback={
+                            <view
+                                style={{ paddingHorizontal: 16, height: 28, justifyContent: "center" }}
+                                onPress={() => {
+                                    pressFeedback();
+                                    setSettings(true);
+                                }}
+                            >
+                                <Label text="Settings" style={{ color: kUi.text }} />
+                            </view>
+                        }
+                    >
+                        <Settings />
+                    </Show>
                 </Card>
-            </Backdrop>
+            </Scrim>
         </Show>
     );
 }
@@ -255,28 +228,35 @@ export function Results() {
     const run = useModel("run");
     const won = () => run()?.won ?? false;
     const by = () => run()?.caught_by ?? "";
-    const hunterColor = () => kHunterColors[by()] ?? kUi.accent;
+    const color = () => (won() ? roundColor(5) : kHunterColors[by()] ?? kUi.text);
     return (
         <Show when={run()?.phase === "over"}>
-            <Backdrop light>
+            <Scrim color={kUi.scrimLight}>
                 <Card>
+                    <view style={{ alignItems: "center", gap: 2 }}>
+                        <Display text={won() ? "CLEARED" : "CAUGHT"} size={40} color={color()} glow />
+                        <Label text={won() ? "All five rounds" : by() !== "" ? `by ${by()}` : "Run over"} />
+                    </view>
+                    <ScoreBlock label="Score" />
                     <Show
-                        when={won()}
+                        when={run()?.new_best}
                         fallback={
-                            <Header
-                                kicker={by() !== "" ? `Caught by ${by()}` : "Run over"}
-                                title="Caught!"
-                                icon={<HunterIcon color={hunterColor()} />}
-                            />
+                            <view style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                                <Label text="Best" />
+                                <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 18, fontWeight: 700, fontVariant: "tabular-nums" }}>{grouped(run()?.best ?? 0)}</text>
+                            </view>
                         }
                     >
-                        <Header kicker="All five rounds" title="Cleared!" icon={<PlatformIcon color={roundColor(5)} />} />
+                        <view style={{ paddingHorizontal: 12, height: 26, borderRadius: 13, justifyContent: "center", backgroundColor: kUi.white }}>
+                            <text style={{ color: kUi.ink, fontFamily: kFont, fontSize: 14, fontWeight: 700 }}>NEW BEST</text>
+                        </view>
                     </Show>
-                    <RunStats results />
-                    <ActionButton title="Play again" primary onPress={() => request("play")} />
-                    <ActionButton title="Menu" onPress={() => request("menu")} />
+                    <view style={{ alignSelf: "stretch", gap: 10 }}>
+                        <PillButton title="Play again" primary onPress={() => request("play")} />
+                        <PillButton title="Menu" onPress={() => request("menu")} />
+                    </view>
                 </Card>
-            </Backdrop>
+            </Scrim>
         </Show>
     );
 }
