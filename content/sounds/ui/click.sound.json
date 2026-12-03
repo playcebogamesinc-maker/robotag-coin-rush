@@ -1,0 +1,11 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "sounds/ui/click.wav",
+  "bus": "ui",
+  "volume": 0.5,
+  "pitch_variation": 0.04,
+  "spatial": false,
+  "max_instances": 2,
+  "cooldown": 0.05
+}

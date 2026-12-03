@@ -1,0 +1,19 @@
+{
+    "colors": {
+        "background": "#0b1220",
+        "surface": "#101b2e",
+        "surfaceAlt": "#18243a",
+        "border": "#e0912a",
+        "text": "#f1f4f9",
+        "textMuted": "#8b97aa",
+        "primary": "#ff9d1e",
+        "primaryText": "#1b1206",
+        "overlay": "#03060cb8"
+    },
+    "text": {
+        "label": { "fontSize": 17, "fontWeight": 700, "fontFamily": "Rajdhani" },
+        "title": { "fontSize": 26, "fontWeight": 700, "fontFamily": "Rajdhani" },
+        "display": { "fontSize": 44, "fontWeight": 700, "fontFamily": "Rajdhani" }
+    },
+    "feedback": { "pressSound": "sounds/ui/click.sound.json", "pressHaptic": "light" }
+}
