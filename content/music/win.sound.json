@@ -1,0 +1,10 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "music/win.wav",
+  "bus": "music",
+  "volume": 0.7,
+  "spatial": false,
+  "priority": 250,
+  "duck_music": true
+}

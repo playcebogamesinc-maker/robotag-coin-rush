@@ -7,6 +7,7 @@
 // platforms are lit; the look is style.tsx (navy glass panels, amber rims). Built by
 // `rt ui build games/coin-rush` (the editor rebuilds it on save). Skill: add-ui-screen.
 import { mount, setCameraFrame, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
+import { GameAudio } from "./audio";
 import { Hud } from "./hud";
 import { HunterTag } from "./markers";
 import { Countdown, PauseMenu, Results, StartScreen } from "./screens";
@@ -52,3 +53,4 @@ mount("menu", () => <PauseMenu />);
 mount("menu", () => <Results />);
 mount("modal", () => <Countdown />);
 mount("debug", () => <FpsCounter />);
+mount("hud", () => <GameAudio />);
