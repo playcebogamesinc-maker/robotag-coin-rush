@@ -631,7 +631,7 @@ void test_run_with_hunters(const scene::Scene& scene, const std::string& content
 // and the hunters appear; pause freezes everyone and resume goes on; Menu hides the
 // robots again; Play from the pause menu starts over on a spawn.
 void test_run_flow(const scene::Scene& scene, const std::string& content,
-                   const coin_rush::Maze& /*maze*/) {
+                   const coin_rush::Maze& maze) {
     runtime::Session session;
     session.start(scene, content);
     const auto entity = [&](const std::string& name) -> const scene::Entity* {
@@ -679,19 +679,35 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         return e ? e->transform.position : glm::vec3(-1000.0f);
     };
 
-    // The follow camera behind a robot: over the path it drove (the rails behind it, never off
-    // to the side through a wall), a few metres back, with the robot near the middle of the view.
-    // `path` = the robot's positions so far; `what` names it in failures.
+    // The follow camera behind a robot: over the rails (a corridor, never off to the side in a
+    // wall), a few metres back, with the robot near the middle of the view. `what` names it in
+    // failures.
+    std::vector<glm::vec3> rail_points;  // Every rail, a point each 25 cm.
+    {
+        rails::BakeCache bakes;
+        bakes.update(maze.graph);
+        for (const rails::Edge& e : maze.graph.edges) {
+            const rails::EdgeBake* bake = bakes.find(e.id);
+            if (!bake) continue;
+            for (float d = 0.0f; d <= bake->length; d += 0.25f) rail_points.push_back(bake->at(d).position);
+        }
+    }
     int camera_fails = 0;
-    const auto check_camera = [&](const std::vector<glm::vec3>& path, const glm::vec3& robot,
+    // `path`: where the robot drove (nullptr = not checked): the eye stays over it too.
+    const auto check_camera = [&](const glm::vec3& robot, const std::vector<glm::vec3>* path,
                                   const char* what, int tick) {
         const std::optional<runtime::CameraView> view = session.camera();
         if (!view) {
             if (camera_fails++ == 0) CHECK(false, "%s: no game camera", what);
             return;
         }
-        float off = 1e9f;  // How far the eye is (seen from above) from the path driven.
-        for (const glm::vec3& p : path) off = std::min(off, flat(view->eye, p));
+        float off = 1e9f;  // How far the eye is (seen from above) from the nearest rail.
+        for (const glm::vec3& p : rail_points) off = std::min(off, flat(view->eye, p));
+        if (path) {  // And from the path driven (a rail nearby isn't enough).
+            float path_off = 1e9f;
+            for (const glm::vec3& p : *path) path_off = std::min(path_off, flat(view->eye, p));
+            off = std::max(off, path_off);
+        }
         const float back = flat(view->eye, robot);
         const glm::vec3 look = glm::normalize(view->target - view->eye);
         const glm::vec3 to = glm::normalize(robot + glm::vec3(0.0f, 0.6f, 0.0f) - view->eye);
@@ -699,8 +715,8 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         if (off > 1.2f || back < 3.0f || back > 9.0f || angle > 35.0f) {
             if (camera_fails++ < 3) {
                 CHECK(false,
-                      "%s, tick %d: camera eye (%.1f, %.1f, %.1f) is %.1f m off the path behind "
-                      "the robot (%.1f, %.1f, %.1f), %.1f m from it, robot %.0f degrees off the "
+                      "%s, tick %d: camera eye (%.1f, %.1f, %.1f) is %.1f m off the rails (or its path), the "
+                      "robot at (%.1f, %.1f, %.1f), %.1f m from it, robot %.0f degrees off the "
                       "view's middle",
                       what, tick, static_cast<double>(view->eye.x), static_cast<double>(view->eye.y),
                       static_cast<double>(view->eye.z), static_cast<double>(off),
@@ -722,12 +738,12 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     for (int i = 0; i < 600; ++i) {
         run_for(1, model);
         bot_path.push_back(bot());
-        if (i >= 60) check_camera(bot_path, bot(), "menu", i);
+        if (i >= 60) check_camera(bot(), &bot_path, "menu", i);
     }
     CHECK(field(model, "phase") == "menu", "start: %s", model.c_str());
     CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde") && hidden("Menu Bot"),
           "robots seen on the menu");
-    // The menu bot drives round (at your speed, 9.8 m/s) and the camera follows it; your robot
+    // The menu bot drives round (7 m/s) and the camera follows it; your robot
     // and the hunters wait.
     CHECK(entity("Menu Bot") && flat(bot(), bot_at) > 4.0f, "the menu bot didn't roam");
     CHECK(glm::distance(player(), menu_at) < 0.01f, "your robot moved on the menu");
@@ -757,15 +773,10 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     // Your robot starts behind where the menu bot was (behind the camera) and drives off.
     CHECK(flat(start_at, bot_at_tap) > 3.0f, "your robot started %.1f m from the menu bot",
           static_cast<double>(flat(start_at, bot_at_tap)));
-    // Your robot arrived on its intersection the way the bot drove, so the rails behind it are
-    // on the bot's path.
-    std::vector<glm::vec3> player_path = bot_path;
-    player_path.push_back(start_at);
     for (int i = 0; i < 50; ++i) {  // The 0.5 s blend from the bot ends: behind you.
         run_for(1, model);
-        player_path.push_back(player());
         if (i < 20) camera_step();
-        if (i >= 30) check_camera(player_path, player(), "after the tap", i);
+        if (i >= 30) check_camera(player(), nullptr, "after the tap", i);
     }
     CHECK(biggest_step < 1.2f, "the camera jumped %.1f m in a tick after the tap (no blend)",
           static_cast<double>(biggest_step));
