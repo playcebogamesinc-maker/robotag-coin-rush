@@ -1,7 +1,7 @@
 // The run flow's screens (docs/run-flow.md), minimal (Vlad, Dec 3 2026; style.tsx):
-//   - Menu: the camera roams the empty deck by itself; only the title at the top and a
-//     "Tap to play" pill at the bottom. A tap anywhere starts the run.
-//   - Intro (the robots roll in, the camera settles behind yours): nothing on screen.
+//   - Menu: the follow camera roams the deck (your robot drives by itself, invisible); only
+//     the best score top left and "Tap to play" in white text at the bottom (Vlad, Dec 3 2026).
+//     A tap anywhere starts the run at once.
 //   - Paused: a glass card with the score, the round, Resume / Restart / Menu and the settings.
 //   - Over: Caught! (in the hunter's colour) or Cleared!, the score, the best, Play again / Menu.
 import {
@@ -85,9 +85,11 @@ function Card(props: { children?: ElementProps["children"] }) {
     );
 }
 
-// The pill breathes slowly so the eye finds it.
-const kBreathe = keyframes({ 0: { opacity: 1, scale: 1 }, 0.5: { opacity: 0.7, scale: 0.97 }, 1: { opacity: 1, scale: 1 } }, { duration: 2.4, repeat: "infinite" });
+// "Tap to play" breathes slowly so the eye finds it.
+const kBreathe = keyframes({ 0: { opacity: 1 }, 0.5: { opacity: 0.55 }, 1: { opacity: 1 } }, { duration: 2.4, repeat: "infinite" });
 
+// The menu (Vlad, Dec 3 2026): only the best score top left (where the round's per cent sits in
+// play) and "TAP TO PLAY" in plain white at the bottom; a soft dark fade under the words.
 export function StartScreen() {
     const run = useModel("run");
     const best = () => run()?.best ?? 0;
@@ -98,38 +100,30 @@ export function StartScreen() {
     return (
         <Show when={(run()?.phase ?? "menu") === "menu"}>
             <Scrim onPress={start}>
-                {/* Darker at the top and bottom so the words read over the moving deck. */}
-                <view style={{ position: "absolute", left: 0, right: 0, top: 0, height: 220, backgroundColor: "#05070aa6", backgroundGradientColor: "#05070a00" }} />
-                <view style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 260, backgroundColor: "#05070a00", backgroundGradientColor: "#05070ab3" }} />
-                <SafeArea style={{ flex: 1, alignItems: "center" }}>
-                    <view style={{ marginTop: 56, alignItems: "center", gap: 6 }}>
-                        <Display text="COIN RUSH" size={52} />
-                        <RoundDots level={5} size={5} />
+                <view style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 220, backgroundColor: "#05070a00", backgroundGradientColor: "#05070a99" }} />
+                <SafeArea style={{ flex: 1 }}>
+                    <view style={{ flex: 1, paddingHorizontal: 18 }}>
                         <Show when={best() > 0}>
-                            <view style={{ flexDirection: "row", gap: 8, alignItems: "center", marginTop: 6 }}>
+                            <view style={{ marginTop: 14, alignItems: "flex-start", gap: 2 }}>
                                 <Label text="Best" />
-                                <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 18, fontWeight: 700, fontVariant: "tabular-nums" }}>{grouped(best())}</text>
+                                <Display text={grouped(best())} size={30} style={{ lineHeight: 32 }} />
                             </view>
                         </Show>
-                    </view>
-                    <view style={{ flex: 1 }} />
-                    <view
-                        style={{
-                            marginBottom: 56,
-                            paddingHorizontal: 34,
-                            height: 54,
-                            borderRadius: 27,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            backgroundColor: kUi.white,
-                            shadowColor: "#00000080",
-                            shadowY: 6,
-                            shadowBlur: 18,
-                            animation: kBreathe,
-                        }}
-                        onPress={start}
-                    >
-                        <text style={{ color: kUi.ink, fontFamily: kFont, fontSize: 20, fontWeight: 700 }}>TAP TO PLAY</text>
+                        <view style={{ flex: 1 }} />
+                        <view style={{ alignSelf: "center", marginBottom: 64, paddingHorizontal: 24, paddingVertical: 12, animation: kBreathe }} onPress={start}>
+                            <text
+                                style={{
+                                    color: kUi.white,
+                                    fontFamily: kFont,
+                                    fontSize: 24,
+                                    fontWeight: 700,
+                                    textShadowColor: kUi.shadow,
+                                    textShadowBlur: 8,
+                                }}
+                            >
+                                TAP TO PLAY
+                            </text>
+                        </view>
                     </view>
                 </SafeArea>
             </Scrim>

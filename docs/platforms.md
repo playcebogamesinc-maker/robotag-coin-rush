@@ -24,6 +24,13 @@ after coins: one "coin" = one platform spot; `docs/coins.md` for the levels and 
 - All lit = the level is cleared: every platform goes dark (`platform_off`), the next level lights
   them in the next colour (yellow, green, blue, red, violet), worth double. Level 5 cleared = win.
 - Platforms farther than 30 m from the player aren't drawn (`kCoinDrawDistance`).
+- **Their light** (Vlad, Dec 3 2026: lit platforms should light the floor): the prefab's child
+  "Light", a real-time PointLight 0.5 m up (range 2.5 m, priority 1), is off (intensity 0, not
+  drawn) while the platform is dark or far, and shines at 0.3 in the round's colour
+  (`Level::light`) while it is lit. The quality profile draws only the nearest few real-time
+  lights (`max_lights`: Low 4, Medium 8, High 16); priority 1 puts the platforms' before the
+  ceiling lamps' round lights. `rt validate` warns that the scene has more than 16 real-time
+  lights: expected, only the nearest are drawn.
 
 ## Look (option A, chosen Dec 1 2026; trimmed to the groove plate the same day)
 

@@ -39,15 +39,16 @@ struct Level {
     const char* colour;    // As the design names it.
     const char* material;  // The lit platforms' glow material (content/).
     const char* effect;    // Played where a platform lights up (content/fx/<effect>.fx.json).
+    float light[3];        // Linear RGB of the light the lit platforms and the ceiling cast.
 };
 
 // The five levels of a run, in order.
 inline constexpr std::array<Level, 5> kLevels = {{
-    {1, "yellow", "materials/platform_yellow.material.json", "platform_yellow"},
-    {2, "green", "materials/platform_green.material.json", "platform_green"},
-    {4, "blue", "materials/platform_blue.material.json", "platform_blue"},
-    {8, "red", "materials/platform_red.material.json", "platform_red"},
-    {16, "violet", "materials/platform_violet.material.json", "platform_violet"},
+    {1, "yellow", "materials/platform_yellow.material.json", "platform_yellow", {1.0f, 0.78f, 0.22f}},
+    {2, "green", "materials/platform_green.material.json", "platform_green", {0.3f, 1.0f, 0.45f}},
+    {4, "blue", "materials/platform_blue.material.json", "platform_blue", {0.3f, 0.55f, 1.0f}},
+    {8, "red", "materials/platform_red.material.json", "platform_red", {1.0f, 0.32f, 0.16f}},
+    {16, "violet", "materials/platform_violet.material.json", "platform_violet", {0.78f, 0.4f, 1.0f}},
 }};
 
 // The ceiling lamp strips (tools/environment.py, docs/environment.md): the entities whose mesh

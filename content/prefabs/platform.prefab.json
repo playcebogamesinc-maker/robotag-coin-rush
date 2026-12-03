@@ -22,6 +22,24 @@
           "material": "materials/platform_off.material.json"
         }
       }
+    },
+    {
+      "id": "e_c0150003",
+      "name": "Light",
+      "parent": "e_c0150001",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.5, 0.0]
+        },
+        "PointLight": {
+          "color": [1.0, 0.78, 0.22],
+          "intensity": 0.0,
+          "range": 2.5,
+          "radius": 0.1,
+          "mode": "realtime",
+          "priority": 1
+        }
+      }
     }
   ]
 }

@@ -11,11 +11,26 @@
         },
         "SpotLight": {
           "color": [0.86, 0.92, 1.0],
-          "intensity": 1.8,
-          "range": 7.0,
+          "intensity": 2.6,
+          "range": 7.5,
           "radius": 0.4,
-          "angle": 150.0,
-          "softness": 0.5
+          "angle": 120.0,
+          "softness": 0.6
+        }
+      }
+    },
+    {
+      "id": "e_c0140061",
+      "name": "Round Light",
+      "parent": "e_c0140060",
+      "components": {
+        "PointLight": {
+          "color": [1.0, 0.78, 0.22],
+          "intensity": 0.3,
+          "range": 3.5,
+          "radius": 0.1,
+          "mode": "realtime",
+          "haze": 0.6
         }
       }
     }

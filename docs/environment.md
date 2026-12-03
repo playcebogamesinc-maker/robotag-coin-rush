@@ -46,6 +46,14 @@ so the lamps are baked cool white and only the strips change colour. Engine requ
 ([tinted-baked-lights.md](engine-requests/tinted-baked-lights.md)) asks for baked light
 groups with a runtime tint; then the walls and floor take the round colour too.
 
+Until then (Vlad, Dec 3 2026: "the lamps don't make light") each lamp prefab also has a child
+"Round Light": a small real-time PointLight (0.3, range 3.5 m, haze 0.6) the game recolours
+with the strips (`Run::light_ceiling`). Near the camera it tints the housing, the ceiling and
+the upper walls and glows in the air; only the nearest few are drawn (the quality profile's
+`max_lights`, haze on Medium / High). The baked white spots were made a little stronger and
+narrower the same day (2.2 / 2.6, 120° cone, softness 0.6) so they leave pools of light on the
+floor; that needs a new bake (Window > Lighting, and the Android bake).
+
 ## How it's built
 
 `tools/environment.py` reads the rails (`main.rails.json`) and writes, in Python only (no `rt`

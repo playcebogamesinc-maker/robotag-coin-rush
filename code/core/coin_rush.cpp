@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <deque>
 #include <memory>
 #include <optional>
 #include <string>
@@ -18,7 +17,6 @@
 #include "crash/crash.hpp"
 #include "perf/perf.hpp"
 #include "robots/core/robot_motion.hpp"
-#include "robots/core/robot_routes.hpp"
 #include "robots/core/robots_module.hpp"
 #include "runtime/session.hpp"
 #include "scene/module_component.hpp"
@@ -42,6 +40,8 @@ const T* find_component(const scene::Entity& e) {
 // editor (layer "platforms", tools/platform_layout.py; Vlad, Dec 1 2026): every instance of this
 // prefab in the scene is one.
 constexpr const char* kCoinPrefab = "prefabs/platform.prefab.json";
+// The ceiling lamp prefabs' real-time light in the round's colour (tools/environment.py).
+constexpr const char* kRoundLight = "Round Light";
 
 // The platform's look as the prefab has it (read from the first spawned platform); the built-in
 // look when the prefab can't be loaded (a scene made in a test, with no content folder).
@@ -60,36 +60,47 @@ struct CoinLook {
     }();
 };
 
-// A platform as drawn: the body, and the glow dark or lit in a level's colour.
+// A lit platform's light (the prefab's "Light", real-time; Vlad, Dec 3 2026): this bright in
+// the round's colour, off (0: not drawn at all) while the platform is dark or far.
+constexpr float kPlatformLight = 0.3f;
+
+void set_light(scene::Entity* light, const Level* lit) {
+    if (!light || !light->point_light) return;
+    const float intensity = lit ? kPlatformLight : 0.0f;
+    if (light->point_light->intensity != intensity) light->point_light->intensity = intensity;
+    if (lit) light->point_light->color = glm::vec3(lit->light[0], lit->light[1], lit->light[2]);
+}
+
+// A platform as drawn: the body, and the glow dark or lit in a level's colour with its light.
 // Only what changed is written (this runs for the near platforms every 0.1 s).
-void show_coin(scene::Entity& body, scene::Entity* glow, const CoinLook& look, const Level* lit) {
+void show_coin(scene::Entity& body, scene::Entity* glow, scene::Entity* light, const CoinLook& look,
+               const Level* lit) {
     if (!body.mesh) body.mesh = look.body;
+    set_light(light, lit);
     if (!glow) return;
     const char* material = lit ? lit->material : kPlatformOff;
     if (!glow->mesh) glow->mesh = look.glow;
     if (glow->mesh->material != material) glow->mesh->material = material;
 }
 
-void hide_coin(scene::Entity& body, scene::Entity* glow) {
+void hide_coin(scene::Entity& body, scene::Entity* glow, scene::Entity* light) {
     body.mesh.reset();
     if (glow) glow->mesh.reset();
+    set_light(light, nullptr);
 }
 
 // The best score so far. Kept while the app runs (Play Again, the editor's Play / Stop); saving
 // it on the phone waits for the engine's save data (docs/engine-requests/save-data.md).
 int g_best_score = 0;
 
-// The run flow (docs/run-flow.md): the menu (the camera roams the empty deck by itself), the
-// intro (your robot rolls in under the camera, the hunters appear, the camera settles behind
-// you), play, pause, and the results screen with Play Again.
-enum class Phase { Menu, Intro, Playing, Paused, Over };
+// The run flow (docs/run-flow.md): the menu (your robot drives round the deck by itself,
+// invisible, under the follow camera), play, pause, and the results screen with Play Again.
+enum class Phase { Menu, Playing, Paused, Over };
 
 const char* phase_name(Phase phase) {
     switch (phase) {
         case Phase::Menu:
             return "menu";
-        case Phase::Intro:
-            return "intro";
         case Phase::Playing:
             return "playing";
         case Phase::Paused:
@@ -100,31 +111,17 @@ const char* phase_name(Phase phase) {
     return "menu";
 }
 
-// The menu's roaming camera (Vlad, Dec 3 2026: no countdown; the camera drives round the empty
-// level by itself): an invisible rider on the rails (the "ghost") takes random exits at this
-// speed, and the scene's "Main Camera" rides it at eye height, looking a little down the
-// corridor. It stays on the rails, so it never leaves the 4 m corridors or meets the ceiling.
-constexpr const char* kAttractCamera = "Main Camera";
-constexpr float kAttractSpeed = 3.5f;      // m/s.
-constexpr float kAttractEye = 1.55f;       // Eye over the rail, m (robots are ~1.2 m tall).
-constexpr float kAttractPitch = -9.0f;     // Degrees, looking down the corridor.
-constexpr float kAttractTurn = 2.5f;       // How fast the view turns after the rails (1/s).
-constexpr float kAttractFov = 62.0f;
-// The ghost keeps to the middle of the maze: past this many metres from the spawns' centre it
-// only takes exits that head back in. Your robot starts where it went, so the run starts
-// central like before, far from the hunters' corners.
+// The menu (Vlad, Dec 3 2026): the camera roams the empty deck from where it follows you in
+// play (Vlad, Dec 3: "on top, like following the player"): your robot drives round by itself at
+// this speed, invisible, taking random exits, and the normal follow camera rides behind it.
+constexpr float kAttractSpeed = 4.0f;  // m/s.
+// It keeps to the middle of the maze: past this many metres from the spawns' centre it only
+// takes exits that head back in, so a run starts central, far from the hunters' corners.
 constexpr float kAttractRadius = 14.0f;
-// The intro: the ghost slows down to this, your robot (placed at the last intersection the
-// camera passed, so behind it) catches up and drives under it; once it is this far in front
-// the camera blends back into the follow camera, and play starts when the blend is done.
-constexpr float kIntroGhostSpeed = 1.5f;
-constexpr float kIntroSlowTicks = 30.0f;   // The ghost slows down over 0.5 s.
-constexpr float kHandoffAhead = 1.0f;      // m in front of the camera.
-constexpr float kHandoffBlend = 1.2f;      // s.
-constexpr int64_t kIntroLongest = 6 * 60;  // The handoff comes by then whatever happens.
-constexpr int64_t kHunterFadeTicks = 36;   // The hunters appear (dissolve) over 0.6 s.
-// While the intro runs, a hunter closer than this to your robot drives away from it.
-constexpr float kIntroShy = 16.0f;
+// Tap to play: your robot appears where it is and is yours at once (it keeps rolling); the
+// hunters appear at home. Both fade in (dissolve) over these many ticks.
+constexpr int64_t kPlayerFadeTicks = 15;   // 0.25 s.
+constexpr int64_t kHunterFadeTicks = 36;   // 0.6 s.
 // The win orbit's radius: inside a 4 m corridor with the robot in the middle (docs/environment.md).
 constexpr float kWinOrbitRadius = 1.6f;
 // Platforms farther than this from the player aren't drawn: the fog has swallowed
@@ -173,9 +170,9 @@ constexpr int64_t kPulseTicks = 20;
 // Coin Rush: the maze (milestone 2), its platforms (the coins, names kept), the round and the
 // score (milestone 3), the hunters (milestone 4, docs/hunters.md), the run flow (docs/run-flow.md)
 // and the hunter markers (docs/markers.md). The session opens on the menu: no robots to be seen,
-// the camera roams the deck. Tap to play starts the intro (your robot rolls in under the camera,
-// the hunters appear at home and their release clock starts, the camera settles behind you),
-// then play: each hunter waits at home until its release, scatters to its corner and hunts with its own brain,
+// the follow camera roams the deck behind your invisible robot driving itself. Tap to play
+// and the robot is yours where it is (it fades in and keeps rolling), the hunters appear at
+// home and their release clock starts: each hunter waits at home until its release, scatters to its corner and hunts with its own brain,
 // faster each round. A touch from one ("Caught!") or the last platform of round 5 ("Cleared!")
 // ends the run: everything stands still and the results show the score and the best.
 class Run : public runtime::Instance {
@@ -213,9 +210,6 @@ public:
             }
             if (found > 0) centre_ /= static_cast<float>(found);
         }
-        for (const scene::Entity& e : scene.entities) {
-            if (e.name == kAttractCamera && e.camera && e.parent.empty()) camera_ = e.id;
-        }
         enter_menu(scene);
         publish();
     }
@@ -227,24 +221,11 @@ public:
         if (clock_ % 6 == 0) draw_near_coins(scene);
         perf::set_counter("coins_drawn", coins_drawn_);  // Platforms with a mesh.
         perf::set_counter("coins_left", board_->left());
-        if (show_attract_) {  // Shots are shown from ticks (the constructor is too early).
-            show_attract_ = false;
-            runtime::CameraShot shot;
-            shot.kind = runtime::CameraShot::Kind::Fixed;
-            shot.entity = kAttractCamera;
-            shot.fov = kAttractFov;
-            shot.name = "attract";
-            runtime::show_camera_shot(shot);
+        if (follow_cut_) {  // Shots are shown from ticks (the constructor is too early).
+            follow_cut_ = false;
+            robots::show_follow(0.0f);
         }
-        if (phase_ == Phase::Menu) {
-            walk_ghost();
-            place_camera(scene);
-            return;
-        }
-        if (phase_ == Phase::Intro) {
-            intro(scene);
-            return;
-        }
+        if (appear_ < kHunterFadeTicks && phase_ != Phase::Menu) appear(scene);
         if (phase_ != Phase::Playing) return;
         if (check_catch()) {
             end_run(false);
@@ -263,7 +244,7 @@ public:
         for (int i : pickup.taken) {
             const auto k = static_cast<size_t>(i);
             if (scene::Entity* coin = scene.find(coins_[k])) {
-                show_coin(*coin, scene.find(glows_[k]), coin_look_, &lit);
+                show_coin(*coin, scene.find(glows_[k]), scene.find(lights_[k]), coin_look_, &lit);
                 // The light-up burst in the level's colour and the pickup sound
                 // (content/fx/platform_<colour>.fx.json, coin_pickup.fx.json; docs/platforms.md).
                 runtime::play_effect(lit.effect, "", coin->transform.position);
@@ -285,12 +266,6 @@ public:
             runtime::play_effect(std::string("round_") + board_->level_info().colour, player_);
         }
         if (changed) publish();
-    }
-
-    // The roaming camera between ticks (smooth on any frame rate).
-    void present(scene::Scene& scene, float alpha) override {
-        if (!cam_valid_ || handoff_ >= 0) return;
-        write_camera(scene, glm::mix(eye_before_, eye_, alpha), glm::mix(look_before_, look_, alpha));
     }
 
     // The UI's buttons: "play" (start screen, results), "pause", "resume", "menu".
@@ -365,11 +340,17 @@ private:
             spot.position = e->transform.position;
             spots_.push_back(spot);
             coins_.push_back(e->id);
-            std::string glow;
+            std::string glow, light;
             for (const scene::Entity& c : scene.entities) {
-                if (c.instance == e->id) glow = c.id;  // The prefab's only part.
+                if (c.instance != e->id) continue;  // The prefab's parts: the glow and its light.
+                if (c.point_light) {
+                    light = c.id;
+                } else if (c.mesh) {
+                    glow = c.id;
+                }
             }
             glows_.push_back(std::move(glow));
+            lights_.push_back(std::move(light));
         }
         if (!coins_.empty()) {  // The look as the prefab has it (edits in the editor count).
             const scene::Entity* first = scene.find(coins_.front());
@@ -381,34 +362,42 @@ private:
             if (scene::Entity* glow = scene.find(glows_[i])) {
                 if (glow->mesh) glow->mesh->material = kPlatformOff;
             }
+            set_light(scene.find(lights_[i]), nullptr);
         }
     }
 
-    // The ceiling lamp strips (Env Ceiling Lights, tools/environment.py): one or a few entities.
+    // The ceiling lamp strips (Env Ceiling Lights, tools/environment.py): one or a few entities;
+    // and each lamp's real-time "Round Light" (the lamp prefabs' child).
     void find_ceiling_lights(const scene::Scene& scene) {
         for (const scene::Entity& e : scene.entities) {
             if (e.mesh && e.mesh->mesh.starts_with(kCeilingLightsFolder)) ceiling_.push_back(e.id);
+            if (e.point_light && e.name == kRoundLight) round_lights_.push_back(e.id);
         }
     }
 
-    // The strips glow in the current round's colour (only their material changes; the baked lamp
-    // light stays white until the engine can tint it: docs/engine-requests/tinted-baked-lights.md).
+    // The strips glow in the current round's colour and the lamps' round lights shine in it (the
+    // baked lamp light stays white until the engine can tint it:
+    // docs/engine-requests/tinted-baked-lights.md).
     void light_ceiling(scene::Scene& scene) {
-        const std::string material = ceiling_material(board_->level_info());
+        const Level& level = board_->level_info();
+        const std::string material = ceiling_material(level);
         for (const std::string& id : ceiling_) {
             scene::Entity* e = scene.find(id);
             if (e && e->mesh && e->mesh->material != material) e->mesh->material = material;
         }
+        const glm::vec3 colour(level.light[0], level.light[1], level.light[2]);
+        for (const std::string& id : round_lights_) {
+            if (scene::Entity* e = scene.find(id); e && e->point_light) e->point_light->color = colour;
+        }
     }
 
-    // The platforms near the camera get their meshes (lit or dark), the far ones lose them:
-    // near the roaming camera in the menu and the intro, else near the player. Platforms past
-    // the fog can't be seen from any camera.
+    // The platforms near the player get their meshes (lit or dark), the far ones lose them
+    // (in the menu too: the follow camera rides behind the invisible player). Platforms past
+    // the fog can't be seen.
     void draw_near_coins(scene::Scene& scene) {
         const scene::Entity* player = scene.find(player_);
         if (!player) return;
-        const bool roaming = (phase_ == Phase::Menu || phase_ == Phase::Intro) && cam_valid_;
-        const glm::vec3 at = roaming ? eye_ : player->transform.position;
+        const glm::vec3 at = player->transform.position;
         const Level lit = board_->level_info();
         int drawn = 0;
         for (size_t i = 0; i < coins_.size(); ++i) {
@@ -417,41 +406,40 @@ private:
             scene::Entity* glow = scene.find(glows_[i]);
             const bool show = glm::length(coin->transform.position - at) < kCoinDrawDistance;
             if (show) {
-                show_coin(*coin, glow, coin_look_,
+                show_coin(*coin, glow, scene.find(lights_[i]), coin_look_,
                           board_->out(static_cast<int>(i)) ? nullptr : &lit);
             } else if (coin->mesh) {
-                hide_coin(*coin, glow);
+                hide_coin(*coin, glow, scene.find(lights_[i]));
             }
             drawn += show ? 1 : 0;
         }
         coins_drawn_ = drawn;
     }
 
-    // The menu (Vlad, Dec 3 2026): no robots, the camera roams the empty deck. Every robot is
-    // held and invisible (dissolved), the ghost is parked on a random central spawn and drives
-    // off with random exits, the game camera is the scene's "Main Camera" riding it.
+    // The menu (Vlad, Dec 3 2026): no robots to be seen, the camera roams the deck. The hunters
+    // wait at home, held and invisible (dissolved); your robot, invisible too, starts on a random
+    // central spawn and drives by itself (random exits, kept near the middle) under the normal
+    // follow camera.
     void enter_menu(scene::Scene& scene) {
         phase_ = Phase::Menu;
         robots::set_held("", true);
-        robots::set_driver(player_, {});
+        for (size_t i = 0; i < hunters_.size(); ++i) {
+            robots::place_robot(hunters_[i].id, "", hunters_[i].home_port);
+            hunters_[i].released = false;
+            if (targets_ && i < targets_->size()) (*targets_)[i] = hunters_[i].home;
+            set_dissolve(scene, hunters_[i].id, 1.0f);
+        }
         set_dissolve(scene, player_, 1.0f);
-        for (const HunterBot& h : hunters_) set_dissolve(scene, h.id, 1.0f);
         plan_.clear();
-        handoff_ = -1;
-        cam_valid_ = false;
-        if (!maze_ || camera_.empty()) return;
         rng_ = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++menus_ * 40503u) ^ 0x9e3779b9u;
-        const std::string spawn = pick_spawn(*maze_, next_random());
-        const int node = map_.find_node(spawn);
-        if (node < 0) return;
-        const int ports = static_cast<int>(map_.nodes()[static_cast<size_t>(node)].node->ports.size());
-        ghost_ = robots::park_rider(map_, node, static_cast<int>(next_random() % std::max(ports, 1)),
-                                    kAttractSpeed);
-        last_stop_ = {node, ghost_.entry};
-        route_ = std::make_shared<std::deque<Turn>>();
-        pending_.reset();
-        show_attract_ = true;
-        place_camera(scene);
+        spawn_ = place_player();
+        robots::set_top_speed(player_, kAttractSpeed);
+        auto roam = std::make_shared<Roam>(Roam{rng_ ^ 0x5bd1e995u, centre_});
+        robots::set_driver(player_, [roam](const robots::DriveRequest& r) {
+            return roam->choose(*r.map, r.node, r.entry);
+        });
+        robots::set_held(player_, false);
+        follow_cut_ = true;
     }
 
     uint32_t next_random() {
@@ -459,87 +447,15 @@ private:
         return rng_ >> 8;
     }
 
-    // One tick of the ghost: at every intersection a random exit (never back), recorded so the
-    // player's robot can follow the same way in the intro.
-    void walk_ghost() {
-        if (ghost_.node < 0 && ghost_.track < 0) return;
-        robots::Swipe order[3] = {robots::Swipe::Up, robots::Swipe::Left, robots::Swipe::Right};
-        const uint32_t r = next_random();
-        std::swap(order[0], order[r % 3]);
-        std::swap(order[1], order[1 + (r / 3) % 2]);
-        // Far from the middle: exits heading back in first, the others only if none does.
-        const auto inward = [&](int node, int entry, robots::Swipe w) {
-            const int exit = map_.resolve(node, entry, w);
-            if (exit < 0) return false;
-            const rails::Node& n = *map_.nodes()[static_cast<size_t>(node)].node;
-            const glm::vec2 at(n.data.position.x, n.data.position.z);
-            if (glm::distance(at, centre_) <= kAttractRadius) return true;
-            const glm::vec3 dir = rails::port_direction(n, exit);
-            return glm::dot(glm::vec2(dir.x, dir.z), centre_ - at) > 0.0f;
-        };
-        if (ghost_.parked) {
-            const int node = ghost_.node, entry = ghost_.entry;
-            for (int pass = 0; pass < 2; ++pass) {
-                bool went = false;
-                for (robots::Swipe w : order) {
-                    const int exit = map_.resolve(node, entry, w);
-                    if (exit < 0 || (pass == 0 && !inward(node, entry, w))) continue;
-                    if (!robots::swipe_accepted(robots::swipe(map_, ghost_, w))) continue;
-                    last_stop_ = {node, entry};
-                    route_->push_back({map_.nodes()[static_cast<size_t>(node)].node->id, exit});
-                    went = true;
-                    break;
-                }
-                if (went) break;
-            }
-        } else if (!ghost_.plan) {
-            if (const std::optional<robots::StopAhead> ahead = robots::next_stop_ahead(map_, ghost_)) {
-                for (int pass = 0; pass < 2 && !ghost_.plan; ++pass) {
-                    for (robots::Swipe w : order) {
-                        if (pass == 0 && !inward(ahead->node, ahead->entry, w)) continue;
-                        if (robots::swipe_accepted(robots::swipe(map_, ghost_, w))) break;
-                    }
-                }
-            }
-        }
-        if (ghost_.plan) pending_ = *ghost_.plan;
-        robots::step(map_, ghost_);
-        if (pending_ && !ghost_.plan) {  // It went through that intersection.
-            last_stop_ = {pending_->node, pending_->entry};
-            route_->push_back({map_.nodes()[static_cast<size_t>(pending_->node)].node->id, pending_->exit});
-            while (route_->size() > 8) route_->pop_front();
-            pending_.reset();
-        }
-    }
-
-    // The camera rides the ghost: eye over the rail, the view turning smoothly after it.
-    void place_camera(scene::Scene& scene) {
-        if (ghost_.node < 0 && ghost_.track < 0) return;
-        const robots::Pose p = robots::pose(map_, ghost_);
-        glm::vec3 ahead(p.forward.x, 0.0f, p.forward.z);
-        ahead = glm::dot(ahead, ahead) > 1e-6f ? glm::normalize(ahead) : glm::vec3(0, 0, -1);
-        const glm::vec3 eye = p.position + glm::vec3(0.0f, kAttractEye, 0.0f);
-        if (!cam_valid_) {
-            eye_ = eye;
-            look_ = ahead;
-            cam_valid_ = true;
-        }
-        eye_before_ = eye_;
-        look_before_ = look_;
-        eye_ = eye;
-        const float k = 1.0f - std::exp(-kAttractTurn * runtime::kTickSeconds);
-        const glm::vec3 look = look_ + (ahead - look_) * k;
-        look_ = glm::dot(look, look) > 1e-6f ? glm::normalize(look) : ahead;
-        write_camera(scene, eye_, look_);
-    }
-
-    // "Main Camera" at `eye` looking along the flat direction `look`, tipped down a little.
-    void write_camera(scene::Scene& scene, const glm::vec3& eye, const glm::vec3& look) const {
-        scene::Entity* cam = scene.find(camera_);
-        if (!cam) return;
-        cam->transform.position = eye;
-        // Transform rotation is Y (yaw), then X (pitch): forward = (-sin y, 0, -cos y) at pitch 0.
-        cam->transform.rotation = glm::vec3(kAttractPitch, glm::degrees(std::atan2(-look.x, -look.z)), 0.0f);
+    // Your robot parked on a random central spawn, facing a random way; the spawn's id.
+    std::string place_player() {
+        if (!maze_) return "";
+        const std::string spawn = pick_spawn(*maze_, next_random());
+        const int node = map_.find_node(spawn);
+        if (node < 0) return "";
+        const int ports = static_cast<int>(map_.nodes()[static_cast<size_t>(node)].node->ports.size());
+        robots::place_robot(player_, spawn, static_cast<int>(next_random() % std::max(ports, 1)));
+        return spawn;
     }
 
     // Dissolve a robot (1 = invisible; its MaterialEffect covers its rig, engine M27). Hidden
@@ -553,16 +469,15 @@ private:
         e->material_effect->dissolve_edge = 0.04f;
     }
 
-    // Tap to play (or Play Again / Restart): a fresh board on level 1, score 0, the hunters back
-    // home; then the intro. Your robot appears at the last intersection the roaming camera
-    // passed (behind it) and drives after it the same way; the hunters appear at home and their
-    // release clock starts (released ones head for their corners, away from you); the camera slows, lets your robot pass under it and blends
-    // into the follow camera. Then play.
+    // Tap to play (Vlad, Dec 3 2026: fast, the robot yours at once): a fresh board on level 1,
+    // score 0, the hunters at home with their release clock starting now. From the menu your
+    // robot appears where it is driving and keeps rolling, steered by you from this tick; the
+    // camera is already behind it. Restart / Play Again start on a random central spawn,
+    // parked (swipe to go).
     void new_run(scene::Scene& scene) {
         if (!board_) return;
-        if (phase_ != Phase::Menu || !cam_valid_) enter_menu(scene);  // A cut to a new place.
+        const bool from_menu = phase_ == Phase::Menu;
         board_.emplace(spots_);
-        draw_near_coins(scene);  // Every platform dark again.
         light_ceiling(scene);    // The first round's colour on the ceiling.
         robots::set_held("", true);
         for (size_t i = 0; i < hunters_.size(); ++i) {
@@ -570,99 +485,44 @@ private:
             h.released = false;  // Held at home until its release (the clock starts now).
             robots::place_robot(h.id, "", h.home_port);
             (*targets_)[i] = h.home;
+            set_dissolve(scene, h.id, 1.0f);
         }
         set_hunter_speed();
         for (float& d : last_distance_) d = -1.0f;
         ++runs_;
-        spawn_.clear();
-        if (ghost_.parked) walk_ghost();  // Its first exit, so your robot can take the same.
-        if (last_stop_.node >= 0) {
-            spawn_ = map_.nodes()[static_cast<size_t>(last_stop_.node)].node->id;
-            robots::place_robot(player_, spawn_, last_stop_.entry);
-            // The way the camera went from there on (the ghost keeps adding to it).
-            while (route_->size() > 1 && route_->front().node != spawn_) route_->pop_front();
-            const std::shared_ptr<std::deque<Turn>> route = route_;
-            robots::set_driver(player_, [route](const robots::DriveRequest& r) -> std::optional<robots::Swipe> {
-                const std::string& id = r.map->nodes()[static_cast<size_t>(r.node)].node->id;
-                while (!route->empty()) {
-                    const Turn t = route->front();
-                    route->pop_front();
-                    if (t.node == id) return robots::swipe_for_exit(*r.map, r.node, r.entry, t.exit);
-                }
-                return robots::Swipe::Up;
-            });
-            robots::set_held(player_, false);
+        robots::set_driver(player_, {});
+        robots::set_top_speed(player_, player_speed_);
+        if (!from_menu) {
+            rng_ ^= static_cast<uint32_t>(clock_ * 2246822519u) ^ (runs_ * 3266489917u);
+            spawn_ = place_player();
+            set_dissolve(scene, player_, 1.0f);
+            follow_cut_ = true;  // Back from the pause, the catch or the win orbit.
         }
-        set_dissolve(scene, player_, 0.0f);
+        robots::set_held(player_, false);
+        draw_near_coins(scene);  // Every platform dark again.
         ticks_ = 0;
-        intro_ticks_ = 0;
-        handoff_ = -1;
+        appear_ = 0;
         caught_ = false;
         caught_by_.clear();
         new_best_ = false;
         plan_.clear();
         player_forward_ = {0.0f, 0.0f, -1.0f};
-        phase_ = Phase::Intro;
+        last_contact_ = newest_contact();  // Touches from before the run don't count.
+        phase_ = Phase::Playing;
         // Crash reports (engine crash/): what the player was doing before a crash.
         crash::breadcrumb("run " + std::to_string(runs_) + " started at " + spawn_);
         crash::set_context("level", "1");
         publish();
     }
 
-    // One tick of the intro (see new_run).
-    void intro(scene::Scene& scene) {
-        ++intro_ticks_;
-        const float fade = static_cast<float>(intro_ticks_) / kHunterFadeTicks;
-        if (fade <= 1.0f) {
-            for (const HunterBot& h : hunters_) set_dissolve(scene, h.id, 1.0f - fade);
-        }
-        const scene::Entity* player = scene.find(player_);
-        // The hunters' release clock runs from the tap (like it ran from the countdown's start
-        // before, Dec 3 2026): Blinky leaves home after 1 s, the others 2 s apart. In the intro
-        // nobody chases: a released hunter heads for its corner, away from you when you're near.
-        ++ticks_;
-        for (size_t i = 0; i < hunters_.size(); ++i) {
-            HunterBot& h = hunters_[i];
-            if (!h.released && hunter_mode(h.which, ticks_) != HunterMode::Home) {
-                h.released = true;
-                robots::set_held(h.id, false);
-            }
-            const scene::Entity* e = scene.find(h.id);
-            if (!e || !player) continue;
-            const glm::vec3 away = e->transform.position - player->transform.position;
-            const glm::vec2 flat(away.x, away.z);
-            (*targets_)[i] = glm::length(flat) < kIntroShy && glm::length(flat) > 1e-3f
-                                 ? e->transform.position + away / glm::length(flat) * 30.0f
-                                 : hunters_[i].home;
-        }
-        if (handoff_ < 0) {
-            const float slow = std::min(1.0f, static_cast<float>(intro_ticks_) / kIntroSlowTicks);
-            ghost_.top_speed = robots::speed_units(kAttractSpeed + (kIntroGhostSpeed - kAttractSpeed) * slow);
-            walk_ghost();
-            place_camera(scene);
-            bool passed = false;
-            if (player && cam_valid_) {
-                const glm::vec3 d = player->transform.position - (eye_ - glm::vec3(0, kAttractEye, 0));
-                passed = glm::dot(d, look_) > kHandoffAhead && glm::length(d) < 6.0f;
-            }
-            if (passed || intro_ticks_ >= kIntroLongest) {
-                handoff_ = intro_ticks_;
-                robots::show_follow(kHandoffBlend);
-            }
-            return;
-        }
-        if (intro_ticks_ - handoff_ >= static_cast<int64_t>(kHandoffBlend * 60.0f) + 6) go(scene);
-    }
-
-    // The camera is behind you: the hunters' badges appear, they hunt with their brains (the
-    // release clock goes on from the intro), and your robot is yours (it keeps rolling; swipe to
-    // steer).
-    void go(scene::Scene& scene) {
-        phase_ = Phase::Playing;
-        robots::set_driver(player_, {});
-        for (const HunterBot& h : hunters_) set_dissolve(scene, h.id, 0.0f);
-        last_contact_ = newest_contact();  // Touches from before the run don't count.
-        publish();
+    // The first ticks of a run: your robot (0.25 s) and the hunters (0.6 s) fade in.
+    void appear(scene::Scene& scene) {
+        ++appear_;
+        const auto fade = [&](int64_t ticks) {
+            return 1.0f - std::min(1.0f, static_cast<float>(appear_) / static_cast<float>(ticks));
+        };
+        set_dissolve(scene, player_, fade(kPlayerFadeTicks));
+        for (const HunterBot& h : hunters_) set_dissolve(scene, h.id, fade(kHunterFadeTicks));
     }
 
     void pause(scene::Scene& /*scene*/) {
@@ -838,8 +698,10 @@ private:
     std::vector<float> last_distance_;  // Each hunter's rail distance at the last marks.
     std::vector<CoinSpot> spots_;     // The placed platforms (board spots)...
     std::vector<std::string> coins_;  // ...their (body) entities...
-    std::vector<std::string> glows_;  // ...and its Glow child.
-    std::vector<std::string> ceiling_;  // The ceiling lamp strips (round colour).
+    std::vector<std::string> glows_;  // ...its Glow child...
+    std::vector<std::string> lights_;  // ...and its Light child ("" = none).
+    std::vector<std::string> ceiling_;  // The ceiling lamp strips (round colour)...
+    std::vector<std::string> round_lights_;  // ...and the lamps' real-time lights.
     CoinLook coin_look_;              // The platform prefab's meshes.
     int coins_drawn_ = 0;             // Platforms drawn after the last draw_near_coins.
     std::string player_;              // The player robot's entity.
@@ -852,30 +714,41 @@ private:
     Phase phase_ = Phase::Menu;
     int64_t clock_ = 0;          // Ticks since the session started (the spawn's seed).
     uint32_t runs_ = 0;          // Runs started in this session.
-    // The roaming camera (menu, intro).
-    struct Turn {
-        std::string node;  // An intersection the ghost went through...
-        int exit = -1;     // ...and the port it left by.
+    // The menu's driver for your invisible robot: random exits (never back), heading back
+    // towards the middle once past kAttractRadius from it.
+    struct Roam {
+        uint32_t rng = 1;
+        glm::vec2 centre{0.0f};
+        std::optional<robots::Swipe> choose(const robots::RailMap& map, int node, int entry) {
+            if (node < 0) return std::nullopt;
+            rng = rng * 1664525u + 1013904223u;
+            const uint32_t r = rng >> 8;
+            robots::Swipe order[3] = {robots::Swipe::Up, robots::Swipe::Left, robots::Swipe::Right};
+            std::swap(order[0], order[r % 3]);
+            std::swap(order[1], order[1 + (r / 3) % 2]);
+            const rails::Node& n = *map.nodes()[static_cast<size_t>(node)].node;
+            const glm::vec2 at(n.data.position.x, n.data.position.z);
+            const bool far = glm::distance(at, centre) > kAttractRadius;
+            for (int pass = 0; pass < 2; ++pass) {
+                for (robots::Swipe w : order) {
+                    const int exit = map.resolve(node, entry, w);
+                    if (exit < 0) continue;
+                    if (pass == 0 && far) {
+                        const glm::vec3 dir = rails::port_direction(n, exit);
+                        if (glm::dot(glm::vec2(dir.x, dir.z), centre - at) <= 0.0f) continue;
+                    }
+                    return w;
+                }
+            }
+            return robots::Swipe::Up;
+        }
     };
-    struct Stop {
-        int node = -1;
-        int entry = -1;
-    };
-    robots::RailMap map_;           // The maze's rails for the ghost.
-    robots::Rider ghost_;           // The invisible rider the camera sits on.
-    std::optional<robots::Plan> pending_;  // Its plan for the intersection ahead.
-    Stop last_stop_;                // The last intersection it went through (your robot starts there).
-    std::shared_ptr<std::deque<Turn>> route_ = std::make_shared<std::deque<Turn>>();
-    std::string camera_;            // "Main Camera"'s entity id.
-    glm::vec2 centre_{0.0f};        // The middle of the spawns (x, z): the ghost keeps near it.
-    bool show_attract_ = false;     // Show the attract shot on the next tick.
-    bool cam_valid_ = false;
-    glm::vec3 eye_{0.0f}, eye_before_{0.0f};  // This tick's and the last tick's eye...
-    glm::vec3 look_{0, 0, -1}, look_before_{0, 0, -1};  // ...and flat view direction.
+    robots::RailMap map_;           // The maze's rails (spawn ports).
+    glm::vec2 centre_{0.0f};        // The middle of the spawns (x, z): the menu keeps near it.
+    bool follow_cut_ = false;       // Cut to the follow camera on the next tick.
     uint32_t rng_ = 1;
     uint32_t menus_ = 0;
-    int64_t intro_ticks_ = 0;
-    int64_t handoff_ = -1;          // Intro tick the camera started back to following (-1 = not yet).
+    int64_t appear_ = 0;         // Ticks since the run started (the fade-in).
     int64_t ticks_ = 0;          // Play ticks this run (the hunters' release clock).
     int64_t last_contact_ = -1;  // Newest contact tick looked at.
     bool caught_ = false;

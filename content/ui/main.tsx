@@ -1,8 +1,7 @@
 // Coin Rush's game UI, from the game code's "run" model (code/core/coin_rush.cpp) and back to
 // it with requests ("play", "pause", "resume", "menu"). The run flow (docs/run-flow.md): the menu
-// (the camera roams the empty deck, "Tap to play") -> the intro (your robot and the hunters roll
-// in, the camera settles behind you; nothing on screen) -> play (HUD: round per cent, next turn,
-// pause) <-> pause -> results (Caught! / Cleared!, score, best, Play again, Menu). Hunter badges
+// (the follow camera roams the deck behind your invisible robot; best score, "Tap to play") ->
+// play at once (HUD: round per cent, next turn, pause) <-> pause -> results (Caught! / Cleared!, score, best, Play again, Menu). Hunter badges
 // show where the four hunters are: on the screen edges when off screen, over the robots when on
 // screen (markers.tsx, docs/markers.md). The look is style.tsx (Dec 3 2026: smoked glass, white,
 // the round's colour). Built by `rt ui build games/coin-rush` (the editor rebuilds it on save).
@@ -23,7 +22,7 @@ declare module "@robotag/ui" {
             caught: boolean; // A hunter touched the player: Caught!
             caught_by: string;
             hunters: number;
-            phase: "menu" | "intro" | "playing" | "paused" | "over";
+            phase: "menu" | "playing" | "paused" | "over";
             best: number; // Best score so far.
             new_best: boolean; // This run beat it (results).
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.
