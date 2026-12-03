@@ -4,5 +4,6 @@
   "base_color": [0.9, 0.12, 0.1],
   "roughness": 0.35,
   "outline": 3.0,
-  "outline_color": [0.9, 0.12, 0.1]
+  "outline_color": [0.9, 0.12, 0.1],
+  "rim_light": 0.6
 }

@@ -2,5 +2,7 @@
   "type": "material",
   "version": 2,
   "base_color": [0.85, 0.87, 0.9],
-  "roughness": 0.35
+  "roughness": 0.35,
+  "rim_light": 0.6,
+  "outline": 2.0
 }
