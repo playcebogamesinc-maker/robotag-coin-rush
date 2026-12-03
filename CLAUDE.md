@@ -55,6 +55,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 6d | Level look: dark near-future spaceship interior (Vlad's concept C, Dec 1 2026): panels, steel frames, ceiling lamp strips in the round colour | built: `docs/environment.md`; the cast light follows the round once engine request #18 lands |
 | 7 | Playtest and tune on a phone | |
+| 8 | Sandbox feel and the spaceship look (engine M27-M35): robot sounds and effects, moments, camera shots, music, UI polish, glow materials; no gameplay change | planned Dec 3 2026: `docs/polish-plan.md` (steps S0-S10), waits for Vlad's OK |
 
 Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws); P0 zones and P1 badges done, phone numbers pending.
 
