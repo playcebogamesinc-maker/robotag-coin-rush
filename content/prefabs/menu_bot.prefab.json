@@ -7,7 +7,7 @@
       "name": "Menu Bot",
       "components": {
         "Robot": {
-          "top_speed": 4.0,
+          "top_speed": 9.8,
           "player": false,
           "contact_group": "player",
           "bounce": false,

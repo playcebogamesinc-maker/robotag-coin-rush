@@ -30,19 +30,26 @@ under hidden robots goes with engine request #19, `engine-requests/hidden-robots
 camera follows the **menu bot** (Vlad's idea, Dec 3 2026): `content/prefabs/menu_bot.prefab.json`,
 a robot of its own spawned by the game (`runtime::spawn_prefab`), dissolved from the start,
 silent, no effects, in your robot's contact group `player` (the two pass through each other;
-`Player` has `contact_group` "player" in `main.robots.layer.json`). It drives at 4 m/s with
-random exits (`Run::Roam`, only ones heading back in once more than 14 m from the spawns'
+`Player` has `contact_group` "player" in `main.robots.layer.json`). It drives at your robot's top speed
+(9.8 m/s), like you, with random exits (`Run::Roam`, only ones heading back in once more than 14 m from the spawns'
 centre), and a Follow camera shot naming it makes the engine's follow camera ride behind it
 exactly as it does behind you: over the rails, through the junction curves, the robot in the
-middle of the screen.
+middle of the screen. The test (`test_run_flow`) checks that for 10 s of menu: the camera's eye
+stays over the path the bot drove (within 1.2 m), 3 to 9 m from it, the bot within 35 degrees of
+the view's middle; and the same behind you after the tap.
 
 Earlier tries (same day): your own hidden robot under the follow camera (the camera kept one
 direction and went through walls), then a camera the game placed over that robot (it turned
-90 degrees on the spot at intersections).
+90 degrees on the spot at intersections), then the menu bot at 4 m/s (the camera sat 6 m to the
+side, through walls). The cause of the first and last: the engine's follow camera only extends
+its trail over the rails when the robot drives at least 10 cm a tick (6 m/s); slower, the camera
+sits on the line from the robot to where it started (engine request #20,
+`engine-requests/follow-camera-slow-robots.md`; measured on Vlad's PC with `rt render --play`).
 
-On tap (`Run::new_run`, `start_behind_menu_bot`): your robot is placed on the newest
-intersection the menu bot went through at least 7.5 m behind it (behind the camera, 6 m back),
-facing the way the bot went, and drives off that way (a driver for that one intersection,
+On tap (`Run::new_run`, `start_behind_menu_bot`): your robot is placed on an
+intersection the menu bot went through at least 7.5 m behind it along its path (behind the
+camera, 6 m back): the newest one it went straight over within 20 m, else the newest, else the
+oldest it remembers. It arrives the way the bot came and drives off the way the bot went (a driver for that one intersection,
 dropped as soon as it rolls; then your swipes steer it). That node is the run's `spawn`. The
 menu bot is despawned and `robots::show_follow(0.5)` blends the camera back behind you. Your
 robot fades in over 0.25 s, the hunters (put back home) over 0.6 s, the badges show, and the
