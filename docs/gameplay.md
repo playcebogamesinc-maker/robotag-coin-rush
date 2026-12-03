@@ -87,7 +87,7 @@ The map is a single hand-built labyrinth of rails and walls. Its layout decides 
 ## Run flow
 
 1. **Enter** from the Events tab in the main menu. The event runs fully offline, with no matchmaking.
-2. **Intro** (Dec 3 2026, replacing a 3-2-1 countdown). The menu's camera roams the empty maze; on "Tap to play" your robot appears behind it and drives after it on its own, the hunters appear at home and drive about there, keeping away from you, and the camera lets your robot pass and settles behind it. Then the hunter badges appear and the release clock starts ([run-flow.md](run-flow.md)).
+2. **Intro** (Dec 3 2026, replacing a 3-2-1 countdown). The menu's camera roams the empty maze; on "Tap to play" your robot appears behind it and drives after it on its own, the hunters appear at home and start leaving it one by one, keeping away from you, and the camera lets your robot pass and settles behind it. Then the hunter badges appear and the release clock starts ([run-flow.md](run-flow.md)).
 3. **Level 1 starts.** The player can move, and the hunters begin their staggered release.
 4. **Level clear.** The last coin is collected. The coins respawn in the next colour, the point value doubles, the hunters get faster, and play carries on.
 5. **End of run.** It's either Caught!, when a hunter touches you on any level, or Cleared!, when you collect the last coin of level 5. Everything freezes.

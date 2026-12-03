@@ -174,8 +174,8 @@ constexpr int64_t kPulseTicks = 20;
 // score (milestone 3), the hunters (milestone 4, docs/hunters.md), the run flow (docs/run-flow.md)
 // and the hunter markers (docs/markers.md). The session opens on the menu: no robots to be seen,
 // the camera roams the deck. Tap to play starts the intro (your robot rolls in under the camera,
-// the hunters appear and drive about at home, the camera settles behind you), then play: each
-// hunter waits near home until its release, scatters to its corner and hunts with its own brain,
+// the hunters appear at home and their release clock starts, the camera settles behind you),
+// then play: each hunter waits at home until its release, scatters to its corner and hunts with its own brain,
 // faster each round. A touch from one ("Caught!") or the last platform of round 5 ("Cleared!")
 // ends the run: everything stands still and the results show the score and the best.
 class Run : public runtime::Instance {
@@ -555,8 +555,8 @@ private:
 
     // Tap to play (or Play Again / Restart): a fresh board on level 1, score 0, the hunters back
     // home; then the intro. Your robot appears at the last intersection the roaming camera
-    // passed (behind it) and drives after it the same way; the hunters appear at home and drive
-    // about, keeping away from you; the camera slows, lets your robot pass under it and blends
+    // passed (behind it) and drives after it the same way; the hunters appear at home and their
+    // release clock starts (released ones head for their corners, away from you); the camera slows, lets your robot pass under it and blends
     // into the follow camera. Then play.
     void new_run(scene::Scene& scene) {
         if (!board_) return;
@@ -567,9 +567,8 @@ private:
         robots::set_held("", true);
         for (size_t i = 0; i < hunters_.size(); ++i) {
             HunterBot& h = hunters_[i];
-            h.released = true;  // They drive from the intro on (only their brain waits).
+            h.released = false;  // Held at home until its release (the clock starts now).
             robots::place_robot(h.id, "", h.home_port);
-            robots::set_held(h.id, false);
             (*targets_)[i] = h.home;
         }
         set_hunter_speed();
@@ -618,9 +617,17 @@ private:
             for (const HunterBot& h : hunters_) set_dissolve(scene, h.id, 1.0f - fade);
         }
         const scene::Entity* player = scene.find(player_);
-        // Hunters drive about at home, away from you when you come near.
+        // The hunters' release clock runs from the tap (like it ran from the countdown's start
+        // before, Dec 3 2026): Blinky leaves home after 1 s, the others 2 s apart. In the intro
+        // nobody chases: a released hunter heads for its corner, away from you when you're near.
+        ++ticks_;
         for (size_t i = 0; i < hunters_.size(); ++i) {
-            const scene::Entity* e = scene.find(hunters_[i].id);
+            HunterBot& h = hunters_[i];
+            if (!h.released && hunter_mode(h.which, ticks_) != HunterMode::Home) {
+                h.released = true;
+                robots::set_held(h.id, false);
+            }
+            const scene::Entity* e = scene.find(h.id);
             if (!e || !player) continue;
             const glm::vec3 away = e->transform.position - player->transform.position;
             const glm::vec2 flat(away.x, away.z);
@@ -647,13 +654,13 @@ private:
         if (intro_ticks_ - handoff_ >= static_cast<int64_t>(kHandoffBlend * 60.0f) + 6) go(scene);
     }
 
-    // The camera is behind you: the hunters' badges appear, their release clock starts, and
-    // your robot is yours (it keeps rolling; swipe to steer).
+    // The camera is behind you: the hunters' badges appear, they hunt with their brains (the
+    // release clock goes on from the intro), and your robot is yours (it keeps rolling; swipe to
+    // steer).
     void go(scene::Scene& scene) {
         phase_ = Phase::Playing;
         robots::set_driver(player_, {});
         for (const HunterBot& h : hunters_) set_dissolve(scene, h.id, 0.0f);
-        ticks_ = 0;
         last_contact_ = newest_contact();  // Touches from before the run don't count.
         publish();
     }

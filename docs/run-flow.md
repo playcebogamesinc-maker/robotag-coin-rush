@@ -9,7 +9,7 @@ How a Coin Rush run starts, pauses and ends. Design: `gameplay.md` ("Core loop",
 | Phase | What you see | Robots | Leaves by |
 |---|---|---|---|
 | `menu` | The camera roams the empty deck by itself; the title, the best score (once there is one) and a "Tap to play" pill at the bottom. A tap anywhere plays | all held and invisible | Tap |
-| `intro` | Nothing on screen: your robot rolls in under the camera, the hunters appear, the camera settles behind you (1.5-4 s) | your robot drives on its own after the camera; the hunters drive about at home, away from you | when the camera is behind you -> `playing` |
+| `intro` | Nothing on screen: your robot rolls in under the camera, the hunters appear, the camera settles behind you (1.5-4 s) | your robot drives on its own after the camera; the hunters' release clock runs (released ones head for their corners, away from you) | when the camera is behind you -> `playing` |
 | `playing` | HUD: round per cent (top left), next-turn arrow (top centre), pause (top right); hunter badges | you steer, hunters on their release timers | Pause, a catch, the last platform of round 5 |
 | `paused` | Pause card: score, round, **Resume**, **Restart**, **Menu**, Settings | all held | Resume, Restart (= Play), Menu |
 | `over` | Results card: **Caught** (by who, in its colour) or **Cleared**, score, best or **New best**, **Play again**, **Menu** | all held (Cleared plays the victory pose) | Play again, Menu |
@@ -41,16 +41,18 @@ On tap (`Run::new_run`):
 2. Your robot appears on the last intersection the camera went through (behind it), facing the
    same way, and drives after it on its own: a driver gives it the camera's exits
    (`robots::set_driver`). That node is the run's `spawn` in the model.
-3. The hunters are put back home and appear over 0.6 s (dissolve 1 -> 0). They drive about
-   at home (target = home); one within 16 m of you drives away from you.
+3. The hunters are put back home and appear over 0.6 s (dissolve 1 -> 0), and their release
+   clock starts (as it started with the countdown before): Blinky leaves after 1 s, the others
+   2 s apart. Nobody chases in the intro: a released hunter heads for its corner, or away from
+   you when within 16 m.
 4. Once your robot is 1 m in front of the camera, `robots::show_follow(1.2)` blends from the
    roaming view back to the follow camera; 1.3 s later play starts: the driver goes (you
    steer; with no swipe the robot stops at the next intersection), the hunter badges appear and
-   the hunters' release clock starts. If something goes wrong the blend starts after 6 s
-   anyway.
+   the hunters hunt with their brains (release, scatter, chase as before, `hunters.md`). If
+   something goes wrong the blend starts after 6 s anyway.
 
-Before its release a hunter keeps driving about at home instead of standing on it (since this
-change); release, scatter and chase are as before (`hunters.md`).
+(A first try let the waiting hunters drive about their corners; their loops cross the central
+spawns and CI caught a run lost in its first second. They wait at home as before.)
 
 ## The look
 
