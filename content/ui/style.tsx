@@ -1,11 +1,13 @@
-// Coin Rush's UI style (Vlad, Dec 2 2026: like the spaceship games' UI he showed): dark navy
-// glass panels with a thin amber rim, a small orange kicker line in capitals over a bold white
-// title, light body text, a muted byline, amber-rimmed key chips and an orange main button,
-// numbered rows for stats. Every screen and the HUD build from these pieces.
+// Coin Rush's UI style (Vlad, Dec 3 2026: modern, minimal, fits the dark spaceship deck, no
+// orange): smoked-glass dark surfaces with a faint white hairline, white text, and the only
+// colour is the current round's (yellow, green, blue, red, violet), the same colour the
+// platforms and the ceiling strips light up in. The main button is a white pill with dark text,
+// the others are hairline pills. Big numbers in Rajdhani, small labels in Inter capitals.
+// Every screen and the HUD build from these pieces.
 import { createSignal, haptic, playSound, type ElementProps, type Style } from "@robotag/ui";
 
-// The display face (content/fonts/Rajdhani-*.ttf, SIL OFL): titles, kickers, numbers, buttons.
-// Body text stays in the built-in Inter.
+// The display face (content/fonts/Rajdhani-*.ttf, SIL OFL): numbers, titles, buttons.
+// Labels stay in the built-in Inter.
 export const kFont = "Rajdhani";
 
 // Every press: a soft console tick and a light tap (M28 sounds and haptics).
@@ -15,20 +17,19 @@ export function pressFeedback(kind: "light" | "medium" = "light") {
 }
 
 export const kUi = {
-    panel: "#0d1626eb", // Navy glass.
-    panelSolid: "#101b2e",
-    panelPressed: "#1c2a44f0",
-    row: "#18243acc", // Rows inside a panel.
-    rim: "#e0912a", // Amber rim.
-    rimDim: "#e0912a59",
-    accent: "#ff9d1e", // Orange: kickers, icons, the main button.
-    accentPressed: "#d9821a",
-    accentText: "#1b1206", // Text on orange.
-    text: "#f1f4f9",
-    body: "#d5dce8",
-    muted: "#8b97aa",
-    backdrop: "#03060cb8",
-    backdropDark: "#020409d9",
+    glass: "#0a0d12b3", // Smoked glass: panels and round buttons.
+    glassPressed: "#1a1f28d9",
+    line: "#ffffff24", // Hairline borders and dividers.
+    lineStrong: "#ffffff59",
+    text: "#f4f6fa",
+    muted: "#9aa3b2",
+    faint: "#ffffff1a",
+    ink: "#0a0d12", // Text on the white button.
+    white: "#f4f6fa",
+    whitePressed: "#c9ced8",
+    scrim: "#05070acc", // Behind the pause card.
+    scrimLight: "#05070a73", // Behind the results: the win orbit / catch stays visible.
+    shadow: "#000000b3", // Text shadow over the 3D view.
 };
 
 // The round colours (tools/environment.py ROUNDS, the platforms' glow): yellow, green, blue,
@@ -50,189 +51,133 @@ export function grouped(n: number): string {
     return out;
 }
 
-// A navy glass panel with an amber rim. `pressable` panels darken while held.
-export function Frame(props: ElementProps & { radius?: number }) {
-    const [held, setHeld] = createSignal(false);
-    const radius = () => props.radius ?? 10;
+// A small label in capitals ("PAUSED", "BEST").
+export function Label(props: { text: string; color?: string; style?: Style }) {
     return (
-        <view
-            style={{
-                backgroundColor: held() ? kUi.panelPressed : kUi.panel,
-                borderColor: kUi.rim,
-                borderWidth: 1.5,
-                borderRadius: radius(),
-                transition: "background:0.1",
-                ...props.style,
-            }}
-            onPressIn={props.onPress ? () => setHeld(true) : undefined}
-            onPressOut={props.onPress ? () => setHeld(false) : undefined}
-            onPress={props.onPress ? () => { pressFeedback(); props.onPress?.(); } : undefined}
-        >
-            {props.children}
-        </view>
-    );
-}
-
-// The small orange line in capitals over a title ("THE UNION ON THE LINE").
-export function Kicker(props: { text: string; color?: string; style?: Style }) {
-    return (
-        <text style={{ color: props.color ?? kUi.accent, fontFamily: kFont, fontSize: 13, fontWeight: 700, ...props.style }}>
+        <text style={{ color: props.color ?? kUi.muted, fontSize: 11, fontWeight: 600, ...props.style }}>
             {props.text.toUpperCase()}
         </text>
     );
 }
 
-export function Title(props: { text: string; color?: string; size?: number; style?: Style }) {
+// A big number or word in the display face.
+export function Display(props: { text: string; color?: string; size?: number; glow?: boolean; style?: Style }) {
+    const color = () => props.color ?? kUi.text;
     return (
-        <text style={{ color: props.color ?? kUi.text, fontFamily: kFont, fontSize: props.size ?? 30, fontWeight: "bold", textShadowColor: "#00000099", textShadowY: 2, textShadowBlur: 4, ...props.style }}>
+        <text
+            style={{
+                color: color(),
+                fontFamily: kFont,
+                fontSize: props.size ?? 44,
+                fontWeight: 700,
+                fontVariant: "tabular-nums",
+                textShadowColor: props.glow ? color() : kUi.shadow,
+                textShadowBlur: props.glow ? 12 : 6,
+                ...props.style,
+            }}
+        >
             {props.text}
         </text>
     );
 }
 
-export function Body(props: { text: string; style?: Style }) {
+// The five rounds as dots: done and current in their colours, the rest faint.
+export function RoundDots(props: { level: number; size?: number; style?: Style }) {
+    const size = () => props.size ?? 6;
     return (
-        <text style={{ color: kUi.body, fontSize: 15, lineHeight: 21, ...props.style }}>{props.text}</text>
-    );
-}
-
-// The muted signature line under a text ("- UNION COMMISSION ...").
-export function Byline(props: { text: string; style?: Style }) {
-    return (
-        <text style={{ color: kUi.muted, fontSize: 10, fontWeight: 600, alignSelf: "flex-end", ...props.style }}>
-            {"– " + props.text.toUpperCase()}
-        </text>
-    );
-}
-
-// A square with an amber rim holding an icon (the panel header's antenna box).
-export function IconBox(props: { size?: number; children?: ElementProps["children"]; style?: Style }) {
-    const size = () => props.size ?? 40;
-    return (
-        <view
-            style={{
-                width: size(),
-                height: size(),
-                borderRadius: 8,
-                borderColor: kUi.rim,
-                borderWidth: 1.5,
-                backgroundColor: "#1a1408",
-                alignItems: "center",
-                justifyContent: "center",
-                ...props.style,
-            }}
-        >
-            {props.children}
+        <view style={{ flexDirection: "row", gap: size(), alignItems: "center", ...props.style }}>
+            {kRoundColors.map((c, i) => (
+                <view
+                    style={{
+                        width: i + 1 === props.level ? size() * 2.5 : size(),
+                        height: size(),
+                        borderRadius: size() / 2,
+                        backgroundColor: i + 1 <= props.level ? c : kUi.faint,
+                    }}
+                />
+            ))}
         </view>
     );
 }
 
-// A key chip ("SPACE"): dark with an amber rim, text in capitals.
-export function KeyChip(props: { text: string; style?: Style }) {
-    return (
-        <view
-            style={{
-                paddingHorizontal: 6,
-                paddingVertical: 2,
-                borderRadius: 5,
-                borderColor: kUi.rim,
-                borderWidth: 1,
-                backgroundColor: "#1a1408",
-                ...props.style,
-            }}
-        >
-            <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 12, fontWeight: 700 }}>{props.text.toUpperCase()}</text>
-        </view>
-    );
-}
-
-// A full-width button: "primary" = orange with dark text, else navy with an amber rim. `hint`
-// = a key chip in front of the title (desktop keys: the phone just taps).
-export function ActionButton(props: { title: string; primary?: boolean; hint?: string; onPress: () => void; style?: Style }) {
+// A pill button: "primary" = white with dark text, else a hairline outline on glass.
+export function PillButton(props: { title: string; primary?: boolean; onPress: () => void; style?: Style }) {
     const [held, setHeld] = createSignal(false);
     const primary = () => props.primary ?? false;
     return (
         <view
             style={{
                 alignSelf: "stretch",
-                height: 50,
-                borderRadius: 8,
-                flexDirection: "row",
-                gap: 10,
+                height: 52,
+                borderRadius: 26,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: primary() ? (held() ? kUi.accentPressed : kUi.accent) : held() ? kUi.panelPressed : "#101b2ecc",
-                borderColor: primary() ? kUi.accent : kUi.rim,
-                borderWidth: 1.5,
-                scale: held() ? 0.95 : 1,
+                backgroundColor: primary() ? (held() ? kUi.whitePressed : kUi.white) : held() ? kUi.glassPressed : "#ffffff0d",
+                borderColor: primary() ? kUi.white : kUi.lineStrong,
+                borderWidth: 1,
+                scale: held() ? 0.96 : 1,
                 transition: "transform:0.18 background:0.1",
                 transitionEasing: "spring",
                 ...props.style,
             }}
             onPressIn={() => setHeld(true)}
             onPressOut={() => setHeld(false)}
-            onPress={() => { pressFeedback(primary() ? "medium" : "light"); props.onPress(); }}
+            onPress={() => {
+                pressFeedback(primary() ? "medium" : "light");
+                props.onPress();
+            }}
         >
-            {props.hint ? <KeyChip text={props.hint} style={primary() ? { backgroundColor: "#00000033", borderColor: kUi.accentText } : {}} /> : null}
-            <text style={{ color: primary() ? kUi.accentText : kUi.text, fontFamily: kFont, fontSize: 18, fontWeight: 700 }}>
+            <text style={{ color: primary() ? kUi.ink : kUi.text, fontFamily: kFont, fontSize: 19, fontWeight: 700 }}>
                 {props.title.toUpperCase()}
             </text>
         </view>
     );
 }
 
-// A numbered row ("1 CARGO HOLD ......... 170"): stats on the pause and results screens.
-export function StatRow(props: { index: number; label: string; value: string; color?: string; highlight?: boolean }) {
+// A round glass button holding an icon (pause, settings).
+export function RoundButton(props: { size?: number; onPress: () => void; children?: ElementProps["children"]; style?: Style }) {
+    const [held, setHeld] = createSignal(false);
+    const size = () => props.size ?? 44;
     return (
         <view
             style={{
-                alignSelf: "stretch",
-                height: 38,
-                flexDirection: "row",
+                width: size(),
+                height: size(),
+                borderRadius: size() / 2,
                 alignItems: "center",
-                gap: 10,
-                paddingHorizontal: 8,
-                borderRadius: 6,
-                backgroundColor: kUi.row,
-                borderColor: props.highlight ? kUi.rim : "#00000000",
+                justifyContent: "center",
+                backgroundColor: held() ? kUi.glassPressed : kUi.glass,
+                borderColor: kUi.line,
                 borderWidth: 1,
+                scale: held() ? 0.92 : 1,
+                transition: "transform:0.18 background:0.1",
+                transitionEasing: "spring",
+                ...props.style,
+            }}
+            onPressIn={() => setHeld(true)}
+            onPressOut={() => setHeld(false)}
+            onPress={() => {
+                pressFeedback();
+                props.onPress();
             }}
         >
-            <view
-                style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 4,
-                    backgroundColor: "#24324c",
-                    alignItems: "center",
-                    justifyContent: "center",
-                }}
-            >
-                <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 13, fontWeight: 700 }}>{String(props.index)}</text>
-            </view>
-            <text style={{ flex: 1, color: kUi.body, fontFamily: kFont, fontSize: 14, fontWeight: 600 }}>{props.label.toUpperCase()}</text>
-            <text style={{ color: props.color ?? kUi.text, fontFamily: kFont, fontSize: 19, fontWeight: 700, fontVariant: "tabular-nums" }}>{props.value}</text>
+            {props.children}
         </view>
     );
 }
 
-// The round in five bars: rounds done full, this one in its colour, the rest dim.
-export function RoundBars(props: { level: number; width?: number; style?: Style }) {
-    const bar = () => props.width ?? 16;
+// Two bars.
+export function PauseGlyph(props: { color?: string; height?: number }) {
+    const h = () => props.height ?? 14;
     return (
-        <view style={{ flexDirection: "row", gap: 3, ...props.style }}>
-            {kRoundColors.map((c, i) => (
-                <view
-                    style={{
-                        width: bar(),
-                        height: 4,
-                        borderRadius: 1,
-                        backgroundColor: c,
-                        opacity: i + 1 <= props.level ? 1 : 0.22,
-                        transition: "opacity:0.3",
-                    }}
-                />
-            ))}
+        <view style={{ flexDirection: "row", gap: h() * 0.3 }}>
+            <view style={{ width: h() * 0.26, height: h(), borderRadius: h() * 0.13, backgroundColor: props.color ?? kUi.text }} />
+            <view style={{ width: h() * 0.26, height: h(), borderRadius: h() * 0.13, backgroundColor: props.color ?? kUi.text }} />
         </view>
     );
+}
+
+// A thin line across a card.
+export function Divider(props: { style?: Style }) {
+    return <view style={{ alignSelf: "stretch", height: 1, backgroundColor: kUi.line, ...props.style }} />;
 }
