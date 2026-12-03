@@ -416,14 +416,19 @@ private:
     // The strips glow in the current round's colour and the lamps' round lights shine in it (the
     // baked lamp light stays white until the engine can tint it:
     // docs/engine-requests/tinted-baked-lights.md).
-    void light_ceiling(scene::Scene& scene) {
+    // The ceiling strips and the lamps' real-time lights in the round's colour; `neutral` = white
+    // (the menu, Vlad Dec 3 2026: the first round's colour comes on when you tap to play).
+    void light_ceiling(scene::Scene& scene, bool neutral = false) {
         const Level& level = board_->level_info();
-        const std::string material = ceiling_material(level);
+        const std::string material =
+            neutral ? std::string("materials/env/ceiling_light_white.material.json")
+                    : ceiling_material(level);
         for (const std::string& id : ceiling_) {
             scene::Entity* e = scene.find(id);
             if (e && e->mesh && e->mesh->material != material) e->mesh->material = material;
         }
-        const glm::vec3 colour(level.light[0], level.light[1], level.light[2]);
+        const glm::vec3 colour = neutral ? glm::vec3(1.0f)
+                                         : glm::vec3(level.light[0], level.light[1], level.light[2]);
         for (const std::string& id : round_lights_) {
             if (scene::Entity* e = scene.find(id); e && e->point_light) e->point_light->color = colour;
         }
@@ -478,6 +483,7 @@ private:
         rng_ = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++menus_ * 40503u) ^ 0x9e3779b9u;
         spawn_ = place_player();
         spawn_bot_ = true;
+        if (board_) light_ceiling(scene, true);  // White until you tap to play.
     }
 
     // The menu bot (kMenuBotPrefab) on a random central spawn, driving off with random exits,
