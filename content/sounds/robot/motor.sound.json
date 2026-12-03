@@ -1,0 +1,11 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "sounds/robot/motor.wav",
+  "volume": 0.4,
+  "loop": true,
+  "max_distance": 25.0,
+  "priority": 100,
+  "fade_in": 0.2,
+  "fade_out": 0.25
+}

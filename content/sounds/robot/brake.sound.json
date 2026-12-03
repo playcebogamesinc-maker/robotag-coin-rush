@@ -1,0 +1,10 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "sounds/robot/brake.wav",
+  "volume": 0.45,
+  "pitch_variation": 0.05,
+  "max_distance": 25.0,
+  "max_instances": 3,
+  "cooldown": 0.05
+}
