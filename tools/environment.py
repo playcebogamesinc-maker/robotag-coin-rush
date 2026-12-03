@@ -41,6 +41,13 @@ AMBIENT = 0.025      # A very dim cool fill everywhere (no sun): the ceiling lam
 AMBIENT_COLOR = [0.55, 0.65, 0.9]
 # What a side bay holds (weights). Plain = just the panels.
 BAY_KINDS = [("plain", 0.55), ("door", 0.15), ("console", 0.12), ("handrail", 0.18)]
+# Polish plan S8: a few wall vents breathe steam from the kick band (content/fx/vent_steam.fx.json,
+# priority 0: thin far away, paused behind the camera), at least VENT_APART m from each other,
+# and the ship hums everywhere (content/sounds/ambience/ship_hum.sound.json on Atmosphere).
+VENTS = 6
+VENT_APART = 14.0
+VENT_Y = 0.25
+SHIP_HUM = {"sound": "sounds/ambience/ship_hum.sound.json"}
 
 # Material slot -> material file (content/materials/env/); the files are made by the tool too.
 # Textures from tools/textures.py, 2 m per image (tiling 0.5); the meshes carry UVs that project
@@ -61,7 +68,10 @@ MATERIALS = {
     "ceiling": {**METAL, "base_map": "textures/env/plates.png", "mapping": "uv",
                 "tiling": [0.5, 0.5], "roughness": 0.8, "base_color": [0.32, 0.33, 0.36]},
     "frame":   {**METAL, "base_color": [0.085, 0.09, 0.105], "roughness": 0.4, "specular": True},
-    "orange":  {**METAL, "base_color": [0.85, 0.3, 0.05], "roughness": 0.45, "specular": True},
+    # The orange stripes, console bands and handrails glow a little, like the concept's (engine
+    # M27 glow: blooms on Medium / High, the same colour on Low). Polish plan S8.
+    "orange":  {**METAL, "base_color": [0.85, 0.3, 0.05], "roughness": 0.45, "specular": True,
+                "glow": 0.5, "glow_color": [1.0, 0.36, 0.06]},
     "hazard":  {**METAL, "base_map": "textures/env/hazard.png", "mapping": "uv",
                 "tiling": [0.5, 0.5], "roughness": 0.7, "base_color": [1.0, 1.0, 1.0]},
     "white":   {**METAL, "base_color": [0.72, 0.73, 0.74], "roughness": 0.45, "specular": True},
@@ -406,6 +416,7 @@ def handrail(f, side, t0, t1):
 
 
 rng = random.Random(SEED)
+vent_spots = []  # (x, z, inward direction x, z) in plain bays: steam vent candidates.
 for ci, c in enumerate(corridors):
     f = Frame(c)
     L = c["L"]
@@ -459,6 +470,9 @@ for ci, c in enumerate(corridors):
                 console(f, side, mid)
             elif kind == "handrail":
                 handrail(f, side, a0 + 0.15, a1 - 0.15)
+            elif kind == "plain":
+                vx, vz = f.world(mid, side * (HALF - 0.12))
+                vent_spots.append((vx, vz, -c["s"][0] * side, -c["s"][1] * side))
     # The corridor's floor and ceiling. The ceiling faces down only, so the top-down menu view
     # still looks into the maze.
     f.box(arch, "floor", HALF, L - HALF, -HALF, HALF, 0.0, 0.003, "top")
@@ -554,6 +568,19 @@ for name, key, path in PIECES:
     title = " ".join(w.capitalize() for w in name.split("_"))
     scenery.append({"id": f"e_e9a7{0x200 + names.index(name) * 0x10 + key[0] * REGIONS + key[1]:04x}",
                     "name": f"Env {title} {key[0] + 1}-{key[1] + 1}", "components": comps})
+# Steam vents: spread out, picked with their own seed (the meshes above don't change).
+vents = []
+for spot in random.Random(SEED + 1).sample(vent_spots, len(vent_spots)):
+    if len(vents) == VENTS:
+        break
+    if all(math.hypot(spot[0] - v[0], spot[1] - v[1]) >= VENT_APART for v in vents):
+        vents.append(spot)
+for k, (x, z, nx, nz) in enumerate(sorted(vents)):
+    yaw = round(math.degrees(math.atan2(nx, nz)), 1)  # The entity's +Z points into the corridor.
+    scenery.append({"id": f"e_e9a7{0x300 + k:04x}", "name": f"Env Vent {k + 1}",
+                    "components": {"Transform": {"position": [round(x, 3), VENT_Y, round(z, 3)],
+                                                 "rotation": [0.0, yaw, 0.0]},
+                                   "EffectSource": {"effect": "fx/vent_steam.fx.json"}}})
 dump({"type": "layer", "version": 1, "scene": scene_id, "entities": scenery},
      os.path.join(scenes, "main.scenery.layer.json"))
 lights = [{"id": "e_e9a7000b", "name": "Env Lights", "components": {}}]
@@ -571,6 +598,7 @@ for e in main["entities"]:
     if e["name"] == "Atmosphere":
         e["components"]["Look"] = LOOK
         e["components"]["BakedLighting"] = BAKED
+        e["components"]["AudioSource"] = SHIP_HUM
     if "AmbientLight" in e["components"]:
         e["components"]["AmbientLight"] = {"color": AMBIENT_COLOR, "intensity": AMBIENT}
 dump(main, scene_path)
