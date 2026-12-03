@@ -18,7 +18,8 @@
           "launch_sound": "sounds/robot/launch.sound.json",
           "brake_sound": "sounds/robot/brake.sound.json",
           "junction_sound": "sounds/robot/clack.sound.json",
-          "turn_sound": "sounds/robot/turn.sound.json"
+          "turn_sound": "sounds/robot/turn.sound.json",
+          "camera": "robots/coin_rush.camera.json"
         }
       }
     }

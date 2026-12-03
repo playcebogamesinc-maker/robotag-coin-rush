@@ -526,16 +526,21 @@ private:
         const glm::vec2 at(player.transform.position.x, player.transform.position.z);
         const glm::vec2 forward = ground_heading(player);
         last_distance_.resize(hunters_.size(), -1.0f);
+        // The badges follow the camera the game is drawn with (framing box, speed FOV, zones,
+        // tall-phone FOV: engine M34), else the default rig behind the player.
+        const std::optional<runtime::CameraView> cam = runtime::game_camera();
+        const float fov = cam ? cam->fov_y_degrees : 60.0f;
         std::string out = "{\"pulse\":" + std::string((ticks_ / kPulseTicks) % 2 ? "true" : "false") +
-                          ",\"list\":[";
+                          ",\"fov\":" + number(fov, 1) + ",\"list\":[";
         bool first = true;
         for (size_t i = 0; i < hunters_.size(); ++i) {
             const scene::Entity* e = scene.find(hunters_[i].id);
             if (!e) continue;
             const glm::vec2 h(e->transform.position.x, e->transform.position.z);
             const HunterMark m = mark_hunter(*paths_, walls_, at, forward, h, last_distance_[i]);
-            const glm::vec3 v = view_space(player.transform.position, forward,
-                                           e->transform.position + glm::vec3(0, kTagHeight, 0));
+            const glm::vec3 tag = e->transform.position + glm::vec3(0, kTagHeight, 0);
+            const glm::vec3 v = cam ? view_space(cam->eye, cam->target, cam->up, tag)
+                                    : view_space(player.transform.position, forward, tag);
             last_distance_[i] = m.distance;
             if (m.distance > kMarkSendRadius) continue;  // Far: no badge, nothing for the UI to do.
             if (!first) out += ',';

@@ -1,0 +1,10 @@
+{
+  "type": "camera",
+  "version": 1,
+  "distance": 6.0,
+  "height": 3.2,
+  "look_ahead": 5.0,
+  "look_height": 0.8,
+  "speed_fov": 4.0,
+  "contact_kick": 0.25
+}
