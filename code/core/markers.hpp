@@ -65,6 +65,9 @@ float bearing_degrees(glm::vec2 eye, glm::vec2 forward, glm::vec2 at);
 // ground): x right, y up, z = depth in front of the camera, metres. The UI projects it like
 // the engine places WorldUI views, so an edge badge slides to where the robot comes on screen.
 glm::vec3 view_space(glm::vec3 player, glm::vec2 forward, glm::vec3 point);
+// `point` in the view space of a camera at `eye` looking at `target` (the game camera as drawn:
+// runtime::game_camera(), so framing, speed FOV and camera zones are taken into account).
+glm::vec3 view_space(glm::vec3 eye, glm::vec3 target, glm::vec3 up, glm::vec3 point);
 
 // One hunter's marker.
 struct HunterMark {

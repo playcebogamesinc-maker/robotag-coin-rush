@@ -21,6 +21,7 @@ declare module "@robotag/ui" {
     interface Models {
         hunter_marks: {
             pulse: boolean; // Flips a few times a second: the danger glow pulses with it.
+            fov?: number; // The game camera's vertical field of view now, degrees.
             list: {
                 name: string;
                 // The tag point (1.6 m over the robot) in the follow camera's view space, metres:
@@ -46,7 +47,7 @@ export const kHunterColors: Record<string, string> = {
 const kPlate = "#0d1626eb"; // Navy glass, like the HUD's panels (style.tsx).
 const kGhostPlate = "#0d162680";
 
-// The follow camera's vertical field of view (engine robots::FollowRig).
+// The follow camera's vertical field of view when the model doesn't say (engine default).
 const kFovY = 60;
 const kBadge = 40; // Plate size, dp.
 const kBox = 72; // Badge with its pointer, dp (the pointer images' size).
@@ -164,8 +165,9 @@ function edgeSpots(
     w: number,
     h: number,
     safe: { left: number; top: number; right: number; bottom: number },
+    fovY?: number,
 ): EdgeSpot[] {
-    const focal = h / 2 / Math.tan((kFovY * Math.PI) / 360); // dp per metre at 1 m depth.
+    const focal = h / 2 / Math.tan(((fovY || kFovY) * Math.PI) / 360); // dp per metre at 1 m depth.
     const cx = w / 2, cy = h / 2;
     const top = safe.top + kTopClear, bottom = h - safe.bottom - kBottomClear;
     const inset = (size: number) => kEdgeInset * size; // Big badges stay flush with the edge.
@@ -209,7 +211,7 @@ export function EdgeMarkers() {
     const spots = () => {
         const s = screen(), m = marks();
         if (!s || !m) return [];
-        return edgeSpots(m.list, s.width, s.height, s.safe);
+        return edgeSpots(m.list, s.width, s.height, s.safe, m.fov);
     };
     const pulse = () => marks()?.pulse === true;
     return (

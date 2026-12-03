@@ -6,7 +6,7 @@
 // docs/markers.md). The round chip shows the round (1-5, its colour) and how many of its
 // platforms are lit; the look is style.tsx (navy glass panels, amber rims). Built by
 // `rt ui build games/coin-rush` (the editor rebuilds it on save). Skill: add-ui-screen.
-import { mount, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
+import { mount, setCameraFrame, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
 import { Hud } from "./hud";
 import { HunterTag } from "./markers";
 import { Countdown, PauseMenu, Results, StartScreen } from "./screens";
@@ -41,6 +41,10 @@ function HunterTags() {
         </Show>
     );
 }
+// The HUD covers the top (round chip, next-turn panel) and a strip at the bottom: the follow
+// camera keeps the robot in the rest of the screen (engine M34 framing box).
+setCameraFrame({ top: 0.15, bottom: 0.05 });
+
 mount("hud", () => <HunterTags />);
 mount("hud", () => <Hud />);
 mount("menu", () => <StartScreen />);

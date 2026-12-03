@@ -24,7 +24,8 @@
           "junction_effect": "fx/junction_spark.fx.json",
           "turn_effect": "fx/turn_dust.fx.json",
           "corner_effect": "fx/wheel_sparks.fx.json",
-          "corner_accel": 12.0
+          "corner_accel": 12.0,
+          "camera": "robots/coin_rush.camera.json"
         }
       }
     }
