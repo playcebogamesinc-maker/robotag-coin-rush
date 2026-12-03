@@ -39,6 +39,8 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
 - `tools/platform.py`: the platform buttons that replace the coins (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
 - `tools/platform_layout.py`: places the platforms in the scene (layer `platforms`, prefab instances); the game only recolours them (`docs/platforms.md`).
+- `tools/robot_sounds.py`, `tools/music.py`, `tools/ui_sounds.py`, `tools/ambience.py`: robot sounds, music + stingers, the UI tick, the ship hum (`docs/feel.md`).
+- `tools/moment_fx.py`: the catch, round-clear and win effects (`docs/feel.md`); `content/ui/audio.tsx` plays music and stingers from the run model.
 - `tools/coin_sound.py`: the coin pickup sound (several recipes, `CHOSEN`) -> `content/sounds/coin.wav`; played by `content/fx/coin_pickup.fx.json` when a coin is taken (`docs/coins.md` "Pickup").
 
 ## Milestones
@@ -55,7 +57,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6c | Engine M23 / M24: layers, prefabs, perf budgets | done (Nov 29 2026): `docs/scene.md`, `tools/scene_layers.py` |
 | 6d | Level look: dark near-future spaceship interior (Vlad's concept C, Dec 1 2026): panels, steel frames, ceiling lamp strips in the round colour | built: `docs/environment.md`; the cast light follows the round once engine request #18 lands |
 | 7 | Playtest and tune on a phone | |
-| 8 | Sandbox feel and the spaceship look (engine M27-M35): robot sounds and effects, moments, camera shots, music, UI polish, glow materials; no gameplay change | planned Dec 3 2026: `docs/polish-plan.md` (steps S0-S10), waits for Vlad's OK |
+| 8 | Sandbox feel and the spaceship look (engine M27-M35): robot sounds and effects, moments, camera shots, music, UI polish, glow materials; no gameplay change | built Dec 3 2026: `docs/polish-plan.md` (S0-S10), `docs/feel.md`; phone check (S9) with Vlad |
 
 Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws); P0 zones and P1 badges done, phone numbers pending.
 
