@@ -689,9 +689,9 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde"), "robots seen on the menu");
     // Your invisible robot drives round by itself (4 m/s: about 8 m in 2 s); the hunters wait.
     CHECK(flat(player(), menu_at) > 4.0f, "the menu robot didn't roam");
-    // The menu camera rides behind it like the follow camera: about 3.2 m up, up to 6 m back.
+    // The menu camera rides over it, as high as the follow camera (3.2 m).
     CHECK(flat(camera(), camera_at) > 4.0f, "the menu camera didn't move");
-    CHECK(std::abs(camera().y - player().y - 3.2f) < 0.5f && flat(camera(), player()) < 7.5f,
+    CHECK(std::abs(camera().y - player().y - 3.2f) < 0.5f && flat(camera(), player()) < 2.0f,
           "menu camera at (%.1f, %.1f, %.1f), robot at (%.1f, %.1f, %.1f)",
           static_cast<double>(camera().x), static_cast<double>(camera().y), static_cast<double>(camera().z),
           static_cast<double>(player().x), static_cast<double>(player().y), static_cast<double>(player().z));

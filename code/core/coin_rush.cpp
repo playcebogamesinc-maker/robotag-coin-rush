@@ -121,16 +121,17 @@ constexpr float kAttractSpeed = 4.0f;  // m/s.
 // takes exits that head back in, so a run starts central, far from the hunters' corners.
 constexpr float kAttractRadius = 14.0f;
 // The menu's camera (Vlad, Dec 3 2026: "follow the rails just like if there was a robot to
-// follow"): the scene's "Main Camera", moved by the game over the path your hidden robot drove,
-// like the follow camera (content/robots/coin_rush.camera.json: 6 m back, 3.2 m up, looking 5 m
-// ahead and 0.8 m up). The engine's follow camera on the hidden robot kept one direction and
-// went through walls (Dec 3 2026), so the game places this one itself.
+// follow"; on tap the robot appears behind the camera, which blends back behind it): the
+// scene's "Main Camera", moved by the game, rides over your hidden robot as high as the follow
+// camera (content/robots/coin_rush.camera.json: 3.2 m up) and looks as far ahead as it would
+// from 6 m back (6 + 5 m ahead, 0.8 m up). The engine's follow camera on the hidden robot kept
+// one direction and went through walls (Dec 3 2026), so the game places this one itself.
 constexpr const char* kMenuCamera = "Main Camera";
-constexpr float kMenuBack = 6.0f, kMenuHeight = 3.2f, kMenuAhead = 5.0f, kMenuLookHeight = 0.8f;
+constexpr float kMenuBack = 0.0f, kMenuHeight = 3.2f, kMenuAhead = 11.0f, kMenuLookHeight = 0.8f;
 constexpr float kMenuFov = 60.0f;
 constexpr float kMenuSmoothing = 0.12f;  // s: time to close most of the gap.
 constexpr float kTrailStep = 0.25f;      // m between remembered points of the path.
-constexpr float kMenuToFollow = 0.3f;    // s: the blend into the follow camera on tap.
+constexpr float kMenuToFollow = 0.5f;    // s: the blend back behind your robot on tap.
 // Tap to play: your robot appears where it is and is yours at once (it keeps rolling); the
 // hunters appear at home. Both fade in (dissolve) over these many ticks.
 constexpr int64_t kPlayerFadeTicks = 15;   // 0.25 s.
@@ -487,7 +488,7 @@ private:
         ahead.y = 0.0f;
         ahead = glm::dot(ahead, ahead) > 1e-6f ? glm::normalize(ahead) : glm::vec3(0, 0, -1);
         const glm::vec3 up(0.0f, 1.0f, 0.0f);
-        const std::optional<glm::vec3> behind = trail_point(kMenuBack);
+        const std::optional<glm::vec3> behind = kMenuBack > 0.0f ? trail_point(kMenuBack) : at;
         const glm::vec3 eye = (behind ? *behind : at - ahead * kMenuBack) + up * kMenuHeight;
         const glm::vec3 look = at + up * kMenuLookHeight + ahead * kMenuAhead;
         if (!cam_valid_) {
@@ -505,7 +506,7 @@ private:
         float kept = 0.0f;
         for (size_t i = 0; i + 1 < trail_.size(); ++i) {
             kept += glm::distance(trail_[i], trail_[i + 1]);
-            if (kept > kMenuBack + 2.0f) {
+            if (kept > kMenuBack + 3.0f) {
                 trail_.resize(i + 2);
                 break;
             }
