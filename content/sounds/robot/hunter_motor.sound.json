@@ -1,0 +1,13 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "sounds/robot/hunter_motor.wav",
+  "volume": 0.5,
+  "loop": true,
+  "min_distance": 2.0,
+  "max_distance": 18.0,
+  "priority": 90,
+  "max_instances": 4,
+  "fade_in": 0.3,
+  "fade_out": 0.3
+}

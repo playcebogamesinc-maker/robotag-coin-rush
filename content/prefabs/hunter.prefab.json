@@ -19,7 +19,14 @@
           "contact_group": "hunters",
           "bounce": false,
           "body_material": "materials/hunter_blinky.material.json",
-          "accent_material": "materials/home_blinky.material.json"
+          "accent_material": "materials/home_blinky.material.json",
+          "motor_sound": "sounds/robot/hunter_motor.sound.json",
+          "launch_sound": "",
+          "brake_sound": "",
+          "junction_sound": "",
+          "turn_sound": "",
+          "motor_pitch_idle": 0.8,
+          "motor_pitch_top": 1.25
         }
       }
     }
