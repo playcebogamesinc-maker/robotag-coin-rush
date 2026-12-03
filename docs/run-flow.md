@@ -36,8 +36,9 @@ centre), and a Follow camera shot naming it makes the engine's follow camera rid
 exactly as it does behind you: over the rails, through the junction curves, the robot in the
 middle of the screen. Its own camera document, `robots/menu.camera.json`, is calmer than
 play's: smoothing 0.2 s, no turn toward junctions, no widening with speed, no framing box. The test (`test_run_flow`) checks that for 10 s of menu: the camera's eye
-stays over the path the bot drove (within 1.2 m), 3 to 9 m from it, the bot within 35 degrees of
-the view's middle; and the same behind you after the tap.
+stays over the rails and the path the bot drove (within 1.2 m), 3 to 9 m from it, the bot within
+35 degrees of the view's middle; after the tap the same behind you (over the rails), with no
+jump while the camera blends.
 
 Earlier tries (same day): your own hidden robot under the follow camera (the camera kept one
 direction and went through walls), then a camera the game placed over that robot (it turned
