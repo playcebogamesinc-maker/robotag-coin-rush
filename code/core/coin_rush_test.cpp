@@ -736,9 +736,22 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
 
     const glm::vec3 bot_at_tap = bot();
     session.ui_request("play", "{}");
+    // The camera blends from behind the bot to behind you (0.5 s), never a jump: the app draws
+    // every frame (Session::camera), so the blend starts from the last view drawn.
+    std::optional<runtime::CameraView> last_view = session.camera();
+    float biggest_step = 0.0f;
+    const auto camera_step = [&]() {
+        const std::optional<runtime::CameraView> v = session.camera();
+        if (v && last_view) biggest_step = std::max(biggest_step, glm::distance(v->eye, last_view->eye));
+        last_view = v;
+    };
     run_for(1, model);
+    camera_step();
     CHECK(field(model, "phase") == "playing", "after Play: %s", model.c_str());
-    run_for(10, model);
+    for (int i = 0; i < 10; ++i) {
+        run_for(1, model);
+        camera_step();
+    }
     const glm::vec3 start_at = player();
     CHECK(!entity("Menu Bot"), "the menu bot is still there in play");
     // Your robot starts behind where the menu bot was (behind the camera) and drives off.
@@ -751,8 +764,11 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     for (int i = 0; i < 50; ++i) {  // The 0.5 s blend from the bot ends: behind you.
         run_for(1, model);
         player_path.push_back(player());
+        if (i < 20) camera_step();
         if (i >= 30) check_camera(player_path, player(), "after the tap", i);
     }
+    CHECK(biggest_step < 1.2f, "the camera jumped %.1f m in a tick after the tap (no blend)",
+          static_cast<double>(biggest_step));
     CHECK(shown("Player"), "the player still hidden after 1 s");
     CHECK(shown("Blinky") && shown("Pinky") && shown("Inky") && shown("Clyde"), "hunters hidden in play");
     CHECK(flat(player(), start_at) > 1.0f, "your robot didn't drive off after the tap");
