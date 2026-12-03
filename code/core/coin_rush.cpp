@@ -119,16 +119,20 @@ const char* phase_name(Phase phase) {
 // two pass through each other), drives round the deck at this speed taking random exits, and the
 // engine's follow camera follows it (a Follow shot naming it), so the camera moves exactly as
 // it does behind you in play: over the rails, through the junction curves, the robot's place
-// in the middle of the screen.
+// in the middle of the screen. It drives at your robot's top speed, like you would: the follow
+// camera's trail over the rails only grows when a robot drives at least 10 cm a tick (6 m/s),
+// so a slower menu bot (it had 4 m/s) left the camera on a line to its spawn, through the walls
+// (engine request #20, docs/engine-requests/follow-camera-slow-robots.md).
 constexpr const char* kMenuBotPrefab = "prefabs/menu_bot.prefab.json";
-constexpr float kAttractSpeed = 4.0f;  // m/s.
 // It keeps to the middle of the maze: past this many metres from the spawns' centre it only
 // takes exits that head back in, so a run starts central, far from the hunters' corners.
 constexpr float kAttractRadius = 14.0f;
 // Tap to play: your robot appears on an intersection the menu bot went through at least this
-// far behind it (behind the camera, which rides 6 m back), facing the same way, and drives off
-// the way the bot went; the camera blends from the bot to you in kMenuToFollow seconds.
+// far behind it along its path (behind the camera, which rides 6 m back), arriving the same way,
+// and drives off the way the bot went (straight on if it can: kBehindStraight); the camera
+// blends from the bot to you in kMenuToFollow seconds.
 constexpr float kBehindCamera = 7.5f;
+constexpr float kBehindStraight = 20.0f;  // Up to here an intersection it went straight over wins.
 constexpr float kMenuToFollow = 0.5f;
 // Your robot and the hunters fade in (dissolve) over these many ticks when a run starts.
 constexpr int64_t kPlayerFadeTicks = 15;   // 0.25 s.
@@ -479,7 +483,7 @@ private:
         const int ports = static_cast<int>(n.ports.size());
         // Steering for it lands on the Robots system's next tick, after it has found the robot.
         robots::place_robot(menu_bot_, spawn, static_cast<int>(next_random() % std::max(ports, 1)));
-        robots::set_top_speed(menu_bot_, kAttractSpeed);
+        robots::set_top_speed(menu_bot_, player_speed_);
         robots::set_held(menu_bot_, false);  // After any "hold everyone" still on its way.
         roam_ = std::make_shared<Roam>();
         roam_->rng = rng_ ^ 0x5bd1e995u;
@@ -575,22 +579,44 @@ private:
         publish();
     }
 
-    // Tap to play from the menu: your robot on the newest intersection the menu bot went
-    // through at least kBehindCamera metres behind it (else the oldest it remembers behind it),
-    // facing the same way, launched the way the bot went (a driver for that one intersection,
-    // dropped once it rolls: then swipes steer it); the bot goes and the camera blends to you.
+    // Tap to play from the menu: your robot on an intersection the menu bot went through at
+    // least kBehindCamera metres behind it along its path (one it went straight over if there is
+    // one within kBehindStraight, else the newest; else the oldest it remembers), arriving the
+    // same way, launched the way the bot went (a driver for that one intersection, dropped once
+    // it rolls: then swipes steer it); the bot goes and the camera blends to you.
     void start_behind_menu_bot(scene::Scene& scene) {
         const scene::Entity* bot = scene.find(menu_bot_);
         const Roam::Step* from = nullptr;
-        if (bot && roam_) {
+        if (bot && roam_ && !roam_->steps.empty()) {
+            const auto flat = [](const glm::vec3& a, const glm::vec3& b) {
+                return glm::distance(glm::vec2(a.x, a.z), glm::vec2(b.x, b.z));
+            };
             const glm::vec3 at = bot->transform.position;
             const glm::vec3 ahead = -glm::vec3(scene::world_matrix(scene, *bot)[2]);
-            for (auto it = roam_->steps.rbegin(); it != roam_->steps.rend(); ++it) {
-                const glm::vec3 to = it->position - at;
-                if (glm::dot(glm::vec2(to.x, to.z), glm::vec2(ahead.x, ahead.z)) > 0.0f) continue;  // Ahead.
-                from = &*it;
-                if (glm::length(glm::vec2(to.x, to.z)) >= kBehindCamera) break;
+            const std::deque<Roam::Step>& steps = roam_->steps;
+            size_t newest = steps.size();  // One past the newest step behind the bot.
+            {  // The driver is asked before an intersection: the newest step can be ahead.
+                const glm::vec3 to = steps.back().position - at;
+                if (steps.size() > 1 && flat(steps.back().position, at) > 0.5f &&
+                    glm::dot(glm::vec2(to.x, to.z), glm::vec2(ahead.x, ahead.z)) > 0.0f) {
+                    --newest;
+                }
             }
+            float path = 0.0f;  // Metres back along the way it drove.
+            glm::vec3 prev = at;
+            const Roam::Step* first = nullptr;     // The newest far enough back.
+            const Roam::Step* straight = nullptr;  // The newest far enough back it went straight over.
+            for (size_t i = newest; i-- > 0;) {
+                path += flat(prev, steps[i].position);
+                prev = steps[i].position;
+                if (path < kBehindCamera) continue;
+                if (!first) first = &steps[i];
+                if (path <= kBehindStraight && steps[i].swipe == robots::Swipe::Up) {
+                    straight = &steps[i];
+                    break;
+                }
+            }
+            from = straight ? straight : first ? first : &steps.front();
         }
         if (from) {
             spawn_ = from->node;
