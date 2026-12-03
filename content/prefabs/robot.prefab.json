@@ -13,7 +13,12 @@
           "accent_material": "materials/olly_blue.material.json",
           "visor_material": "materials/olly_visor.material.json",
           "eye_material": "materials/olly_eye.material.json",
-          "wheel_material": "materials/olly_tyre.material.json"
+          "wheel_material": "materials/olly_tyre.material.json",
+          "motor_sound": "sounds/robot/motor.sound.json",
+          "launch_sound": "sounds/robot/launch.sound.json",
+          "brake_sound": "sounds/robot/brake.sound.json",
+          "junction_sound": "sounds/robot/clack.sound.json",
+          "turn_sound": "sounds/robot/turn.sound.json"
         }
       }
     }
