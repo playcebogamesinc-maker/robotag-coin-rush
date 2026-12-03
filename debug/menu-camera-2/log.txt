@@ -1,0 +1,325 @@
+﻿rt: C:\dev\robotag-engine\build\windows\bin\RelWithDebInfo\rt.exe
+started: 2026-12-03T14:43:03.9010606-05:00
+> rt preview camera games/coin-rush/content/scenes/main.scene.json games/coin-rush/debug/menu-camera-2/menu_sheet.png --seconds 12 --frames 24 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+> rt preview camera games/coin-rush/content/scenes/main.scene.json games/coin-rush/debug/menu-camera-2/start_sheet.png --seconds 4 --frames 16 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 0.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 0.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 0.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 1.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 1.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 1.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 1.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 2.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 2.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 2.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 2.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 5.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 5.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 5.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 5.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 6.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 6.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 6.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 6.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 7.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 7.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 7.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 7.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 8.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 8.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 8.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 8.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 9.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 9.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 9.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 9.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 10.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 10.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 10.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 10.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 11.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 11.25 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 11.5 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 11.75 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 12.0 --size 270x585
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.0 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.1 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.2 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.3 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.4 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.5 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.6 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.7 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.8 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 3.9 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.0 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.1 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.2 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.3 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.4 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.5 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.6 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.7 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.8 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 4.9 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+> rt render games/coin-rush/content/scenes/main.scene.json C:\Users\vland\AppData\Local\Temp\rt_frame_22240.png --game --play 5.0 --size 270x585 --request play@3
+exit 0
+stderr:
+  robots: 49 animation clips loaded
+finished: 2026-12-03T14:44:31.6509865-05:00
