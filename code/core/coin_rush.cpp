@@ -97,6 +97,8 @@ const char* phase_name(Phase phase) {
 }
 
 constexpr int64_t kCountdownTicks = 3 * 60;  // 3-2-1, one second each.
+// The win orbit's radius: inside a 4 m corridor with the robot in the middle (docs/environment.md).
+constexpr float kWinOrbitRadius = 1.6f;
 // Platforms farther than this from the player aren't drawn: the fog has swallowed
 // them (Look fog_end 34 m from the camera, which rides a few metres behind). They are instanced
 // (one draw for all bodies), but every instance still costs vertices and outline work.
@@ -226,6 +228,8 @@ public:
             draw_near_coins(scene);
             light_ceiling(scene);
             set_hunter_speed();
+            // The next colour washes out from the player (content/fx/round_<colour>.fx.json).
+            runtime::play_effect(std::string("round_") + board_->level_info().colour, player_);
         }
         if (changed) publish();
     }
@@ -243,6 +247,7 @@ public:
         } else if (name == "menu" && (phase_ == Phase::Over || phase_ == Phase::Paused)) {
             phase_ = Phase::Menu;
             robots::set_held("", true);
+            robots::show_follow(0.5f);
             publish();
         }
     }
@@ -368,6 +373,7 @@ private:
     void new_run(scene::Scene& scene) {
         if (!board_) return;
         board_.emplace(spots_);
+        robots::show_follow(0.0f);  // Back behind the player after a win orbit or a punch-in.
         draw_near_coins(scene);  // Every platform dark again.
         light_ceiling(scene);    // The first round's colour on the ceiling.
         robots::set_held("", true);
@@ -425,13 +431,38 @@ private:
         publish();
     }
 
+    // The win shot: robots::show_win's orbit, but tight enough for our 4 m corridors (its
+    // 4 m radius would put the camera inside the walls).
+    void show_win_orbit() {
+        runtime::CameraShot shot;
+        shot.kind = runtime::CameraShot::Kind::Orbit;
+        shot.name = "win";
+        shot.entity = player_;
+        shot.blend = 1.0f;
+        shot.distance = kWinOrbitRadius;
+        shot.height = 1.2f;
+        shot.speed = 25.0f;
+        shot.look_height = 0.6f;
+        shot.fov = 55.0f;
+        runtime::show_camera_shot(shot);
+    }
+
     // Caught! or Cleared!: everything stands still, the score stays, the best is updated.
     void end_run(bool cleared) {
         phase_ = Phase::Over;
         crash::breadcrumb(cleared ? std::string("run cleared")
                                   : "run over: caught by " + caught_by_);
         robots::set_held("", true);
-        if (cleared) robots::trigger_robot_anim("victory", player_);
+        // The moment (docs/polish-plan.md S4; client only, the results show at once over it):
+        // a win circles the player under a burst, a catch punches in (the hit itself is the
+        // engine's "tag_hit" effect on the contact, content/fx/tag_hit.fx.json).
+        if (cleared) {
+            robots::trigger_robot_anim("victory", player_);
+            show_win_orbit();
+            runtime::play_effect("win_burst", player_);
+        } else {
+            robots::show_tag_punch(0.6f);
+        }
         const int score = board_->score();
         new_best_ = score > g_best_score;
         if (new_best_) g_best_score = score;
@@ -526,16 +557,21 @@ private:
         const glm::vec2 at(player.transform.position.x, player.transform.position.z);
         const glm::vec2 forward = ground_heading(player);
         last_distance_.resize(hunters_.size(), -1.0f);
+        // The badges follow the camera the game is drawn with (framing box, speed FOV, zones,
+        // tall-phone FOV: engine M34), else the default rig behind the player.
+        const std::optional<runtime::CameraView> cam = runtime::game_camera();
+        const float fov = cam ? cam->fov_y_degrees : 60.0f;
         std::string out = "{\"pulse\":" + std::string((ticks_ / kPulseTicks) % 2 ? "true" : "false") +
-                          ",\"list\":[";
+                          ",\"fov\":" + number(fov, 1) + ",\"list\":[";
         bool first = true;
         for (size_t i = 0; i < hunters_.size(); ++i) {
             const scene::Entity* e = scene.find(hunters_[i].id);
             if (!e) continue;
             const glm::vec2 h(e->transform.position.x, e->transform.position.z);
             const HunterMark m = mark_hunter(*paths_, walls_, at, forward, h, last_distance_[i]);
-            const glm::vec3 v = view_space(player.transform.position, forward,
-                                           e->transform.position + glm::vec3(0, kTagHeight, 0));
+            const glm::vec3 tag = e->transform.position + glm::vec3(0, kTagHeight, 0);
+            const glm::vec3 v = cam ? view_space(cam->eye, cam->target, cam->up, tag)
+                                    : view_space(player.transform.position, forward, tag);
             last_distance_[i] = m.distance;
             if (m.distance > kMarkSendRadius) continue;  // Far: no badge, nothing for the UI to do.
             if (!first) out += ',';

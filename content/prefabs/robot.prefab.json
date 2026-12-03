@@ -18,7 +18,14 @@
           "launch_sound": "sounds/robot/launch.sound.json",
           "brake_sound": "sounds/robot/brake.sound.json",
           "junction_sound": "sounds/robot/clack.sound.json",
-          "turn_sound": "sounds/robot/turn.sound.json"
+          "turn_sound": "sounds/robot/turn.sound.json",
+          "launch_effect": "fx/launch_puff.fx.json",
+          "brake_effect": "fx/brake_sparks.fx.json",
+          "junction_effect": "fx/junction_spark.fx.json",
+          "turn_effect": "fx/turn_dust.fx.json",
+          "corner_effect": "fx/wheel_sparks.fx.json",
+          "corner_accel": 12.0,
+          "camera": "robots/coin_rush.camera.json"
         }
       }
     }

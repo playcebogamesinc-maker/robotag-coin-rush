@@ -1,0 +1,16 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 1,
+  "cooldown": 0.2,
+  "emitters": [
+    {
+      "emitter": "fx/robot_dust.emitter.json",
+      "offset": [
+        0.0,
+        -0.23,
+        0.0
+      ]
+    }
+  ]
+}
