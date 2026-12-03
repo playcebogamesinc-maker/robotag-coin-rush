@@ -77,3 +77,5 @@ again). Keep it that way when changing them.
 `kBottomClear`, `kGap`, `kRadius`, `kMinSize` / `kMaxSize` / `kNear` / `kFar` in
 `markers.tsx`; the over-robot height is the
 hunter prefab's `WorldUI.offset` (1.6 m).
+
+Camera (Dec 3 2026, `docs/feel.md`): the tag points are projected with `runtime::game_camera()` and the model carries its `fov`, so the engine's framing box, speed FOV and tall-phone FOV don't shift the badges; without a game camera the old rig (6 m behind, 3.2 m up, 60°) is used.

@@ -28,6 +28,11 @@ rails, platforms, robots and UI are untouched, and the maze layout is the same.
 - **Rails:** the engine's grooved track (`RailNetwork.profile` "grooved", engine request
   #11), now dark steel (`rail`, `rail_groove` materials). Platforms: [platforms.md](platforms.md).
 
+- **Glow and life** (Dec 3 2026, `docs/feel.md`): the orange stripe, console bands and handrails
+  glow a little (`orange` material `glow` 0.5); six wall vents breathe steam from the kick band
+  (`Env Vent 1-6`, `fx/vent_steam.fx.json`, picked with their own seed so the meshes don't
+  change); the ship hums (`sounds/ambience/ship_hum.sound.json` on Atmosphere).
+
 ## The round colour
 
 The lamp strips are their own mesh, `Env Ceiling Lights 1-1` (`models/env/ceiling_lights/`).
