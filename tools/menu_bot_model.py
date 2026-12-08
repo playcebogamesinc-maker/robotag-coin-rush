@@ -14,7 +14,7 @@ import os
 import struct
 
 DEPTH = -3.0  # Metres under the robot (its wheel bottom on the rail is 0).
-SIZE = 0.01
+SIZE = 0.1  # Over the engine's 2 cm "scaled down by mistake?" art check.
 
 positions = [(0.0, DEPTH, 0.0), (SIZE, DEPTH, 0.0), (0.0, DEPTH, -SIZE)]
 normals = [(0.0, 1.0, 0.0)] * 3

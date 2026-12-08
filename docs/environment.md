@@ -40,12 +40,16 @@ python3 games/coin-rush/tools/environment.py games/coin-rush     # from the engi
 It writes `content/models/park/*.glb` (+ `.import.json`: slot `props` -> the style's `props`,
 `cloud` or `track` material), the scenery layer, the maze layer's Floor and lawns, the rail
 materials and the daylight prefab in `main.scene.json`. Many small props are merged into one
-model per area (`barriers_*`, `nature_*`, `background_*`, `hills_*`, `canyon_*`, `clouds_*`,
+model per area (`barriers_*`, `nature_*`, `background_1..8`, `hills_*`, `canyon_*`, `clouds_*`,
 `flags`): one draw call each, since Static props can't be instanced. The big props (grandstands,
 shops, towers, billboards, the start gate, balloons) are style prefab instances you can move in
 the editor (group "Buildings" in the scenery layer). A re-run makes the same level (`SEED`).
 
-Budget: about 64k triangles in the merged models plus the prefabs, inside Low's 140k.
+Budget: about 55k triangles in the merged models (50 belt trees, `TREES`); the whole level about
+134k with everything on screen at once, inside Low's 140k (Problems window, "Phone budgets").
+Every merged model stays under 5000 triangles (the engine's "no LODs" hint: the tree belt is
+split into 8 slices round the centre) and under 200 m across (its "centimeters?" check: clouds
+per quadrant).
 
 **After running it, bake** (editor: Window > Lighting, then the Android bake): the props' shadows
 and the lawns' contact shading come from the bake; without it the level shows live lighting.
