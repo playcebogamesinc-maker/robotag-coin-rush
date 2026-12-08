@@ -77,17 +77,26 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'  # git writes to stderr; that's no failure here.
           $reconfigure = $false
+          # A dependency folder is broken when it is empty, when its own git clone has no commit or
+          # local changes, or when a file the engine includes from it is missing. (A folder without
+          # its own .git is checked by its files only: git would answer for the engine checkout.)
+          $needs = @{ 'vulkanmemoryallocator' = 'include/vk_mem_alloc.h' }
           if (Test-Path .cache/cpm) {
-            foreach ($dir in Get-ChildItem .cache/cpm -Directory | Get-ChildItem -Directory) {
-              if (-not (Test-Path (Join-Path $dir.FullName '.git'))) { continue }
-              $files = Get-ChildItem $dir.FullName -Force | Where-Object { $_.Name -ne '.git' }
-              git -C $dir.FullName rev-parse --verify --quiet HEAD *> $null
-              $noHead = $LASTEXITCODE -ne 0
-              $dirty = (git -C $dir.FullName status --porcelain 2>$null | Measure-Object).Count -gt 0
-              if ($noHead -or $dirty -or -not $files) {
-                Write-Host "Broken dependency download: $($dir.FullName); downloading it again."
-                Remove-Item $dir.FullName -Recurse -Force
-                $reconfigure = $true
+            foreach ($pkg in Get-ChildItem .cache/cpm -Directory) {
+              foreach ($dir in Get-ChildItem $pkg.FullName -Directory) {
+                $broken = -not (Get-ChildItem $dir.FullName -Force | Where-Object { $_.Name -ne '.git' })
+                if ($needs.ContainsKey($pkg.Name) -and -not (Test-Path (Join-Path $dir.FullName $needs[$pkg.Name]))) { $broken = $true }
+                if (Test-Path (Join-Path $dir.FullName '.git')) {
+                  git -C $dir.FullName rev-parse --verify --quiet HEAD *> $null
+                  if ($LASTEXITCODE -ne 0) { $broken = $true }
+                  if ((git -C $dir.FullName status --porcelain 2>$null | Measure-Object).Count -gt 0) { $broken = $true }
+                }
+                if ($broken) {
+                  Get-ChildItem $dir.FullName -Force | Select-Object -First 10 | ForEach-Object { Write-Host "  had: $($_.Name)" }
+                  Write-Host "Broken dependency download: $($dir.FullName); downloading it again."
+                  Remove-Item $dir.FullName -Recurse -Force
+                  $reconfigure = $true
+                }
               }
             }
           }
