@@ -67,6 +67,18 @@ jobs:
           echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
           echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
 
+      # A configure that stopped half way (on this PC the work folder stays between runs) leaves
+      # CMakeCache.txt without the Ninja files, and build.cmd only configures when the cache is
+      # missing: every later run then fails with "loading 'build-Debug.ninja'". Configure again.
+      - name: Repair a half-configured build folder
+        shell: cmd
+        run: |
+          if exist build\windows\CMakeCache.txt if not exist build\windows\build-Debug.ninja (
+            echo Half-configured build folder: configuring again.
+            del build\windows\CMakeCache.txt
+          )
+          exit /b 0
+
       # The engine's build script builds every game in games/, this one included.
       - name: Build (Debug)
         shell: cmd
