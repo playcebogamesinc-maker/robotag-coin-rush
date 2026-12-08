@@ -1,21 +1,18 @@
-// Hunter markers (docs/markers.md): one badge per hunter, in its colour, so the player always
-// knows where all four are without a map.
-//   - Off screen: the badge sticks to the screen edge where the robot would come on screen
-//     (Vlad, Nov 30 2026: it used to go by the direction seen from above, and jumped when the
-//     robot came into view). The hunter's tag point is projected like the engine places WorldUI
-//     views and pulled in from the screen centre to the edge; behind the camera, its side in
-//     view space (so straight behind = the bottom edge). Its pointer shows the way.
-//   - Size = how close it is along the rails (Vlad, Nov 30 2026: no distance numbers): big when
-//     close, small when far, between kMinSize and kMaxSize.
-//   - Only hunters within kRadius metres along the rails show a badge (Vlad, Nov 30 2026: the
-//     player watches the dangerous ones); a badge fades out when its hunter leaves the radius and
-//     back in when it comes back.
-//   - On screen: the badge rides over the robot (WorldUI view "hunter_tag" on the hunter
-//     prefab, placed by the engine every frame); hollow with a dashed rim when a wall hides it.
-//   - Close and coming: its screen edge glows in its colour, pulsing.
+// The bot's marker (docs/markers.md; once one badge per hunter, Dec 8 2026 the race's one
+// opponent), in its orange, so you always know where it is without a map.
+//   - Off screen: the badge sticks to the screen edge where the robot would come on screen.
+//     Its tag point is projected like the engine places WorldUI views and pulled in from the
+//     screen centre to the edge; behind the camera, its side in view space (so straight behind
+//     = the bottom edge). Its pointer shows the way.
+//   - Size = how close it is along the rails (no distance numbers): big when close, small when
+//     far, between kMinSize and kMaxSize.
+//   - Within kRadius metres along the rails (the game sends it within 80 m: almost always).
+//   - On screen: the badge rides over the robot (WorldUI view "hunter_tag" on the bot prefab,
+//     placed by the engine every frame); hollow with a dashed rim when a wall hides it.
 // Data: the "hunter_marks" model from the game code (code/core/coin_rush.cpp publish_marks).
 // Pointer images are pre-rotated (tools/hud_icons.py): the UI can't rotate.
 import { useModel, Index, Show, type Models } from "@robotag/ui";
+import { kBotColor } from "./style";
 
 declare module "@robotag/ui" {
     interface Models {
@@ -37,12 +34,9 @@ declare module "@robotag/ui" {
     }
 }
 
-// Hunter colours (content/materials/hunter_*.material.json), by entity name.
+// Badge colours by entity name: the bot's orange (style.tsx).
 export const kHunterColors: Record<string, string> = {
-    Blinky: "#eb281e",
-    Pinky: "#ff8cbf",
-    Inky: "#1ad9e6",
-    Clyde: "#ff8c1a",
+    Bot: kBotColor,
 };
 const kPlate = "#0a0d12d9"; // Smoked glass, like the HUD (style.tsx).
 const kGhostPlate = "#0a0d1273";
@@ -60,9 +54,9 @@ const kGap = 0.75; // Badges on one edge keep this share of their sizes apart.
 const kMinSize = 0.65;
 const kMaxSize = 1.3;
 const kNear = 5;
-// Hunters farther than this along the rails show no badge (edge or over the robot).
-const kRadius = 42;
-const kFar = kRadius;
+// Robots farther than this along the rails show no badge (edge or over the robot).
+const kRadius = 80;
+const kFar = 42; // Smallest from here on.
 const kFade = "opacity:0.25"; // Fade in / out when a hunter crosses the radius.
 function inRange(metres: number): boolean {
     return metres <= kRadius;

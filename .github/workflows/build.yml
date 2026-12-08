@@ -41,12 +41,23 @@ jobs:
           ssh-key: ${{ secrets.ENGINE_DEPLOY_KEY }}
           token: ${{ secrets.ENGINE_TOKEN || github.token }}
           clean: false
+          # The engine's shared style (copied into the game's content) is stored with Git LFS.
+          lfs: true
 
       - name: Check out the game
         uses: actions/checkout@v4
         with:
           path: games/coin-rush
           clean: false
+          lfs: true  # The game's art (content/) is stored with Git LFS (M38).
+
+      # A kept work folder can keep LFS pointer files where checkout didn't rewrite a file:
+      # put the real ones in (engine style and the game's art). A no-op when they are there.
+      # (From the engine's current tools/hub/templates/game-build.yml.)
+      - name: Art files (Git LFS)
+        run: |
+          git lfs pull
+          git -C games/coin-rush lfs pull
 
       - name: Cache dependencies
         if: runner.environment == 'github-hosted'
@@ -67,21 +78,85 @@ jobs:
           echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
           echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
 
+      # Build from a short path. On the dev PC the runner's work folder is so deep that the
+      # dependencies' build folders pass Windows' 260-character limit ("Filename longer than 260
+      # characters"; engine request #9), so the checkout is mapped to the drive R: and every
+      # step below runs there. GitHub's cloud machines have short paths already.
+      - name: Short path for the build
+        shell: cmd
+        run: |
+          if "%RUNNER_ENVIRONMENT%"=="github-hosted" (
+            echo BUILD_ROOT=%GITHUB_WORKSPACE%>> "%GITHUB_ENV%"
+            exit /b 0
+          )
+          subst R: /d >nul 2>&1
+          subst R: "%GITHUB_WORKSPACE%" || exit /b 1
+          echo BUILD_ROOT=R:\>> "%GITHUB_ENV%"
+
+      # On this PC the work folder stays between runs, so a download or configure that stopped
+      # half way stays broken: a dependency in the CPM cache without its files (CPM says "is
+      # dirty"; e.g. VulkanMemoryAllocator without vk_mem_alloc.h), or a CMakeCache.txt without
+      # the Ninja files ("loading 'build-Debug.ninja'"), which build.cmd never configures again.
+      # Throw the broken parts away so the build downloads and configures them again.
+      - name: Repair a half-downloaded or half-configured build
+        shell: powershell
+        working-directory: ${{ env.BUILD_ROOT }}
+        run: |
+          $ErrorActionPreference = 'Continue'  # git writes to stderr; that's no failure here.
+          $reconfigure = $false
+          # A dependency folder is broken when it is empty, when its own git clone has no commit or
+          # local changes, or when a file the engine includes from it is missing. (A folder without
+          # its own .git is checked by its files only: git would answer for the engine checkout.)
+          $needs = @{ 'vulkanmemoryallocator' = 'include/vk_mem_alloc.h' }
+          if (Test-Path .cache/cpm) {
+            foreach ($pkg in Get-ChildItem .cache/cpm -Directory) {
+              foreach ($dir in Get-ChildItem $pkg.FullName -Directory) {
+                $broken = -not (Get-ChildItem $dir.FullName -Force | Where-Object { $_.Name -ne '.git' })
+                if ($needs.ContainsKey($pkg.Name) -and -not (Test-Path (Join-Path $dir.FullName $needs[$pkg.Name]))) { $broken = $true }
+                if (Test-Path (Join-Path $dir.FullName '.git')) {
+                  git -C $dir.FullName rev-parse --verify --quiet HEAD *> $null
+                  if ($LASTEXITCODE -ne 0) { $broken = $true }
+                  if ((git -C $dir.FullName status --porcelain 2>$null | Measure-Object).Count -gt 0) { $broken = $true }
+                }
+                if ($broken) {
+                  Get-ChildItem $dir.FullName -Force | Select-Object -First 10 | ForEach-Object { Write-Host "  had: $($_.Name)" }
+                  Write-Host "Broken dependency download: $($dir.FullName); downloading it again."
+                  Remove-Item $dir.FullName -Recurse -Force
+                  $reconfigure = $true
+                }
+              }
+            }
+          }
+          # A build folder configured from another path (before the short path) is configured again.
+          $here = (Get-Location).Path.Replace('\', '/').TrimEnd('/')
+          if (Test-Path build/windows/CMakeCache.txt) {
+            $home_line = Select-String -Path build/windows/CMakeCache.txt -Pattern '^CMAKE_HOME_DIRECTORY:INTERNAL=(.*)$' | Select-Object -First 1
+            if ($home_line -and $home_line.Matches[0].Groups[1].Value.TrimEnd('/') -ne $here) { $reconfigure = $true }
+          }
+          if ((Test-Path build/windows/CMakeCache.txt) -and ($reconfigure -or -not (Test-Path build/windows/build-Debug.ninja))) {
+            Write-Host "Configuring the build folder again."
+            Remove-Item build/windows/CMakeCache.txt
+          }
+          exit 0
+
       # The engine's build script builds every game in games/, this one included.
       - name: Build (Debug)
         shell: cmd
+        working-directory: ${{ env.BUILD_ROOT }}
         run: build.cmd debug
 
       # This game's tests (rt_add_test labels them game:<id>). ctest from the CMake that
       # configured the build (Visual Studio's CMake is not on PATH on a self-hosted machine).
       - name: Game tests
         shell: cmd
+        working-directory: ${{ env.BUILD_ROOT }}
         run: |
           for /f "tokens=1,* delims==" %%a in ('findstr /b "CMAKE_CTEST_COMMAND:" build\windows\CMakeCache.txt') do set "CTEST=%%b"
           "%CTEST%" --test-dir build\windows -C Debug -L game:coin_rush --output-on-failure --no-tests=ignore
 
       - name: Game UI
         shell: cmd
+        working-directory: ${{ env.BUILD_ROOT }}
         run: |
           if not exist games\coin-rush\content\ui exit /b 0
           call rt.cmd ui build games\coin-rush --check || exit /b 1
@@ -89,4 +164,5 @@ jobs:
       # Every scene and document of the game must load.
       - name: Validate content
         shell: cmd
+        working-directory: ${{ env.BUILD_ROOT }}
         run: rt.cmd validate games\coin-rush

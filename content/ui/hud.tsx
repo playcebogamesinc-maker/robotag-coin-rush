@@ -1,48 +1,43 @@
-// The HUD in play, minimal (Vlad, Dec 3 2026): only three things on top of the game.
-//   - Top left: a small glass panel: the round, how much of it is done in per cent in the
-//     round's colour (the colour the platforms and the ceiling strips light up in) and a
-//     segmented bar.
+// The HUD in play, minimal (Vlad, Dec 3 2026; the race, Dec 8 2026): three things on top of
+// the game.
+//   - Top left: a small glass panel with the race: your coins in your blue, the bot's in its
+//     orange ("YOU 23 · 19 BOT"), the race bar under them (your share from the left, the bot's
+//     from the right) and how many coins are still out.
 //   - Top centre: the next turn (the premove queued for the next intersection) as a bare
 //     arrow, a little see-through; nothing when no turn is queued.
 //   - Top right: pause, a square glass button.
-// The hunters' badges (markers.tsx, docs/markers.md) ride on the screen edges and over the
-// robots. Touches outside the pause button pass through to the game (swipes).
+// The bot's badge (markers.tsx, docs/markers.md) rides on the screen edge and over the bot.
+// Touches outside the pause button pass through to the game (swipes).
 import { useModel, request, SafeArea, Show } from "@robotag/ui";
 import { EdgeMarkers } from "./markers";
-import { Display, Kicker, Panel, PauseGlyph, SegmentBar, SquareButton, roundColor } from "./style";
+import { Display, Kicker, Panel, PauseGlyph, RaceBar, SquareButton, kBotColor, kUi, kYouColor } from "./style";
 
-// Per cent of this round's platforms lit (0-100, rounded down: 100 only when all are).
-export function roundPercent(platforms: number, left: number): number {
-    if (platforms <= 0) return 0;
-    return Math.floor(((platforms - left) / platforms) * 100);
+const kSide = 150; // The race panel's width; the pause side keeps the same so the arrow stays centred.
+
+// One side of the race: a small label over the coin count in the side's colour.
+function Side(props: { label: string; count: number; color: string; right?: boolean }) {
+    return (
+        <view style={{ alignItems: props.right ? "flex-end" : "flex-start", gap: 0 }}>
+            <Kicker text={props.label} size={11} color={props.color} />
+            <Display text={String(props.count)} size={32} color={props.color} glow style={{ lineHeight: 32 }} />
+        </view>
+    );
 }
 
-// The round's block: a glass panel with "ROUND 2", the per cent in the round's colour and a
-// slim ten-segment bar under it.
-function Progress() {
+// The race: YOU 23 · 19 BOT, the bar, coins left.
+function Score() {
     const run = useModel("run");
-    const level = () => run()?.level ?? 1;
-    const percent = () => roundPercent(run()?.platforms ?? 0, run()?.coins_left ?? 0);
+    const you = () => run()?.you ?? 0;
+    const bot = () => run()?.bot ?? 0;
     return (
-        <Panel style={{ width: 112, gap: 2 }}>
-            <Kicker text={`Round ${level()}/5`} size={12} />
-            <view style={{ flexDirection: "row", alignItems: "flex-start" }}>
-                <Display
-                    text={String(percent())}
-                    size={38}
-                    color={roundColor(level())}
-                    glow
-                    style={{ lineHeight: 38, transition: "color:0.4" }}
-                />
-                <Display
-                    text="%"
-                    size={18}
-                    color={roundColor(level())}
-                    glow
-                    style={{ marginTop: 4, marginLeft: 2, transition: "color:0.4" }}
-                />
+        <Panel style={{ width: kSide, gap: 4 }}>
+            <view style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end" }}>
+                <Side label="You" count={you()} color={kYouColor} />
+                <Display text="·" size={22} color={kUi.muted} style={{ marginBottom: 4 }} />
+                <Side label="Bot" count={bot()} color={kBotColor} right />
             </view>
-            <SegmentBar value={percent() / 100} color={roundColor(level())} style={{ marginTop: 4 }} />
+            <RaceBar you={you()} bot={bot()} total={run()?.coins ?? 0} />
+            <Kicker text={`${run()?.coins_left ?? 0} coins left`} size={11} />
         </Panel>
     );
 }
@@ -86,7 +81,7 @@ export function Hud() {
                     enter: { opacity: 0 },
                 }}
             >
-                {/* Hunters off screen: badges on the edges. */}
+                {/* The bot off screen: its badge on the edge. */}
                 <EdgeMarkers />
                 <SafeArea style={{ flex: 1 }}>
                     <view
@@ -98,9 +93,9 @@ export function Hud() {
                             marginTop: 10,
                         }}
                     >
-                        <Progress />
+                        <Score />
                         <NextTurn />
-                        <view style={{ minWidth: 112, alignItems: "flex-end" }}>
+                        <view style={{ minWidth: kSide, alignItems: "flex-end" }}>
                             <SquareButton onPress={() => request("pause")}>
                                 <PauseGlyph />
                             </SquareButton>

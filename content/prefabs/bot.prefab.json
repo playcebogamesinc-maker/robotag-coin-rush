@@ -1,0 +1,24 @@
+{
+  "type": "prefab",
+  "version": 1,
+  "entities": [
+    {
+      "id": "e_c0140020",
+      "name": "Bot",
+      "prefab": "prefabs/robot.prefab.json",
+      "components": {
+        "WorldUI": {
+          "view": "hunter_tag",
+          "props": "{\"name\":\"Bot\"}",
+          "max_distance": 80.0,
+          "fade": 0.0
+        },
+        "Robot": {
+          "player": false,
+          "contact_group": "bot",
+          "accent_material": "materials/bot_orange.material.json"
+        }
+      }
+    }
+  ]
+}

@@ -1,3 +1,8 @@
+> **Dec 8 2026: the hunters are gone.** The same badge now marks the one bot opponent, in its
+> orange (`Bot` in `kHunterColors`), sent within 80 m along the rails, never "danger". Names in
+> the code (`hunter_marks`, `HunterTag`, `mark_hunter`) are kept. WorldUI is on
+> `content/prefabs/bot.prefab.json`.
+
 # Hunter markers
 
 Replaces the hold-to-view map (milestone 6), which didn't work in playtests (Vlad, Nov 30

@@ -1,12 +1,11 @@
 // The run flow's screens (docs/run-flow.md), minimal and modern (Vlad, Dec 3 2026; style.tsx):
-//   - Menu: the follow camera roams the deck (your robot drives by itself, invisible); only
-//     the best score top left and "Tap to play" in white text at the bottom (Vlad, Dec 3 2026).
-//     A tap anywhere starts the run at once.
-//   - Paused: a compact dark card: an icon tile in the round's colour, "PAUSED" over the score,
-//     the round (per cent + segmented bar) and the best, Resume, then key chips Restart / Menu /
-//     Settings.
-//   - Over: the same card: a tile in the hunter's colour ("CAUGHT BY BLINKY") or a tick
-//     ("CLEARED"), the score, round and best, Play again and Menu.
+//   - Menu: the follow camera roams the maze (a hidden robot drives by itself); only your wins
+//     in a row top left (when you have some) and "Tap to play" in white text at the bottom.
+//     A tap anywhere starts the race at once.
+//   - Paused: a compact dark card: "PAUSED" over the race (you : bot), the coins of each side
+//     and the race bar, Resume, then key chips Restart / Menu / Settings.
+//   - Over: the same card: a tick in your blue ("YOU WIN") or the bot's head in its orange
+//     ("YOU LOSE"), the final coins, wins in a row, Play again and Menu.
 import {
     keyframes,
     useModel,
@@ -22,9 +21,7 @@ import {
     type ControlsModel,
     type ElementProps,
 } from "@robotag/ui";
-import { kHunterColors } from "./markers";
-import { roundPercent } from "./hud";
-import { ActionButton, CheckGlyph, Display, IconTile, Kicker, Panel, PauseGlyph, SegmentBar, grouped, kFont, kUi, pressFeedback, roundColor } from "./style";
+import { ActionButton, CheckGlyph, Display, IconTile, Kicker, Panel, PauseGlyph, RaceBar, kBotColor, kFont, kUi, kYouColor, pressFeedback } from "./style";
 
 declare module "@robotag/ui" {
     interface Models {
@@ -86,7 +83,8 @@ function Card(props: { children?: ElementProps["children"] }) {
     );
 }
 
-// A card's top: the icon tile, a kicker and the score as the title; `badge` sits on the right.
+// A card's top: the icon tile, a kicker and the race (you : bot) as the title; `badge` sits on
+// the right.
 function CardHeader(props: {
     color: string;
     kicker: string;
@@ -102,7 +100,11 @@ function CardHeader(props: {
             </IconTile>
             <view style={{ flex: 1, gap: 0 }}>
                 <Kicker text={props.kicker} color={props.kickerColor} />
-                <Display text={grouped(run()?.score ?? 0)} size={40} style={{ lineHeight: 42 }} />
+                <view style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+                    <Display text={String(run()?.you ?? 0)} size={40} color={kYouColor} style={{ lineHeight: 42 }} />
+                    <Display text=":" size={30} color={kUi.muted} style={{ lineHeight: 38 }} />
+                    <Display text={String(run()?.bot ?? 0)} size={40} color={kBotColor} style={{ lineHeight: 42 }} />
+                </view>
             </view>
             {props.badge}
         </view>
@@ -119,20 +121,30 @@ function StatCell(props: { label: string; children?: ElementProps["children"] })
     );
 }
 
-// The round reached (how far into it, as a per cent and the segmented bar) and the best score.
-function RunStats() {
+// The race on a card: the race bar, then the coins left (pause) or your wins in a row (results,
+// `streak`), and your best run.
+function RaceStats(props: { streak?: boolean }) {
     const run = useModel("run");
-    const level = () => run()?.level ?? 1;
-    const percent = () => (run()?.won ? 100 : roundPercent(run()?.platforms ?? 0, run()?.coins_left ?? 0));
     return (
-        <view style={{ flexDirection: "row", gap: 10 }}>
-            <StatCell label={`Round ${level()}/5`}>
-                <Display text={`${percent()}%`} size={24} color={roundColor(level())} style={{ lineHeight: 26 }} />
-                <SegmentBar value={percent() / 100} color={roundColor(level())} height={3} />
-            </StatCell>
-            <StatCell label="Best">
-                <Display text={grouped(Math.max(run()?.best ?? 0, run()?.score ?? 0))} size={24} style={{ lineHeight: 26 }} />
-            </StatCell>
+        <view style={{ gap: 10 }}>
+            <RaceBar you={run()?.you ?? 0} bot={run()?.bot ?? 0} total={run()?.coins ?? 0} height={5} />
+            <view style={{ flexDirection: "row", gap: 10 }}>
+                <Show
+                    when={props.streak}
+                    fallback={
+                        <StatCell label="Coins left">
+                            <Display text={String(run()?.coins_left ?? 0)} size={24} style={{ lineHeight: 26 }} />
+                        </StatCell>
+                    }
+                >
+                    <StatCell label="Wins in a row">
+                        <Display text={String(run()?.streak ?? 0)} size={24} style={{ lineHeight: 26 }} />
+                    </StatCell>
+                </Show>
+                <StatCell label="Best run">
+                    <Display text={String(run()?.best_streak ?? 0)} size={24} style={{ lineHeight: 26 }} />
+                </StatCell>
+            </view>
         </view>
     );
 }
@@ -140,11 +152,11 @@ function RunStats() {
 // "Tap to play" breathes slowly so the eye finds it.
 const kBreathe = keyframes({ 0: { opacity: 1 }, 0.5: { opacity: 0.55 }, 1: { opacity: 1 } }, { duration: 2.4, repeat: "infinite" });
 
-// The menu (Vlad, Dec 3 2026): only the best score top left (where the round's per cent sits in
-// play) and "TAP TO PLAY" in plain white at the bottom; a soft dark fade under the words.
+// The menu (Vlad, Dec 3 2026): only your wins in a row top left (where the race sits in play)
+// and "TAP TO PLAY" in plain white at the bottom; a soft dark fade under the words.
 export function StartScreen() {
     const run = useModel("run");
-    const best = () => run()?.best ?? 0;
+    const streak = () => run()?.streak ?? 0;
     const start = () => {
         pressFeedback("medium");
         request("play");
@@ -155,10 +167,10 @@ export function StartScreen() {
                 <view style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 220, backgroundColor: "#05070a00", backgroundGradientColor: "#05070a99" }} />
                 <SafeArea style={{ flex: 1 }}>
                     <view style={{ flex: 1, paddingHorizontal: 14 }}>
-                        <Show when={best() > 0}>
+                        <Show when={streak() > 0}>
                             <Panel style={{ marginTop: 10, alignSelf: "flex-start", minWidth: 112, gap: 0 }}>
-                                <Kicker text="Best" size={12} />
-                                <Display text={grouped(best())} size={30} style={{ lineHeight: 32 }} />
+                                <Kicker text="Wins in a row" size={12} />
+                                <Display text={String(streak())} size={30} color={kYouColor} style={{ lineHeight: 32 }} />
                             </Panel>
                         </Show>
                         <view style={{ flex: 1 }} />
@@ -219,13 +231,12 @@ function Settings() {
 export function PauseMenu() {
     const run = useModel("run");
     const [settings, setSettings] = createSignal(false);
-    const color = () => roundColor(run()?.level ?? 1);
     return (
         <Show when={run()?.phase === "paused"}>
             <Scrim color={kUi.scrim}>
                 <Card>
-                    <CardHeader color={color()} kicker="Paused" icon={<PauseGlyph color={kUi.ink} height={18} />} />
-                    <RunStats />
+                    <CardHeader color={kUi.white} kicker="Paused" icon={<PauseGlyph color={kUi.ink} height={18} />} />
+                    <RaceStats />
                     <view style={{ gap: 10 }}>
                         <ActionButton title="Resume" primary onPress={() => request("resume")} />
                         <view style={{ flexDirection: "row", gap: 10 }}>
@@ -250,15 +261,14 @@ export function PauseMenu() {
 export function Results() {
     const run = useModel("run");
     const won = () => run()?.won ?? false;
-    const by = () => run()?.caught_by ?? "";
-    const color = () => (won() ? roundColor(5) : kHunterColors[by()] ?? kUi.text);
+    const color = () => (won() ? kYouColor : kBotColor);
     return (
         <Show when={run()?.phase === "over"}>
             <Scrim color={kUi.scrimLight}>
                 <Card>
                     <CardHeader
                         color={color()}
-                        kicker={won() ? "Cleared · all rounds" : by() !== "" ? `Caught by ${by()}` : "Run over"}
+                        kicker={won() ? "You win" : "You lose"}
                         kickerColor={color()}
                         icon={
                             <Show when={!won()} fallback={<CheckGlyph size={24} />}>
@@ -268,12 +278,12 @@ export function Results() {
                         badge={
                             <Show when={run()?.new_best}>
                                 <view style={{ alignSelf: "flex-start", paddingHorizontal: 8, height: 22, borderRadius: 6, justifyContent: "center", backgroundColor: kUi.white }}>
-                                    <text style={{ color: kUi.ink, fontFamily: kFont, fontSize: 13, fontWeight: 700 }}>NEW BEST</text>
+                                    <text style={{ color: kUi.ink, fontFamily: kFont, fontSize: 13, fontWeight: 700 }}>BEST RUN</text>
                                 </view>
                             </Show>
                         }
                     />
-                    <RunStats />
+                    <RaceStats streak />
                     <view style={{ gap: 10 }}>
                         <ActionButton title="Play again" primary onPress={() => request("play")} />
                         <ActionButton title="Menu" onPress={() => request("menu")} />

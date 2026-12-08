@@ -1,3 +1,6 @@
+> **Dec 8 2026: replaced by coins again** (the coin race, [coins.md](coins.md)). The platform
+> model, materials and effects stay in `content/` for now; the game no longer places them.
+
 # Platform buttons
 
 Replacing the coins (Vlad, Dec 1 2026): pads on the rails the player rolls over to light them

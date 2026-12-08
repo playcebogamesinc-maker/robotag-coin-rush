@@ -38,9 +38,8 @@ std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_heigh
 CoinBoard::CoinBoard(std::vector<CoinSpot> spots)
     : spots_(std::move(spots)), out_(spots_.size(), true), left_(static_cast<int>(spots_.size())) {}
 
-CoinBoard::Pickup CoinBoard::collect(const glm::vec3& position) {
-    Pickup pickup;
-    if (won_ || spots_.empty()) return pickup;
+std::vector<int> CoinBoard::collect(const glm::vec3& position) {
+    std::vector<int> taken;
     const glm::vec2 at(position.x, position.z);
     for (size_t i = 0; i < spots_.size(); ++i) {
         if (!out_[i]) continue;
@@ -48,21 +47,9 @@ CoinBoard::Pickup CoinBoard::collect(const glm::vec3& position) {
         if (glm::length(coin - at) > kPickupRadius) continue;
         out_[i] = false;
         --left_;
-        pickup.taken.push_back(static_cast<int>(i));
-        pickup.points += level_info().points;
+        taken.push_back(static_cast<int>(i));
     }
-    score_ += pickup.points;
-    if (left_ == 0) {
-        pickup.level_cleared = true;
-        if (level_ == static_cast<int>(kLevels.size())) {
-            won_ = true;
-        } else {
-            ++level_;
-            std::fill(out_.begin(), out_.end(), true);
-            left_ = static_cast<int>(spots_.size());
-        }
-    }
-    return pickup;
+    return taken;
 }
 
 }  // namespace coin_rush

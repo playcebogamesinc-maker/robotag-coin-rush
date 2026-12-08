@@ -1,0 +1,1376 @@
+{
+  "type": "layer",
+  "version": 1,
+  "scene": "s_c014a001",
+  "entities": [
+    {
+      "id": "e_c0170000",
+      "name": "Coins",
+      "components": {}
+    },
+    {
+      "id": "e_c0170100",
+      "name": "Coin 001",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-23.2, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170101",
+      "name": "Coin 002",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-20.6, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170102",
+      "name": "Coin 003",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170103",
+      "name": "Coin 004",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-15.4, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170104",
+      "name": "Coin 005",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-12.8, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170105",
+      "name": "Coin 006",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -23.312]
+        }
+      }
+    },
+    {
+      "id": "e_c0170106",
+      "name": "Coin 007",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -20.938]
+        }
+      }
+    },
+    {
+      "id": "e_c0170107",
+      "name": "Coin 008",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -18.562]
+        }
+      }
+    },
+    {
+      "id": "e_c0170108",
+      "name": "Coin 009",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -16.188]
+        }
+      }
+    },
+    {
+      "id": "e_c0170109",
+      "name": "Coin 010",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -13.812]
+        }
+      }
+    },
+    {
+      "id": "e_c017010a",
+      "name": "Coin 011",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -11.438]
+        }
+      }
+    },
+    {
+      "id": "e_c017010b",
+      "name": "Coin 012",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -9.062]
+        }
+      }
+    },
+    {
+      "id": "e_c017010c",
+      "name": "Coin 013",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, -6.688]
+        }
+      }
+    },
+    {
+      "id": "e_c017010d",
+      "name": "Coin 014",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-5.2, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017010e",
+      "name": "Coin 015",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-2.6, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017010f",
+      "name": "Coin 016",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170110",
+      "name": "Coin 017",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [2.6, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170111",
+      "name": "Coin 018",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [5.2, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170112",
+      "name": "Coin 019",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -23.312]
+        }
+      }
+    },
+    {
+      "id": "e_c0170113",
+      "name": "Coin 020",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -20.938]
+        }
+      }
+    },
+    {
+      "id": "e_c0170114",
+      "name": "Coin 021",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -18.562]
+        }
+      }
+    },
+    {
+      "id": "e_c0170115",
+      "name": "Coin 022",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -16.188]
+        }
+      }
+    },
+    {
+      "id": "e_c0170116",
+      "name": "Coin 023",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -13.812]
+        }
+      }
+    },
+    {
+      "id": "e_c0170117",
+      "name": "Coin 024",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -11.438]
+        }
+      }
+    },
+    {
+      "id": "e_c0170118",
+      "name": "Coin 025",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -9.062]
+        }
+      }
+    },
+    {
+      "id": "e_c0170119",
+      "name": "Coin 026",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, -6.688]
+        }
+      }
+    },
+    {
+      "id": "e_c017011a",
+      "name": "Coin 027",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [12.8, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017011b",
+      "name": "Coin 028",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [15.4, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017011c",
+      "name": "Coin 029",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017011d",
+      "name": "Coin 030",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [20.6, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017011e",
+      "name": "Coin 031",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [23.2, 0.62, -27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017011f",
+      "name": "Coin 032",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -23.312]
+        }
+      }
+    },
+    {
+      "id": "e_c0170120",
+      "name": "Coin 033",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -20.938]
+        }
+      }
+    },
+    {
+      "id": "e_c0170121",
+      "name": "Coin 034",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -18.562]
+        }
+      }
+    },
+    {
+      "id": "e_c0170122",
+      "name": "Coin 035",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -16.188]
+        }
+      }
+    },
+    {
+      "id": "e_c0170123",
+      "name": "Coin 036",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -13.812]
+        }
+      }
+    },
+    {
+      "id": "e_c0170124",
+      "name": "Coin 037",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -11.438]
+        }
+      }
+    },
+    {
+      "id": "e_c0170125",
+      "name": "Coin 038",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -9.062]
+        }
+      }
+    },
+    {
+      "id": "e_c0170126",
+      "name": "Coin 039",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, -6.688]
+        }
+      }
+    },
+    {
+      "id": "e_c0170127",
+      "name": "Coin 040",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -23.312]
+        }
+      }
+    },
+    {
+      "id": "e_c0170128",
+      "name": "Coin 041",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -20.938]
+        }
+      }
+    },
+    {
+      "id": "e_c0170129",
+      "name": "Coin 042",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -18.562]
+        }
+      }
+    },
+    {
+      "id": "e_c017012a",
+      "name": "Coin 043",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -16.188]
+        }
+      }
+    },
+    {
+      "id": "e_c017012b",
+      "name": "Coin 044",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -13.812]
+        }
+      }
+    },
+    {
+      "id": "e_c017012c",
+      "name": "Coin 045",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -11.438]
+        }
+      }
+    },
+    {
+      "id": "e_c017012d",
+      "name": "Coin 046",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -9.062]
+        }
+      }
+    },
+    {
+      "id": "e_c017012e",
+      "name": "Coin 047",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, -6.688]
+        }
+      }
+    },
+    {
+      "id": "e_c017012f",
+      "name": "Coin 048",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-23.2, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170130",
+      "name": "Coin 049",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-20.6, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170131",
+      "name": "Coin 050",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170132",
+      "name": "Coin 051",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-15.4, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170133",
+      "name": "Coin 052",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-12.8, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170134",
+      "name": "Coin 053",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 0.667]
+        }
+      }
+    },
+    {
+      "id": "e_c0170135",
+      "name": "Coin 054",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 3.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170136",
+      "name": "Coin 055",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 5.333]
+        }
+      }
+    },
+    {
+      "id": "e_c0170137",
+      "name": "Coin 056",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-5.2, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170138",
+      "name": "Coin 057",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-2.6, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170139",
+      "name": "Coin 058",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017013a",
+      "name": "Coin 059",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [2.6, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017013b",
+      "name": "Coin 060",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [5.2, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017013c",
+      "name": "Coin 061",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 0.667]
+        }
+      }
+    },
+    {
+      "id": "e_c017013d",
+      "name": "Coin 062",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 3.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017013e",
+      "name": "Coin 063",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 5.333]
+        }
+      }
+    },
+    {
+      "id": "e_c017013f",
+      "name": "Coin 064",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [12.8, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170140",
+      "name": "Coin 065",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [15.4, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170141",
+      "name": "Coin 066",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170142",
+      "name": "Coin 067",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [20.6, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170143",
+      "name": "Coin 068",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [23.2, 0.62, -3.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170144",
+      "name": "Coin 069",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 0.667]
+        }
+      }
+    },
+    {
+      "id": "e_c0170145",
+      "name": "Coin 070",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 3.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170146",
+      "name": "Coin 071",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 5.333]
+        }
+      }
+    },
+    {
+      "id": "e_c0170147",
+      "name": "Coin 072",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 0.667]
+        }
+      }
+    },
+    {
+      "id": "e_c0170148",
+      "name": "Coin 073",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 3.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170149",
+      "name": "Coin 074",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 5.333]
+        }
+      }
+    },
+    {
+      "id": "e_c017014a",
+      "name": "Coin 075",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-23.2, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017014b",
+      "name": "Coin 076",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-20.6, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017014c",
+      "name": "Coin 077",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017014d",
+      "name": "Coin 078",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-15.4, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017014e",
+      "name": "Coin 079",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-12.8, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017014f",
+      "name": "Coin 080",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 12.8]
+        }
+      }
+    },
+    {
+      "id": "e_c0170150",
+      "name": "Coin 081",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 15.4]
+        }
+      }
+    },
+    {
+      "id": "e_c0170151",
+      "name": "Coin 082",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 18.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170152",
+      "name": "Coin 083",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 20.6]
+        }
+      }
+    },
+    {
+      "id": "e_c0170153",
+      "name": "Coin 084",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-27.0, 0.62, 23.2]
+        }
+      }
+    },
+    {
+      "id": "e_c0170154",
+      "name": "Coin 085",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 12.8]
+        }
+      }
+    },
+    {
+      "id": "e_c0170155",
+      "name": "Coin 086",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 15.4]
+        }
+      }
+    },
+    {
+      "id": "e_c0170156",
+      "name": "Coin 087",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 18.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170157",
+      "name": "Coin 088",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 20.6]
+        }
+      }
+    },
+    {
+      "id": "e_c0170158",
+      "name": "Coin 089",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-9.0, 0.62, 23.2]
+        }
+      }
+    },
+    {
+      "id": "e_c0170159",
+      "name": "Coin 090",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [12.8, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017015a",
+      "name": "Coin 091",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [15.4, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017015b",
+      "name": "Coin 092",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017015c",
+      "name": "Coin 093",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [20.6, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017015d",
+      "name": "Coin 094",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [23.2, 0.62, 9.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017015e",
+      "name": "Coin 095",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 12.8]
+        }
+      }
+    },
+    {
+      "id": "e_c017015f",
+      "name": "Coin 096",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 15.4]
+        }
+      }
+    },
+    {
+      "id": "e_c0170160",
+      "name": "Coin 097",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 18.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170161",
+      "name": "Coin 098",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 20.6]
+        }
+      }
+    },
+    {
+      "id": "e_c0170162",
+      "name": "Coin 099",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [9.0, 0.62, 23.2]
+        }
+      }
+    },
+    {
+      "id": "e_c0170163",
+      "name": "Coin 100",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 12.8]
+        }
+      }
+    },
+    {
+      "id": "e_c0170164",
+      "name": "Coin 101",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 15.4]
+        }
+      }
+    },
+    {
+      "id": "e_c0170165",
+      "name": "Coin 102",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 18.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170166",
+      "name": "Coin 103",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 20.6]
+        }
+      }
+    },
+    {
+      "id": "e_c0170167",
+      "name": "Coin 104",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [27.0, 0.62, 23.2]
+        }
+      }
+    },
+    {
+      "id": "e_c0170168",
+      "name": "Coin 105",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-23.2, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170169",
+      "name": "Coin 106",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-20.6, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017016a",
+      "name": "Coin 107",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017016b",
+      "name": "Coin 108",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-15.4, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017016c",
+      "name": "Coin 109",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-12.8, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017016d",
+      "name": "Coin 110",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-5.2, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017016e",
+      "name": "Coin 111",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-2.6, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c017016f",
+      "name": "Coin 112",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170170",
+      "name": "Coin 113",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [2.6, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170171",
+      "name": "Coin 114",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [5.2, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170172",
+      "name": "Coin 115",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [12.8, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170173",
+      "name": "Coin 116",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [15.4, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170174",
+      "name": "Coin 117",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170175",
+      "name": "Coin 118",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [20.6, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_c0170176",
+      "name": "Coin 119",
+      "parent": "e_c0170000",
+      "prefab": "prefabs/coin.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [23.2, 0.62, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    }
+  ]
+}

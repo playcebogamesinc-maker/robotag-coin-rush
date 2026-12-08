@@ -1,6 +1,7 @@
-// coin_rush_test: Coin Rush's start scene loads and plays with the game's code, and its maze
-// keeps the layout rules (docs/gameplay.md "The arena", docs/maze.md). Exit code 0 = pass
-// (ctest, label game:coin_rush).
+// coin_rush_test: Coin Rush's start scene loads and plays with the game's code: the coin race
+// against the bot (docs/gameplay.md), the run flow (docs/run-flow.md), the maze's layout rules
+// (docs/maze.md) and the bot's badge (docs/markers.md). Exit code 0 = pass (ctest, label
+// game:coin_rush).
 
 #include "core/coin_rush.hpp"
 
@@ -17,8 +18,8 @@
 #include <vector>
 
 #include "all_modules.hpp"
+#include "core/bot.hpp"
 #include "core/coins.hpp"
-#include "core/hunters.hpp"
 #include "core/markers.hpp"
 #include "core/maze.hpp"
 #include "document/game.hpp"
@@ -43,6 +44,8 @@ int failures = 0;
         }                                      \
     } while (0)
 
+constexpr const char* kCoinPrefab = "prefabs/coin.prefab.json";
+
 // The latest "run" model a session published ("" = none).
 std::string run_model(runtime::Session& session, std::string last = "") {
     for (const auto& [name, json] : session.take_ui_models()) {
@@ -51,9 +54,7 @@ std::string run_model(runtime::Session& session, std::string last = "") {
     return last;
 }
 
-std::string field(const std::string& json, const std::string& name);
-
-// Taps Play: the run is on at once (Dec 3 2026: no intro); a few ticks for good measure.
+// Taps Play: the race is on at once; a few ticks for good measure.
 std::string start_playing(runtime::Session& session, std::string model = "") {
     session.ui_request("play", "{}");
     for (int i = 0; i < 2; ++i) {
@@ -63,7 +64,7 @@ std::string start_playing(runtime::Session& session, std::string model = "") {
     return model;
 }
 
-// A JSON field's text in a flat model ("" = missing): "score" -> "12", "phase" -> "playing".
+// A JSON field's text in a flat model ("" = missing): "you" -> "12", "phase" -> "playing".
 std::string field(const std::string& json, const std::string& name) {
     const std::string key = "\"" + name + "\":";
     const size_t at = json.find(key);
@@ -76,77 +77,58 @@ std::string field(const std::string& json, const std::string& name) {
     return json.substr(begin, json.find_first_of(",}", begin) - begin);
 }
 
-// The run starts on level 1 with a score of 0 and puts its platforms (the coins, docs/platforms.md)
-// in the scene, all dark.
+int number_field(const std::string& json, const std::string& name) {
+    return std::atoi(field(json, name).c_str());
+}
+
+// The menu: 0 : 0, every coin out (an odd number: no draw), only the near ones drawn, the
+// ceiling white; tap to play and it turns the race's yellow.
 void test_run(const scene::Scene& scene, const std::string& content) {
     runtime::Session session;
     session.start(scene, content);
     for (int i = 0; i < 120; ++i) session.tick();
     const std::string model = run_model(session);
-    int coins = 0, drawn = 0, instances = 0, lit = 0, ceiling = 0, ceiling_white = 0;
-    int lights = 0, lights_on = 0, round_lights = 0, round_white = 0;
-    const coin_rush::Level& first = coin_rush::kLevels[0];
+    int coins = 0, drawn = 0, ceiling = 0, ceiling_white = 0, round_lights = 0, round_white = 0;
     for (const scene::Entity& e : session.scene().entities) {
-        if (e.mesh && e.mesh->mesh.starts_with(coin_rush::kCeilingLightsFolder)) {
+        if (e.mesh && e.mesh->mesh.starts_with("models/env/ceiling_lights/")) {
             ++ceiling;
             ceiling_white +=
                 e.mesh->material == "materials/env/ceiling_light_white.material.json" ? 1 : 0;
         }
-        if (e.name == "Glow" && e.mesh && e.mesh->material != coin_rush::kPlatformOff) ++lit;
-        if (e.name == "Light" && e.point_light) {
-            ++lights;
-            lights_on += e.point_light->intensity > 0.0f ? 1 : 0;
-        }
         if (e.name == "Round Light" && e.point_light) {
             ++round_lights;
-            round_white += e.point_light->mode == "realtime" &&
-                                   glm::distance(e.point_light->color, glm::vec3(1.0f)) < 1e-3f
-                               ? 1
-                               : 0;
+            round_white += glm::distance(e.point_light->color, glm::vec3(1.0f)) < 1e-3f ? 1 : 0;
         }
-        if (!e.name.starts_with("Platform ")) continue;
+        if (e.prefab != kCoinPrefab) continue;
         ++coins;
         drawn += e.mesh ? 1 : 0;
-        instances += e.prefab == "prefabs/platform.prefab.json" ? 1 : 0;
     }
     session.stop();
-    CHECK(model.starts_with("{\"score\":0,\"level\":1,"), "run model: %s", model.c_str());
-    CHECK(coins > 30, "only %d platforms in the running scene", coins);  // 46 (Dec 1 2026).
-    // Platform prefab instances (content/prefabs/platform.prefab.json); only the near ones drawn.
-    CHECK(instances == coins, "%d of %d platforms are prefab instances", instances, coins);
-    CHECK(drawn > 0 && drawn < coins, "%d of %d platforms drawn on the start screen", drawn, coins);
-    CHECK(lit == 0, "%d platforms lit before the run", lit);
-    // Each platform has its real-time light, off while it's dark (Dec 3 2026).
-    CHECK(lights == coins && lights_on == 0, "%d platform lights (%d on) for %d platforms", lights,
-          lights_on, coins);
-    // On the menu every ceiling lamp's real-time light and strip is white (Vlad, Dec 3 2026)...
-    CHECK(round_lights > 50 && round_white == round_lights, "%d of %d lamp round lights white on the menu",
-          round_white, round_lights);
+    CHECK(field(model, "phase") == "menu" && field(model, "you") == "0" &&
+              field(model, "bot") == "0" && field(model, "has_bot") == "true",
+          "run model: %s", model.c_str());
+    CHECK(number_field(model, "coins") == coins && number_field(model, "coins_left") == coins,
+          "%d coins in the scene, model: %s", coins, model.c_str());
+    CHECK(coins > 100 && coins % 2 == 1, "%d coins in the race (odd, over 100 expected)", coins);
+    CHECK(drawn > 0 && drawn < coins, "%d of %d coins drawn on the menu", drawn, coins);
     CHECK(ceiling > 0 && ceiling_white == ceiling, "%d of %d ceiling strips white on the menu",
           ceiling_white, ceiling);
-    // ...and the first round's colour comes on when you tap to play (tools/environment.py).
+    CHECK(round_white == round_lights, "%d of %d lamp lights white on the menu", round_white,
+          round_lights);
+
     runtime::Session play;
     play.start(scene, content);
     for (int i = 0; i < 30; ++i) play.tick();
-    play.ui_request("play", "{}");
-    for (int i = 0; i < 5; ++i) play.tick();
-    int round_yellow = 0, ceiling_lit = 0;
+    start_playing(play);
+    int ceiling_yellow = 0;
     for (const scene::Entity& e : play.scene().entities) {
-        if (e.mesh && e.mesh->mesh.starts_with(coin_rush::kCeilingLightsFolder)) {
-            ceiling_lit += e.mesh->material == coin_rush::ceiling_material(first) ? 1 : 0;
-        }
-        if (e.name == "Round Light" && e.point_light) {
-            const glm::vec3 c = e.point_light->color;
-            round_yellow += e.point_light->mode == "realtime" &&
-                                    glm::distance(c, glm::vec3(first.light[0], first.light[1], first.light[2])) < 1e-3f
-                                ? 1
-                                : 0;
+        if (e.mesh && e.mesh->mesh.starts_with("models/env/ceiling_lights/")) {
+            ceiling_yellow +=
+                e.mesh->material == "materials/env/ceiling_light_yellow.material.json" ? 1 : 0;
         }
     }
     play.stop();
-    CHECK(round_yellow == round_lights, "%d of %d lamp round lights yellow in play", round_yellow,
-          round_lights);
-    CHECK(ceiling_lit == ceiling, "%d of %d ceiling strips in the round colour in play", ceiling_lit,
+    CHECK(ceiling_yellow == ceiling, "%d of %d ceiling strips yellow in the race", ceiling_yellow,
           ceiling);
 }
 
@@ -166,9 +148,9 @@ void test_coin_spots(const coin_rush::Maze& maze) {
         for (size_t i = 1; i < s.size(); ++i) {
             const float gap = s[i] - s[i - 1];
             CHECK(gap > 0.6f * coin_rush::kCoinSpacing && gap < 1.5f * coin_rush::kCoinSpacing,
-                  "rail %s: platforms %.2f m apart", rail.c_str(), static_cast<double>(gap));
+                  "rail %s: coins %.2f m apart", rail.c_str(), static_cast<double>(gap));
         }
-        // Not on a junction or its entrance: past the curves (junction_radius) + half a platform.
+        // Not on a junction or its entrance: past the curves (junction_radius) + half a coin.
         const rails::Edge* edge = nullptr;
         for (const rails::Edge& e : maze.graph.edges) {
             if (e.id == rail) edge = &e;
@@ -178,7 +160,7 @@ void test_coin_spots(const coin_rush::Maze& maze) {
                                       std::pair{edge->to.node, bake->length - s.back()}}) {
             const rails::Node* node = maze.graph.find_node(end);
             CHECK(node && at >= node->data.junction_radius + 0.5f,
-                  "rail %s: a platform %.2f m from junction %s", rail.c_str(),
+                  "rail %s: a coin %.2f m from junction %s", rail.c_str(),
                   static_cast<double>(at), end.c_str());
         }
     }
@@ -193,112 +175,14 @@ void test_coin_spots(const coin_rush::Maze& maze) {
         const rails::EdgeBake* bake = bakes.find(c.rail);
         if (!bake) continue;
         const rails::RailFrame f = bake->at(c.s);
-        CHECK(glm::length(c.position - f.position) < 0.01f, "platform on rail %s is off the track",
+        // Over the track: kCoinHeight up from the rail's centre line (ride height 0 here).
+        CHECK(glm::length(c.position - (f.position + f.up * coin_rush::kCoinHeight)) < 0.01f,
+              "coin on rail %s is off the track",
               c.rail.c_str());
-        CHECK(glm::dot(c.forward, f.tangent) > 0.99f, "platform on rail %s isn't along it",
+        CHECK(glm::dot(c.forward, f.tangent) > 0.99f, "coin on rail %s isn't along it",
               c.rail.c_str());
     }
-    std::printf("coin_rush_test: %zu platforms on %zu rails\n", spots.size(), per_rail.size());
-}
-
-// The platforms placed in the editor (layer "platforms", tools/platform_layout.py): plenty of
-// them, on the rails' height, none on a junction or its entrance (past the junction curves +
-// half a platform).
-void test_placed_platforms(const coin_rush::Maze& maze, const scene::Scene& scene) {
-    int placed = 0;
-    for (const scene::Entity& e : scene.entities) {
-        if (e.prefab != "prefabs/platform.prefab.json") continue;
-        ++placed;
-        const glm::vec3 p = e.transform.position;
-        for (const rails::Node& n : maze.graph.nodes) {
-            const glm::vec2 d(p.x - n.data.position.x, p.z - n.data.position.z);
-            CHECK(glm::length(d) >= n.data.junction_radius + 0.38f,
-                  "%s is %.2f m from junction %s", e.name.c_str(),
-                  static_cast<double>(glm::length(d)), n.id.c_str());
-        }
-    }
-    CHECK(placed > 100, "only %d platforms placed in the scene", placed);
-    std::printf("coin_rush_test: %d platforms placed in the scene\n", placed);
-}
-
-// Levels: clearing the board brings every coin back worth double, level 5 wins, a coin is
-// picked up only once.
-void test_levels(const coin_rush::Maze& maze) {
-    coin_rush::CoinBoard board(coin_rush::coin_spots(maze.graph));
-    const int n = static_cast<int>(board.spots().size());
-    const glm::vec3 first = board.spots()[0].position;
-    CHECK(board.collect(first).points == 1, "the first coin isn't worth 1");
-    CHECK(board.collect(first).points == 0, "a coin was picked up twice");
-    CHECK(board.collect(glm::vec3(1000.0f)).taken.empty(), "a coin out of reach was picked up");
-    int expected = 0;
-    for (int level = 1; level <= 5; ++level) {
-        CHECK(board.level() == level, "level %d, expected %d", board.level(), level);
-        CHECK(board.level_info().points == 1 << (level - 1), "level %d is worth %d", level,
-              board.level_info().points);
-        expected += n << (level - 1);
-        bool cleared = false;
-        for (int i = 0; i < n; ++i) {
-            if (board.out(i))
-                cleared |=
-                    board.collect(board.spots()[static_cast<size_t>(i)].position).level_cleared;
-        }
-        CHECK(cleared, "level %d didn't clear", level);
-        CHECK(board.score() == expected, "score %d after level %d, expected %d", board.score(),
-              level, expected);
-        if (level < 5)
-            CHECK(board.left() == n, "level %d: %d coins back of %d", level + 1, board.left(), n);
-    }
-    CHECK(board.won(), "clearing level 5 didn't win the run");
-    CHECK(board.collect(first).points == 0, "a coin was picked up after the win");
-}
-
-// Driving lights platforms up: the player swipes away from the spawn, the score goes up and the
-// platforms it drove over glow in the level's colour.
-void test_drive_picks_up_coins(const scene::Scene& scene, const std::string& content) {
-    int best = 0;
-    for (const float dy : {-300.0f, 300.0f}) {
-        runtime::Session session;
-        session.start(scene, content);
-        start_playing(session);
-        const float w = 540.0f, h = 1170.0f;
-        session.pointer({runtime::PointerEvent::Type::Down, 270.0f, 600.0f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Move, 270.0f, 600.0f + dy * 0.5f, w, h});
-        session.pointer({runtime::PointerEvent::Type::Up, 270.0f, 600.0f + dy, w, h});
-        std::string model;
-        for (int i = 0; i < 4 * 60; ++i) {
-            session.tick();
-            model = run_model(session, model);
-        }
-        // Platforms far from the player aren't drawn (fog), so count only the ones nearby: a 4 s
-        // drive stays well inside that distance. A Glow's place is its platform's (its instance).
-        glm::vec3 player{0.0f};
-        std::map<std::string, glm::vec3> platforms;
-        for (const scene::Entity& e : session.scene().entities) {
-            if (e.name == "Player") player = e.transform.position;
-            if (e.name.starts_with("Platform ")) platforms[e.id] = e.transform.position;
-        }
-        int lit = 0, shining = 0;
-        for (const scene::Entity& e : session.scene().entities) {
-            const auto p = platforms.find(e.instance);
-            if (e.name == "Light" && p != platforms.end() && e.point_light &&
-                e.point_light->intensity > 0.0f && glm::length(p->second - player) < 25.0f) {
-                ++shining;
-            }
-            if (e.name == "Glow" && p != platforms.end() && e.mesh &&
-                e.mesh->material == std::string(coin_rush::kLevels[0].material) &&
-                glm::length(p->second - player) < 25.0f) {
-                ++lit;
-            }
-        }
-        session.stop();
-        int score = 0;
-        std::sscanf(model.c_str(), "{\"score\":%d", &score);
-        CHECK(score == lit, "score %d but %d platforms lit", score, lit);
-        CHECK(shining == lit, "%d lit platforms but %d of their lights on", lit, shining);
-        best = score > best ? score : best;
-    }
-    std::printf("coin_rush_test: a 4 s drive lit %d platforms\n", best);
-    CHECK(best >= 2, "driving from the spawn lit %d platforms", best);
+    std::printf("coin_rush_test: %zu coin spots on %zu rails\n", spots.size(), per_rail.size());
 }
 
 // The start scene's maze keeps every layout rule, and the player starts on a spawn.
@@ -428,64 +312,70 @@ void test_drive_every_rail(const coin_rush::Maze& maze, const std::string& start
     CHECK(seconds < 120.0f, "covering the maze took %.0f s", static_cast<double>(seconds));
 }
 
-// Hunter rules: release one by one, scatter then chase, speed per level, each personality's
-// target, names and catches (docs/hunters.md).
-void test_hunter_rules() {
-    using coin_rush::Hunter;
-    using coin_rush::HunterMode;
-    const coin_rush::HunterRules rules;
-    const Hunter all[] = {Hunter::Blinky, Hunter::Pinky, Hunter::Inky, Hunter::Clyde};
-    for (int i = 0; i < 4; ++i) {
-        const int64_t release = rules.first_release_ticks + i * rules.release_gap_ticks;
-        CHECK(coin_rush::hunter_mode(all[i], release - 1) == HunterMode::Home, "hunter %d", i);
-        CHECK(coin_rush::hunter_mode(all[i], release) == HunterMode::Scatter, "hunter %d", i);
-        CHECK(coin_rush::hunter_mode(all[i], release + rules.scatter_ticks) == HunterMode::Chase,
-              "hunter %d", i);
-        CHECK(coin_rush::hunter_from_name(coin_rush::hunter_name(all[i])) == all[i], "name %d", i);
+// The coins placed in the editor (layer "coins", tools/coin_layout.py): an odd number, hovering
+// over the rails, none on a junction or its entrance.
+void test_placed_coins(const coin_rush::Maze& maze, const scene::Scene& scene) {
+    int placed = 0;
+    for (const scene::Entity& e : scene.entities) {
+        if (e.prefab != kCoinPrefab) continue;
+        ++placed;
+        const glm::vec3 p = e.transform.position;
+        float nearest = 1e9f;
+        for (const rails::Node& n : maze.graph.nodes) {
+            const glm::vec2 d(p.x - n.data.position.x, p.z - n.data.position.z);
+            nearest = std::min(nearest, glm::length(d));
+            CHECK(glm::length(d) >= n.data.junction_radius + 0.38f,
+                  "%s is %.2f m from junction %s", e.name.c_str(),
+                  static_cast<double>(glm::length(d)), n.id.c_str());
+        }
+        CHECK(p.y > 0.4f && p.y < 1.0f, "%s hovers at %.2f m", e.name.c_str(),
+              static_cast<double>(p.y));
     }
-    CHECK(coin_rush::hunter_mode(Hunter::Clyde, 100000) == HunterMode::Chase, "late in a run");
-    float last = 0.0f;
-    for (int level = 1; level <= 5; ++level) {
-        const float v = coin_rush::hunter_speed(level, 9.8f);
-        CHECK(v > last, "level %d: %.2f m/s", level, static_cast<double>(v));
-        last = v;
-    }
-    CHECK(coin_rush::hunter_speed(1, 9.8f) < 0.7f * 9.8f, "level 1 isn't well below the player");
-    CHECK(std::abs(coin_rush::hunter_speed(5, 9.8f) - 9.8f) < 0.01f, "level 5 isn't player speed");
-
-    coin_rush::Sighting seen;
-    seen.player = {0.0f, 0.0f, 0.0f};
-    seen.player_forward = {1.0f, 0.0f, 0.0f};  // Heading +x.
-    seen.blinky = {-6.0f, 0.0f, 0.0f};
-    seen.self = {0.0f, 0.0f, 30.0f};
-    seen.home = {27.0f, 0.0f, 27.0f};
-    const auto target = [&](Hunter h, HunterMode m = HunterMode::Chase) {
-        return coin_rush::hunter_target(h, m, seen, rules);
-    };
-    const auto near = [](glm::vec3 a, glm::vec3 b) { return glm::distance(a, b) < 0.01f; };
-    CHECK(near(target(Hunter::Blinky), seen.player), "Blinky aims at the player");
-    CHECK(near(target(Hunter::Pinky), {12.0f, 0.0f, 0.0f}), "Pinky aims 4 tiles ahead");
-    CHECK(near(target(Hunter::Inky), {18.0f, 0.0f, 0.0f}), "Inky: (ahead 2 tiles) x 2 - Blinky");
-    CHECK(near(target(Hunter::Clyde), seen.player), "Clyde far away hunts");
-    CHECK(near(target(Hunter::Pinky, HunterMode::Scatter), seen.home), "scatter goes home");
-    CHECK(near(target(Hunter::Blinky, HunterMode::Home), seen.home), "home stays home");
-    seen.self = {0.0f, 0.0f, 10.0f};
-    CHECK(near(target(Hunter::Clyde), seen.home), "Clyde up close goes home");
-    seen.self = {0.0f, 0.0f, 3.0f};
-    CHECK(near(target(Hunter::Pinky), seen.player), "close range: everyone aims at the player");
-    CHECK(near(target(Hunter::Clyde), seen.player), "close range beats Clyde's shyness");
-
-    CHECK(coin_rush::is_catch("Player", "Inky", "Player"), "player vs hunter");
-    CHECK(coin_rush::is_catch("Clyde", "Player", "Player"), "hunter vs player");
-    CHECK(!coin_rush::is_catch("Blinky", "Pinky", "Player"), "hunter vs hunter");
-    CHECK(!coin_rush::is_catch("Player", "Bot", "Player"), "player vs another robot");
+    CHECK(placed > 100 && placed % 2 == 1, "%d coins placed in the scene (odd, over 100)", placed);
+    std::printf("coin_rush_test: %d coins placed in the scene\n", placed);
 }
 
-// At every intersection and every way in, a hunter takes a real exit, never back the way it
-// came, and the one that leads closest to its target.
-void test_choose_swipe(const coin_rush::Maze& maze) {
+// The board: a coin is taken once, only within reach; the race is done when the last one is
+// gone; more coins wins.
+void test_board(const coin_rush::Maze& maze) {
+    coin_rush::CoinBoard board(coin_rush::coin_spots(maze.graph));
+    const int n = board.total();
+    const glm::vec3 first = board.spots()[0].position;
+    CHECK(board.collect(first).size() == 1, "the first coin wasn't taken");
+    CHECK(board.collect(first).empty(), "a coin was taken twice");
+    CHECK(!board.out(0) && board.left() == n - 1, "coin 0 still out, %d left", board.left());
+    CHECK(board.collect(glm::vec3(1000.0f)).empty(), "a coin out of reach was taken");
+    CHECK(!board.done(), "the race ended with coins out");
+    for (int i = 0; i < n; ++i) board.collect(board.spots()[static_cast<size_t>(i)].position);
+    CHECK(board.done() && board.left() == 0, "all coins taken, %d left", board.left());
+    CHECK(coin_rush::you_win(60, 59) && !coin_rush::you_win(59, 60) && !coin_rush::you_win(5, 5),
+          "you_win");
+}
+
+// Every coin is on a rail (each placed coin within 2 m of a plain rail), and each rail of the
+// maze has some.
+void test_coin_routes(const coin_rush::Maze& maze, const std::vector<coin_rush::CoinSpot>& placed) {
     robots::RailMap map;
     map.build(maze.graph);
+    const coin_rush::CoinRoutes routes(map, placed);
+    size_t on_rails = 0, rails_with_coins = 0;
+    for (const robots::RailMap::Track& t : map.tracks()) {
+        if (t.junction) continue;
+        on_rails += routes.coins_on(t.id).size();
+        rails_with_coins += routes.coins_on(t.id).empty() ? 0 : 1;
+    }
+    CHECK(on_rails == placed.size(), "%zu of %zu coins on a rail", on_rails, placed.size());
+    CHECK(rails_with_coins == maze.graph.edges.size(), "coins on %zu of %zu rails",
+          rails_with_coins, maze.graph.edges.size());
+}
+
+// The bot's brain at every intersection: with one coin left, it takes the exit whose leg holds
+// that coin; with none in sight it still picks an exit, never back.
+void test_bot_brain(const coin_rush::Maze& maze, const std::vector<coin_rush::CoinSpot>& placed) {
+    robots::RailMap map;
+    map.build(maze.graph);
+    const coin_rush::CoinRoutes routes(map, placed);
+    const glm::vec3 far_away(1000.0f, 0.0f, 1000.0f);  // You: nowhere near.
     int checked = 0;
     for (size_t n = 0; n < map.nodes().size(); ++n) {
         const robots::RailMap::NodeInfo& info = map.nodes()[n];
@@ -493,166 +383,174 @@ void test_choose_swipe(const coin_rush::Maze& maze) {
         const int node = static_cast<int>(n);
         for (int entry = 0; entry < static_cast<int>(info.node->ports.size()); ++entry) {
             if (info.turns[static_cast<size_t>(entry)].empty()) continue;
-            // Aim at each exit's next intersection in turn: that exit must win.
             for (int exit : info.turns[static_cast<size_t>(entry)]) {
-                const coin_rush::Stop stop = coin_rush::next_stop(map, node, exit);
-                CHECK(stop.node >= 0 && stop.node != node, "node %d port %d leads nowhere", node,
-                      exit);
-                if (stop.node < 0) continue;
-                const glm::vec3 target =
-                    map.nodes()[static_cast<size_t>(stop.node)].node->data.position;
+                if (exit == entry) continue;
+                const coin_rush::Leg leg = coin_rush::walk_leg(map, node, exit);
+                CHECK(leg.to.node >= 0 && leg.to.node != node, "node %d port %d leads nowhere",
+                      node, exit);
+                int coin = -1;
+                for (const std::string& rail : leg.rails) {
+                    if (coin < 0 && !routes.coins_on(rail).empty()) coin = routes.coins_on(rail).front();
+                }
+                if (coin < 0) continue;
+                std::vector<bool> out(placed.size(), false);
+                out[static_cast<size_t>(coin)] = true;
                 const std::optional<robots::Swipe> s =
-                    coin_rush::choose_swipe(map, node, entry, target);
-                CHECK(s && *s != robots::Swipe::Down, "node %d entry %d: no exit", node, entry);
+                    coin_rush::choose_bot_swipe(map, routes, node, entry, out, far_away);
+                CHECK(s.has_value(), "node %d entry %d: no way", node, entry);
                 if (!s) continue;
                 const int chosen = map.resolve(node, entry, *s);
-                CHECK(chosen != entry, "node %d entry %d: turned back", node, entry);
-                const coin_rush::Stop got = coin_rush::next_stop(map, node, chosen);
-                CHECK(got.node == stop.node, "node %d entry %d: aimed at node %d, went to %d", node,
-                      entry, stop.node, got.node);
+                CHECK(chosen == exit, "node %d entry %d: one coin out by port %d, went %d", node,
+                      entry, exit, chosen);
                 ++checked;
             }
+            const std::vector<bool> none(placed.size(), false);
+            const std::optional<robots::Swipe> s =
+                coin_rush::choose_bot_swipe(map, routes, node, entry, none, far_away);
+            CHECK(s && map.resolve(node, entry, *s) != entry, "node %d entry %d: no coins, turned back",
+                  node, entry);
         }
     }
     CHECK(checked > 20, "only %d choices checked", checked);
 }
 
-// A hunter driven by its brain (as its robot driver does in a run) leaves home after
-// its release, never stops and never turns back; Blinky catches a player waiting on a spawn.
-// (Pinky, Inky and Clyde aim around a player who doesn't move: in a run, Blinky is the one who
-// punishes standing still.)
-void test_hunters_catch(const coin_rush::Maze& maze) {
+// The bot alone, driven by its brain the way its robot driver is in a race: it never stops and
+// never turns back, and takes every coin of the maze in good time.
+void test_bot_clears_maze(const coin_rush::Maze& maze, const std::vector<coin_rush::CoinSpot>& placed) {
     robots::RailMap map;
     map.build(maze.graph);
-    const coin_rush::HunterRules rules;
-    const int spawn = map.find_node(maze.spawns.front());
-    const robots::Rider player = robots::park_rider(map, spawn, 0, 9.8f);
-    const robots::Pose player_pose = robots::pose(map, player);
-    for (size_t h = 0; h < 4; ++h) {
-        const auto hunter = static_cast<coin_rush::Hunter>(h);
-        const int home = map.find_node(maze.homes[h]);
-        CHECK(home >= 0, "%s has no home", coin_rush::hunter_name(hunter));
-        if (home < 0) continue;
-        const glm::vec3 home_pos = map.nodes()[static_cast<size_t>(home)].node->data.position;
-        robots::Rider rider = robots::park_rider(map, home, 0, coin_rush::hunter_speed(3, 9.8f));
-        int caught_at = -1, stops = 0, reverses = 0;
-        float closest = 1e9f;
-        bool left_home = false;
-        for (int t = 0; t < 90 * 60 && caught_at < 0; ++t) {
-            const coin_rush::HunterMode mode = coin_rush::hunter_mode(hunter, t, rules);
-            if (mode != coin_rush::HunterMode::Home) {
-                const bool deciding =
-                    rider.parked || (!rider.plan && rider.brake == robots::Rider::Brake::None &&
-                                     !map.tracks()[static_cast<size_t>(rider.track)].junction);
-                if (deciding) {
-                    coin_rush::Sighting seen;
-                    seen.player = player_pose.position;
-                    seen.player_forward = player_pose.forward;
-                    seen.blinky = seen.player;  // Inky: as if Blinky sat on the player.
-                    seen.self = robots::pose(map, rider).position;
-                    seen.home = home_pos;
-                    const glm::vec3 target = coin_rush::hunter_target(hunter, mode, seen, rules);
-                    const coin_rush::Stop at = coin_rush::decision_point(map, rider);
-                    if (std::optional<robots::Swipe> s =
-                            coin_rush::choose_swipe(map, at.node, at.entry, target)) {
-                        robots::swipe(map, rider, *s);
-                    }
+    const coin_rush::CoinRoutes routes(map, placed);
+    coin_rush::CoinBoard board(placed);
+    const int start = map.find_node(maze.spawns.front());
+    robots::Rider rider = robots::park_rider(map, start, 0, 9.8f * coin_rush::kBotSpeedShare);
+    const glm::vec3 you(1000.0f);
+    int stops = 0, reverses = 0, done_at = -1;
+    bool moved = false;
+    for (int t = 0; t < 300 * 60 && done_at < 0; ++t) {
+        const bool deciding =
+            rider.parked || (!rider.plan && rider.brake == robots::Rider::Brake::None &&
+                             !map.tracks()[static_cast<size_t>(rider.track)].junction);
+        if (deciding) {
+            const coin_rush::Stop at = coin_rush::decision_point(map, rider);
+            if (at.node >= 0) {
+                if (const std::optional<robots::Swipe> s = coin_rush::choose_bot_swipe(
+                        map, routes, at.node, at.entry, board.out_flags(), you)) {
+                    robots::swipe(map, rider, *s);
                 }
             }
-            const int dir = rider.dir;
-            const int track = rider.track;
-            const bool was_parked = rider.parked;
-            robots::step(map, rider);
-            left_home |= !rider.parked;
-            if (left_home && rider.parked && !was_parked) ++stops;
-            if (!rider.parked && !was_parked && rider.track == track && rider.dir != dir) {
-                ++reverses;
-            }
-            const float d = glm::distance(robots::pose(map, rider).position, player_pose.position);
-            closest = std::min(closest, d);
-            if (d < 1.0f) caught_at = t;
         }
-        const char* name = coin_rush::hunter_name(hunter);
-        std::printf("coin_rush_test: %s vs a waiting player: %s after %.1f s (closest %.1f m)\n",
-                    name, caught_at >= 0 ? "caught" : "not caught",
-                    static_cast<double>(caught_at) / 60.0, static_cast<double>(closest));
-        CHECK(left_home, "%s never left home", name);
-        CHECK(stops == 0, "%s stopped %d times", name, stops);
-        CHECK(reverses == 0, "%s turned back %d times", name, reverses);
-        if (hunter == coin_rush::Hunter::Blinky) {
-            CHECK(caught_at >= 0 && caught_at < 30 * 60,
-                  "Blinky didn't catch a player waiting on a spawn in 30 s");
-        }
+        const int dir = rider.dir, track = rider.track;
+        const bool was_parked = rider.parked;
+        robots::step(map, rider);
+        moved |= !rider.parked;
+        if (moved && rider.parked && !was_parked) ++stops;
+        if (!rider.parked && !was_parked && rider.track == track && rider.dir != dir) ++reverses;
+        board.collect(robots::pose(map, rider).position);
+        if (board.done()) done_at = t;
     }
+    std::printf("coin_rush_test: the bot alone took %d of %d coins%s %.0f s\n",
+                board.total() - board.left(), board.total(), done_at >= 0 ? " in" : ", gave up after",
+                static_cast<double>(done_at >= 0 ? done_at : 300 * 60) / 60.0);
+    CHECK(stops == 0, "the bot stopped %d times", stops);
+    CHECK(reverses == 0, "the bot turned back %d times", reverses);
+    CHECK(done_at >= 0 && done_at < 180 * 60, "the bot didn't take every coin in 3 minutes");
 }
 
-// The start scene has the four hunters. In a run each waits at home until its release, then
-// drives with its brain; hunters pass through each other; a hunter touching the player ends the
-// run: everything stands still, the score stays and the model says who caught the player.
-void test_run_with_hunters(const scene::Scene& scene, const std::string& content) {
+// A whole race where you never swipe: the bot takes the coins, the last one ends the race and
+// you lose; everything stands still, Play Again starts 0 : 0. (Your robot here passes through
+// the bot, so the race tests the bot's brain, not who blocks whom.)
+void test_race(scene::Scene scene, const std::string& content) {
+    for (scene::Entity& e : scene.entities) {
+        if (e.name != "Player") continue;
+        for (auto& box : e.module_components) {
+            if (auto* r = scene::module_component_as<robots::Robot>(*box)) r->contact_group = "bot";
+        }
+    }
     runtime::Session session;
     session.start(scene, content);
-    const char* names[] = {"Blinky", "Pinky", "Inky", "Clyde"};
     const auto where = [&](const char* name) {
         for (const scene::Entity& e : session.scene().entities) {
             if (e.name == name) return e.transform.position;
         }
         return glm::vec3(-1000.0f);
     };
-    std::vector<glm::vec3> homes;
-    for (const char* n : names) homes.push_back(where(n));
-
     std::string model = start_playing(session);
-    CHECK(field(model, "phase") == "playing", "Play didn't start a run: %s", model.c_str());
-    int caught_tick = -1;
-    bool near_home = true;
-    for (int i = 0; i < 120 * 60 && caught_tick < 0; ++i) {
+    CHECK(field(model, "phase") == "playing", "Play didn't start a race: %s", model.c_str());
+    int over_at = -1;
+    int last_left = number_field(model, "coins_left");
+    bool counts_add_up = true;
+    for (int i = 0; i < 240 * 60 && over_at < 0; ++i) {
         session.tick();
         model = run_model(session, model);
-        // Before its release a hunter waits at home.
-        for (int k = 0; k < 4 && i < 50; ++k) near_home = near_home && glm::distance(where(names[k]), homes[k]) < 30.0f;
-        if (model.find("\"caught\":true") != std::string::npos) caught_tick = i;
+        const int left = number_field(model, "coins_left");
+        counts_add_up = counts_add_up && number_field(model, "you") + number_field(model, "bot") + left ==
+                                             number_field(model, "coins");
+        CHECK(left <= last_left, "coins came back: %s", model.c_str());
+        last_left = left;
+        if (field(model, "phase") == "over") over_at = i;
     }
-    CHECK(model.find("\"hunters\":4") != std::string::npos, "run model: %s", model.c_str());
-    CHECK(near_home, "a hunter left home before its release");
-    for (const robots::ContactEvent& c : robots::contact_log()) {
-        CHECK(!(coin_rush::hunter_from_name(c.a) && coin_rush::hunter_from_name(c.b)),
-              "%s touched %s: hunters must pass through each other", c.a.c_str(), c.b.c_str());
+    CHECK(counts_add_up, "you + bot + coins left != coins: %s", model.c_str());
+    CHECK(over_at >= 0, "the race didn't end in 4 minutes: %s", model.c_str());
+    if (over_at < 0) {
+        session.stop();
+        return;
     }
-    CHECK(caught_tick >= 0, "no hunter caught a player standing still in 120 s");
-    if (caught_tick >= 0) {
-        std::printf("coin_rush_test: a player standing still was caught after %.1f s (%s)\n",
-                    caught_tick / 60.0, model.c_str());
-        session.tick();  // The hold lands on the next tick.
-        std::vector<glm::vec3> at_catch;
-        for (const char* n : names) at_catch.push_back(where(n));
-        const std::string model_at_catch = model;
-        for (int i = 0; i < 120; ++i) {
-            session.tick();
-            model = run_model(session, model);
-        }
-        CHECK(model == model_at_catch, "the run changed after the catch: %s", model.c_str());
-        CHECK(field(model, "phase") == "over" && field(model, "best") == field(model, "score"),
-              "results: %s", model.c_str());
-        for (size_t i = 0; i < 4; ++i) {
-            CHECK(glm::distance(where(names[i]), at_catch[i]) < 0.01f,
-                  "%s kept moving after the catch", names[i]);
-        }
-        // Play Again: a fresh run on level 1 with score 0; the best stays.
-        const std::string best = field(model, "best");
-        model = start_playing(session, model);
-        CHECK(field(model, "phase") == "playing" && field(model, "score") == "0" &&
-                  field(model, "caught") == "false" && field(model, "best") == best,
-              "Play Again: %s", model.c_str());
+    std::printf("coin_rush_test: a race without swipes ended after %.0f s: %s\n",
+                static_cast<double>(over_at) / 60.0, model.c_str());
+    CHECK(field(model, "won") == "false" && number_field(model, "bot") > number_field(model, "you") &&
+              field(model, "coins_left") == "0" && field(model, "streak") == "0",
+          "results: %s", model.c_str());
+    session.tick();  // The hold lands on the next tick.
+    const glm::vec3 bot_at = where("Bot"), you_at = where("Player");
+    const std::string results = model;
+    for (int i = 0; i < 120; ++i) {
+        session.tick();
+        model = run_model(session, model);
     }
+    CHECK(model == results, "the results changed: %s", model.c_str());
+    CHECK(glm::distance(where("Bot"), bot_at) < 0.01f && glm::distance(where("Player"), you_at) < 0.01f,
+          "robots kept moving after the race");
+    int drawn = 0;
+    for (const scene::Entity& e : session.scene().entities) drawn += e.prefab == kCoinPrefab && e.mesh ? 1 : 0;
+    CHECK(drawn == 0, "%d coins still drawn after the race", drawn);
+    model = start_playing(session, model);
+    CHECK(field(model, "phase") == "playing" && field(model, "you") == "0" &&
+              field(model, "bot") == "0" && field(model, "coins_left") == field(model, "coins"),
+          "Play Again: %s", model.c_str());
     session.stop();
 }
 
+// Driving takes coins: you swipe away from the spawn and your count goes up.
+void test_drive_takes_coins(const scene::Scene& scene, const std::string& content) {
+    int best = 0;
+    for (const float dy : {-300.0f, 300.0f}) {
+        runtime::Session session;
+        session.start(scene, content);
+        session.ui_request("play", "{}");
+        session.tick();
+        session.ui_request("pause", "{}");  // Play Again from the pause: parked on a spawn.
+        session.tick();
+        std::string model = start_playing(session);
+        const float w = 540.0f, h = 1170.0f;
+        session.pointer({runtime::PointerEvent::Type::Down, 270.0f, 600.0f, w, h});
+        session.pointer({runtime::PointerEvent::Type::Move, 270.0f, 600.0f + dy * 0.5f, w, h});
+        session.pointer({runtime::PointerEvent::Type::Up, 270.0f, 600.0f + dy, w, h});
+        for (int i = 0; i < 4 * 60; ++i) {
+            session.tick();
+            model = run_model(session, model);
+        }
+        session.stop();
+        best = std::max(best, number_field(model, "you"));
+    }
+    std::printf("coin_rush_test: a 4 s drive took %d coins\n", best);
+    CHECK(best >= 2, "driving from the spawn took %d coins", best);
+}
+
 // The run flow (docs/run-flow.md): the session opens on the menu with every robot invisible,
-// the hunters and your robot held, and a hidden menu bot driving round under the follow camera
-// (swipes do nothing); Play takes the bot away and starts your robot behind it, driving off,
-// and the hunters appear; pause freezes everyone and resume goes on; Menu hides the
-// robots again; Play from the pause menu starts over on a spawn.
+// the bot and your robot held, and a hidden menu bot driving round under the follow camera
+// (swipes do nothing); Play takes the menu bot away and starts your robot behind it, driving
+// off, and the bot appears far from you; pause freezes everyone and resume goes on; Menu hides
+// the robots again; Play from the pause menu starts over on a spawn.
 void test_run_flow(const scene::Scene& scene, const std::string& content,
                    const coin_rush::Maze& maze) {
     runtime::Session session;
@@ -763,7 +661,7 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     run_for(30, model);
     const glm::vec3 menu_at = player();
     const glm::vec3 bot_at = bot();
-    const glm::vec3 blinky_at = entity("Blinky") ? entity("Blinky")->transform.position : glm::vec3(0.0f);
+    const glm::vec3 racer_at = entity("Bot") ? entity("Bot")->transform.position : glm::vec3(0.0f);
     swipe_up();
     // 10 s of menu: the camera follows the menu bot like it follows you, through its turns.
     std::vector<glm::vec3> bot_path{bot_at};
@@ -773,18 +671,16 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         if (i >= 60) check_camera(bot(), &bot_path, "menu", i);
     }
     CHECK(field(model, "phase") == "menu", "start: %s", model.c_str());
-    CHECK(hidden("Player") && hidden("Blinky") && hidden("Clyde") && hidden("Menu Bot"),
-          "robots seen on the menu");
-    for (const char* name : {"Player", "Blinky", "Menu Bot"}) {  // No shadow under them either.
+    CHECK(hidden("Player") && hidden("Bot") && hidden("Menu Bot"), "robots seen on the menu");
+    for (const char* name : {"Player", "Bot", "Menu Bot"}) {  // No shadow under them either.
         CHECK(model_of(name) == "robots/menu_bot.gltf", "%s on the menu has model \"%s\"", name,
               model_of(name).c_str());
     }
-    // The menu bot drives round (7 m/s) and the camera follows it; your robot
-    // and the hunters wait.
+    // The menu bot drives round and the camera follows it; your robot and the bot wait.
     CHECK(entity("Menu Bot") && flat(bot(), bot_at) > 4.0f, "the menu bot didn't roam");
     CHECK(glm::distance(player(), menu_at) < 0.01f, "your robot moved on the menu");
-    CHECK(entity("Blinky") && glm::distance(entity("Blinky")->transform.position, blinky_at) < 0.01f,
-          "a hunter moved on the menu");
+    CHECK(entity("Bot") && glm::distance(entity("Bot")->transform.position, racer_at) < 0.01f,
+          "the bot moved on the menu");
 
     const glm::vec3 bot_at_tap = bot();
     session.ui_request("play", "{}");
@@ -817,10 +713,15 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     CHECK(biggest_step < 1.2f, "the camera jumped %.1f m in a tick after the tap (no blend)",
           static_cast<double>(biggest_step));
     CHECK(shown("Player"), "the player still hidden after 1 s");
-    CHECK(model_of("Player").empty() && model_of("Blinky").empty(),
-          "in play your robot / Blinky have models \"%s\" / \"%s\" (Olly expected)",
-          model_of("Player").c_str(), model_of("Blinky").c_str());
-    CHECK(shown("Blinky") && shown("Pinky") && shown("Inky") && shown("Clyde"), "hunters hidden in play");
+    CHECK(model_of("Player").empty() && model_of("Bot").empty(),
+          "in play your robot / the bot have models \"%s\" / \"%s\" (Olly expected)",
+          model_of("Player").c_str(), model_of("Bot").c_str());
+    CHECK(shown("Bot"), "the bot hidden in play");
+    CHECK(field(model, "bot_spawn") != "" && field(model, "bot_spawn") != field(model, "spawn"),
+          "the bot started on %s, you on %s", field(model, "bot_spawn").c_str(),
+          field(model, "spawn").c_str());
+    CHECK(entity("Bot") && glm::distance(entity("Bot")->transform.position, racer_at) > 1.0f,
+          "the bot didn't leave its menu place in play");
     CHECK(flat(player(), start_at) > 1.0f, "your robot didn't drive off after the tap");
 
     swipe_up();
@@ -834,14 +735,18 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     session.ui_request("menu", "{}");  // The pause menu's Menu button.
     run_for(2, model);
     CHECK(field(model, "phase") == "menu", "pause -> menu: %s", model.c_str());
-    CHECK(hidden("Player") && hidden("Inky"), "robots seen on the menu after a run");
+    CHECK(hidden("Player") && hidden("Bot"), "robots seen on the menu after a race");
+    CHECK(field(model, "you") == "0" && field(model, "bot") == "0" &&
+              field(model, "coins_left") == field(model, "coins"),
+          "the menu after a race keeps its coins: %s", model.c_str());
 
     std::set<std::string> spawns;
     for (int run = 0; run < 8; ++run) {
         run_for(run * 7, model);
         model = start_playing(session, model);
-        CHECK(field(model, "phase") == "playing" && field(model, "score") == "0", "run %d: %s", run,
-              model.c_str());
+        CHECK(field(model, "phase") == "playing" && field(model, "you") == "0" &&
+                  field(model, "bot") == "0",
+              "race %d: %s", run, model.c_str());
         spawns.insert(field(model, "spawn"));
         session.ui_request("pause", "{}");
         run_for(1, model);
@@ -854,7 +759,7 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         }
     }
     session.stop();
-    std::printf("coin_rush_test: 8 runs started on %zu different spawns\n", spawns.size());
+    std::printf("coin_rush_test: 8 races started on %zu different spawns\n", spawns.size());
     CHECK(spawns.size() >= 2, "every run started on the same spawn");
 }
 
@@ -908,8 +813,8 @@ void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
     CHECK(!mark({9, -20}, 60.0f).danger, "far: danger");
 }
 
-// The "hunter_marks" model in play: the hunters within kMarkSendRadius (50 m along the rails;
-// docs/perf-plan.md P1), each with a direction, a distance and the flags.
+// The "hunter_marks" model in play: the bot's badge while it is within 80 m along the rails,
+// with a direction, a distance and the flags; nothing on the menu.
 void test_marks_model(const scene::Scene& scene, const std::string& content,
                       const coin_rush::Maze& maze) {
     const coin_rush::RailPaths paths(maze.graph);
@@ -924,40 +829,43 @@ void test_marks_model(const scene::Scene& scene, const std::string& content,
             }
         }
     };
-    // Each hunter's rail distance from the player now (the model is at most 2 ticks old, so
-    // hunters near the 50 m line aren't judged).
-    const auto check_listed = [&]() {
-        glm::vec2 player(0.0f);
-        for (const scene::Entity& e : session.scene().entities) {
-            if (e.name == "Player") player = {e.transform.position.x, e.transform.position.z};
-        }
-        for (const char* name : {"Blinky", "Pinky", "Inky", "Clyde"}) {
-            const bool listed = marks.find(std::string("\"name\":\"") + name + "\"") != std::string::npos;
-            float d = 1e9f;
-            for (const scene::Entity& e : session.scene().entities) {
-                if (e.name == name) d = paths.distance(player, {e.transform.position.x, e.transform.position.z});
-            }
-            if (d < 48.0f) {
-                CHECK(listed, "%s at %.0f m missing: %s", name, static_cast<double>(d), marks.c_str());
-            } else if (d > 52.0f) {
-                CHECK(!listed, "%s at %.0f m listed: %s", name, static_cast<double>(d), marks.c_str());
-            }
-        }
-        int names = 0, fields = 0;
-        for (size_t at = marks.find("\"name\":"); at != std::string::npos; at = marks.find("\"name\":", at + 1)) ++names;
-        for (size_t at = marks.find("\"seen\":"); at != std::string::npos; at = marks.find("\"seen\":", at + 1)) ++fields;
-        CHECK(fields == names && marks.find("\"pulse\":") != std::string::npos &&
-                  (names == 0 || (marks.find("\"vz\":") != std::string::npos && marks.find("\"d\":") != std::string::npos)),
-              "marks: %s", marks.c_str());
-    };
     run_for(10);
-    CHECK(marks.empty(), "marks sent on the start screen: %s", marks.c_str());
+    CHECK(marks.empty(), "marks sent on the menu: %s", marks.c_str());
     start_playing(session);
-    for (int s = 0; s < 8; ++s) {  // Hunters leave home and come closer: judged every second.
+    for (int s = 0; s < 8; ++s) {
         run_for(60);
-        check_listed();
+        glm::vec2 you(0.0f), bot(0.0f);
+        for (const scene::Entity& e : session.scene().entities) {
+            if (e.name == "Player") you = {e.transform.position.x, e.transform.position.z};
+            if (e.name == "Bot") bot = {e.transform.position.x, e.transform.position.z};
+        }
+        const float d = paths.distance(you, bot);
+        const bool listed = marks.find("\"name\":\"Bot\"") != std::string::npos;
+        if (d < 76.0f) CHECK(listed, "the bot at %.0f m missing: %s", static_cast<double>(d), marks.c_str());
+        if (d > 84.0f) CHECK(!listed, "the bot at %.0f m listed: %s", static_cast<double>(d), marks.c_str());
+        CHECK(marks.find("\"pulse\":") != std::string::npos &&
+                  (!listed || (marks.find("\"vz\":") != std::string::npos &&
+                               marks.find("\"seen\":") != std::string::npos)),
+              "marks: %s", marks.c_str());
     }
     session.stop();
+}
+
+// The coins as placed in the scene (what the run uses), in name order.
+std::vector<coin_rush::CoinSpot> placed_coins(const scene::Scene& scene) {
+    std::vector<const scene::Entity*> found;
+    for (const scene::Entity& e : scene.entities) {
+        if (e.prefab == kCoinPrefab) found.push_back(&e);
+    }
+    std::sort(found.begin(), found.end(),
+              [](const scene::Entity* a, const scene::Entity* b) { return a->name < b->name; });
+    std::vector<coin_rush::CoinSpot> spots;
+    for (const scene::Entity* e : found) {
+        coin_rush::CoinSpot c;
+        c.position = e->transform.position;
+        spots.push_back(c);
+    }
+    return spots;
 }
 
 }  // namespace
@@ -981,23 +889,24 @@ int main() {
         return EXIT_FAILURE;
     }
     test_run(*scene, project->content);
-    test_run_with_hunters(*scene, project->content);
-    test_hunter_rules();
 
     std::optional<coin_rush::Maze> maze = coin_rush::load_maze(*scene, project->content, error);
     CHECK(maze.has_value(), "%s", error.c_str());
     if (maze) {
+        const std::vector<coin_rush::CoinSpot> placed = placed_coins(*scene);
         test_maze_rules(*maze, *scene);
         test_maze_check_catches_dead_end(*maze);
         test_coin_spots(*maze);
-        test_placed_platforms(*maze, *scene);
-        test_levels(*maze);
-        test_drive_picks_up_coins(*scene, project->content);
+        test_placed_coins(*maze, *scene);
+        test_board(*maze);
+        test_coin_routes(*maze, placed);
+        test_bot_brain(*maze, placed);
+        test_bot_clears_maze(*maze, placed);
+        test_drive_takes_coins(*scene, project->content);
+        test_race(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
         test_marker_math(*maze, *scene);
         test_marks_model(*scene, project->content, *maze);
-        test_choose_swipe(*maze);
-        test_hunters_catch(*maze);
         std::string start;
         for (const scene::Entity& e : scene->entities) {
             for (const auto& box : e.module_components) {
