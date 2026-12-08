@@ -175,7 +175,9 @@ void test_coin_spots(const coin_rush::Maze& maze) {
         const rails::EdgeBake* bake = bakes.find(c.rail);
         if (!bake) continue;
         const rails::RailFrame f = bake->at(c.s);
-        CHECK(glm::length(c.position - f.position) < 0.01f, "coin on rail %s is off the track",
+        // Over the track: kCoinHeight up from the rail's centre line (ride height 0 here).
+        CHECK(glm::length(c.position - (f.position + f.up * coin_rush::kCoinHeight)) < 0.01f,
+              "coin on rail %s is off the track",
               c.rail.c_str());
         CHECK(glm::dot(c.forward, f.tangent) > 0.99f, "coin on rail %s isn't along it",
               c.rail.c_str());
