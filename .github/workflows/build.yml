@@ -41,12 +41,23 @@ jobs:
           ssh-key: ${{ secrets.ENGINE_DEPLOY_KEY }}
           token: ${{ secrets.ENGINE_TOKEN || github.token }}
           clean: false
+          # The engine's shared style (copied into the game's content) is stored with Git LFS.
+          lfs: true
 
       - name: Check out the game
         uses: actions/checkout@v4
         with:
           path: games/coin-rush
           clean: false
+          lfs: true  # The game's art (content/) is stored with Git LFS (M38).
+
+      # A kept work folder can keep LFS pointer files where checkout didn't rewrite a file:
+      # put the real ones in (engine style and the game's art). A no-op when they are there.
+      # (From the engine's current tools/hub/templates/game-build.yml.)
+      - name: Art files (Git LFS)
+        run: |
+          git lfs pull
+          git -C games/coin-rush lfs pull
 
       - name: Cache dependencies
         if: runner.environment == 'github-hosted'
