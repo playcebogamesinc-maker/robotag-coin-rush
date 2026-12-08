@@ -1,100 +1,64 @@
-# The level look: a dark spaceship interior
+# The level look: the Park circuit
 
-Vlad's concept C "Simple deck" (Dec 1 2026; concepts in the project files under
-`coin-rush/spaceship/`), inspired by a near-future ship interior: light grey wall panels, dark
-steel frames, orange accents, yellow-black hazard rings, lamp strips down the ceiling. Dark
-overall: pools of light under the lamps, fog swallowing the far corridors. It replaced the
-Egyptian tunnels (the earlier look, in git history before Dec 2026). Static scenery only:
-rails, platforms, robots and UI are untouched, and the maze layout is the same.
+Vlad chose concept A "Park circuit" on Dec 8 2026 (concepts in the project files under
+`coin-rush/race/`) for the coin race: a bright, friendly kart-racing park dressed with the
+engine's Robotag house style (engine `style/`: "cheerful arcade racer" palette, toon props,
+daylight). It replaced the dark spaceship interior (Dec 1-8 2026) and, before that, the Egyptian
+tunnels; both are in git history (`tools/environment.py`, `tools/textures.py`,
+`tools/ambience.py` before this change). The maze layout, rails, coins, robots and UI are
+untouched.
 
 ## What's there
 
-- **Corridors** (every rail, 4 m wide, 5.6 m high): the wall faces carry the `panels`
-  texture (1 m panels, seams at 2 and 4 m) from the floor to 4.15 m, then a dark steel duct up
-  to the ceiling; a dark kick band at the foot and a thin orange stripe at 2.55 m run along
-  every wall, on through T junctions. The "Wall NN" boxes ([maze.md](maze.md)) stay behind
-  the wall faces for the menu view (their tops are the hull, `wall` material) and the hunter
-  markers' wall checks.
-- **Frames:** dark steel wall ribs every ~3.5 m (no ceiling beams: they hid the lamp strips
-  from the follow camera), and a portal frame (two posts + a lintel from 4.6 m) where each
-  corridor meets a junction.
-- **Bays** between ribs: mostly plain panels (Vlad: simpler, fewer details). By chance
-  (`BAY_KINDS`, `SEED`): a closed sliding door (dark frame, grey leaves, hazard band), a
-  console (white base, orange band, dark head, cyan screen) or an orange handrail.
-- **Floor:** 1 m steel plates (`plates` texture, seams under the rails), projected from
-  above. Every junction has a yellow-black hazard ring around the node.
-- **Ceiling:** dark plates; a lamp strip in a dark housing hangs 0.3 m below it down the
-  middle of every bay, a lamp ring over every junction.
-- **Rails:** the engine's grooved track (`RailNetwork.profile` "grooved", engine request
-  #11), now dark steel (`rail`, `rail_groove` materials). Platforms: [platforms.md](platforms.md).
+- **Daylight:** the style's `daylight` prefab in `main.scene.json` (sun, sky blue ambient,
+  `Sky`, `Look` with light fog from 90 to 200 m, bake settings). Our only override:
+  `BakedLighting.texels_per_meter` 4 (the level with its town is about 120 x 120 m).
+- **Ground:** the maze's `Floor` is the style's grass (100 x 100 m, Static), `Ground Far`
+  (320 m) reaches the fog. The maze's blocks (the "Wall NN" boxes, [maze.md](maze.md)) are lawns
+  0.1 m high; the outer verge (Wall 09-12) carries the barrier round the outside.
+- **Track:** asphalt with red / white curbs under every rail (`models/park/track_bed.glb`, the
+  style's `make_track_bed.py`), light steel grooved rails (`rail`, `rail_groove`). Red / white
+  crash barriers (0.7 m, 2 m pieces) 0.3 m inside every lawn's edge (2.3 m from the rail) and
+  round the outside; tyre stacks at some block corners, chevron signs at the outer corners, the
+  start gate over the south straight (cosmetic: the race starts at the spawns).
+- **Blocks** (north = -Z): NW orange rocks and pines; N middle two shops back to back; NE a
+  pond on a sand rim; W / E flags and bushes; the big middle block a pond with trees; SW the tall
+  teal tower; SE the pink tower and a rock. Tall props keep 1.8 m inside a lawn (3.8 m from the
+  rail), so the follow camera never looks through one.
+- **Trackside town:** grandstands north and east facing the track, pit garages and shops west,
+  towers and billboards at the corners, flags; a tree belt round it, hills, canyon mesas, clouds
+  and three balloons behind.
 
-- **Glow and life** (Dec 3 2026, `docs/feel.md`): the orange stripe, console bands and handrails
-  glow a little (`orange` material `glow` 0.5); six wall vents breathe steam from the kick band
-  (`Env Vent 1-6`, `fx/vent_steam.fx.json`, picked with their own seed so the meshes don't
-  change); the ship hums (`sounds/ambience/ship_hum.sound.json` on Atmosphere).
+## How it's made
 
-## The round colour
-
-The lamp strips are their own mesh, `Env Ceiling Lights 1-1` (`models/env/ceiling_lights/`).
-The run (`code/core/coin_rush.cpp`, `light_ceiling`) swaps its material to
-`materials/env/ceiling_light_<colour>.material.json` when a run starts and at every new
-round: yellow, green, blue, red, violet, the platforms' colours (`code/core/coins.hpp`
-`ceiling_material`). On the menu they are white (`ceiling_light_white`, and the lamps' real-time
-"Round Light"s white too; Vlad, Dec 3 2026): the first round's colour comes on when you tap to play.
-
-The light the lamps cast is baked, and the engine can't change a bake's colour at runtime yet,
-so the lamps are baked cool white and only the strips change colour. Engine request #18
-([tinted-baked-lights.md](engine-requests/tinted-baked-lights.md)) asks for baked light
-groups with a runtime tint; then the walls and floor take the round colour too.
-
-Until then (Vlad, Dec 3 2026: "the lamps don't make light") each lamp prefab also has a child
-"Round Light": a small real-time PointLight (0.3, range 3.5 m, haze 0.6) the game recolours
-with the strips (`Run::light_ceiling`). Near the camera it tints the housing, the ceiling and
-the upper walls and glows in the air; only the nearest few are drawn (the quality profile's
-`max_lights`, haze on Medium / High). The baked white spots were made a little stronger and
-narrower the same day (2.2 / 2.6, 120° cone, softness 0.6) so they leave pools of light on the
-floor; that needs a new bake (Window > Lighting, and the Android bake).
-
-## How it's built
-
-`tools/environment.py` reads the rails (`main.rails.json`) and writes, in Python only (no `rt`
-needed):
-
-| File / entity | What | Lighting |
-|---|---|---|
-| `models/env/architecture/architecture_11.glb` (Env Architecture 1-1) | wall faces, bands, ducts, ribs, portals, floors, ceilings | bake (Static) |
-| `models/env/details/details_11.glb` (Env Details 1-1) | doors, consoles, handrails, hazard rings, lamp housings | bake (Static, `lightmap_scale` 0.4) |
-| `models/env/glow/glow_11.glb` (Env Glow 1-1) | console screens | emissive |
-| `models/env/ceiling_lights/ceiling_lights_11.glb` (Env Ceiling Lights 1-1) | lamp strips + junction rings | emissive, round colour |
-| Env Lights (`main.lights.layer.json`) | 92 `Ceiling Light NNN` (one per bay) + 16 `Junction Light NNN`, instances of `prefabs/ceiling_light.prefab.json` / `junction_light.prefab.json`: SpotLights pointing down (a 150 deg cone, so the ceiling right above them stays dark: point lights 0.55 m under it burnt bright spots into it) | baked |
-| `materials/env/*.material.json` | one per slot (the `.glb.import.json` maps them), plus `ceiling_light_<colour>` | |
-| `main.scene.json` | Atmosphere (`Look`: exposure, contrast, bloom, dark blue fog 8-34 m; `BakedLighting`), the Ambient Light (a very dim cool fill) | |
-
-Four meshes, about 8k triangles in all, 12 material slots (Vlad's editor is a Debug build and
-pays for every draw: keep the scenery merged, `REGIONS` 1). Every face of a Static mesh is a
-lightmap chart, so hidden faces (against walls, floor, ceiling, tops above the camera) are
-left out. Textures: 3 x 512 px + 2 normal maps (`tools/textures.py`).
-
-## Change it
-
-Tune the constants at the top of `tools/environment.py` (heights, `BAY`, `BAY_KINDS`,
-`MATERIALS`, `ROUNDS`, `CEILING_LIGHT` / `JUNCTION_LIGHT`, `LOOK`, `FOG`, `SEED` for another
-shuffle of doors and consoles), then from the engine root (Windows: `python`):
+`tools/environment.py` (Python, no `rt`; needs numpy, shapely and the engine's `style/`):
 
 ```
-python3 games/coin-rush/tools/environment.py games/coin-rush
+python3 games/coin-rush/tools/environment.py games/coin-rush     # from the engine root
 ```
 
-It replaces the scenery and lights layers, the env materials and meshes, and sets the
-Atmosphere and Ambient Light in `main.scene.json`; the lamp prefabs are written only when
-missing (change a lamp's light in the editor: every lamp of that kind follows). After a maze
-change (`tools/maze_layout.py`) run it again. The textures change only with
-`python3 games/coin-rush/tools/textures.py games/coin-rush` (numpy, Pillow); the PNGs are
-committed.
+It writes `content/models/park/*.glb` (+ `.import.json`: slot `props` -> the style's `props`,
+`cloud` or `track` material), the scenery layer, the maze layer's Floor and lawns, the rail
+materials and the daylight prefab in `main.scene.json`. Many small props are merged into one
+model per area (`barriers_*`, `nature_*`, `background_*`, `hills_*`, `canyon_*`, `clouds_*`,
+`flags`): one draw call each, since Static props can't be instanced. The big props (grandstands,
+shops, towers, billboards, the start gate, balloons) are style prefab instances you can move in
+the editor (group "Buildings" in the scenery layer). A re-run makes the same level (`SEED`).
 
-## Seeing it
+Budget: about 64k triangles in the merged models plus the prefabs, inside Low's 140k.
 
-The lamp light lives in the bake: in the editor **Window > Lighting**, preset **Final**,
-**Bake** once after pulling (GPU), then **Lit** view. Without a bake the corridors show only the
-dim fill light and the glowing strips. A bake from the Egyptian look is stale (different
-meshes): bake again, also before Build APK (the APK takes the bake as it is).
+**After running it, bake** (editor: Window > Lighting, then the Android bake): the props' shadows
+and the lawns' contact shading come from the bake; without it the level shows live lighting.
+
+## Game code
+
+Nothing in the game recolours the level any more (the ship's ceiling strips and round lights are
+gone). `code/core/coin_rush.cpp` only counts "Wall NN" boxes taller than 1.5 m as hiding the bot
+from the camera, so in the open park the bot's badge never turns hollow. Coins are drawn up to
+60 m from the camera's robot (the park shows most of the maze).
+
+## Checking without the engine
+
+The concept renderer in the project files (`coin-rush/race/kart.py`, numpy rasterizer with sun
+shadows) has a variant `S` in `coin-rush/race/r2/check.py` that draws the scene files as written
+(`SS=1 SHOTS=ingame,overview python3 -I check.py <engine> <game> <out> S`).

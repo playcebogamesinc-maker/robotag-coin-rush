@@ -35,13 +35,13 @@ LAYOUT = """
 +-----+-----+-----+
 """
 CELL = 3.0          # Metres per character.
-RAIL_Y = 0.12       # Rail centre line = groove floor (ground is y = 0; tools/environment.py).
+RAIL_Y = 0.12       # Rail centre line = groove floor (ground is y = 0).
 # Turn radius of every junction and corner (Vlad, Dec 1 2026; engine default 4): curves leave
 # each arm this far from the node.
 JUNCTION_RADIUS = 2.0
 WALL_GAP = 2.0      # Walls stop this far from a rail's centre line (junction curves cut 1.2 m in).
-WALL_HEIGHT = 5.6   # Tunnel walls up to the ceiling (tools/environment.py builds the rest).
-BORDER = 1.0        # Thickness of the outer wall.
+WALL_HEIGHT = 0.1   # The "walls" are the park's lawns now (Dec 8 2026; tools/environment.py dresses them).
+BORDER = 1.0        # Width of the outer verge (the barrier round the outside stands on it).
 # Hunter homes, one per corner (north = -z = top of the layout), like Pac-Man's scatter corners.
 HOMES = {"pinky": (0, 0), "blinky": (-1, 0), "clyde": (0, -1), "inky": (-1, -1)}
 # Player spawns: (column, row) of intersections around the centre.
@@ -106,7 +106,7 @@ for (c, r), n in nodes.items():
             "from": [n["id"], n["dirs"].index(d)],
             "to": [other["id"], other["dirs"].index(OPPOSITE[d])]}})
 
-# Walls: every enclosed block of non-rail characters becomes one box, WALL_GAP from the rails.
+# Walls (lawns): every enclosed block of non-rail characters becomes one box, WALL_GAP from the rails.
 seen, blocks = set(), []
 for r in range(H):
     for c in range(W):
@@ -154,8 +154,8 @@ for i, (x0, z0, x1, z1) in enumerate(blocks):
         "components": {
             "Transform": {"position": [r3((x0 + x1) / 2), WALL_HEIGHT / 2, r3((z0 + z1) / 2)],
                           "scale": [r3((x1 - x0) / 2), WALL_HEIGHT / 2, r3((z1 - z0) / 2)]},
-            "Mesh": {"mesh": "cube", "material": "materials/wall.material.json"},
-            "Static": {}}}})
+            "Mesh": {"mesh": "cube", "material": "style/materials/grass.material.json"},
+            "Static": {"lightmap_scale": 0.5}}}})
 spots = [(f"Home {h.capitalize()}", h, (cc % W, rr % H)) for h, (cc, rr) in HOMES.items()]
 spots += [(f"Spawn {i + 1}", "spawn", p) for i, p in enumerate(SPAWNS)]
 for i, (name, role, (c, r)) in enumerate(spots):
@@ -168,7 +168,7 @@ for i, (name, role, (c, r)) in enumerate(spots):
             "MazeSpot": {"role": role, "node": nodes[(c, r)]["id"]}}}})
 # Floor, camera (top-down on the whole maze) and the player's start.
 ids = {e["name"]: e["id"] for e in scene["entities"]}
-half = max(X, Z) + o + 2
+half = 50.0  # The grass reaches past the trackside town (tools/environment.py).
 scene_cmds += [
     {"cmd": "component.set", "id": ids["Floor"], "component": "Transform",
      "value": {"scale": [r3(half), 1.0, r3(half)]}},

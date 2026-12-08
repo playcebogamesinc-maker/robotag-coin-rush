@@ -1,7 +1,0 @@
-{
-  "type": "model_import",
-  "version": 1,
-  "materials": {
-    "ceiling_light": "materials/env/ceiling_light.material.json"
-  }
-}

@@ -4,120 +4,733 @@
   "scene": "s_c014a001",
   "entities": [
     {
-      "id": "e_e9a70200",
-      "name": "Env Architecture 1-1",
+      "id": "e_04be4d79",
+      "name": "Track",
+      "components": {}
+    },
+    {
+      "id": "e_1e7619a0",
+      "name": "Buildings",
+      "components": {}
+    },
+    {
+      "id": "e_616b2a81",
+      "name": "Nature",
+      "components": {}
+    },
+    {
+      "id": "e_970bfbe2",
+      "name": "Background",
+      "components": {}
+    },
+    {
+      "id": "e_b0700c7a",
+      "name": "Sky",
+      "components": {}
+    },
+    {
+      "id": "e_31df31ef",
+      "name": "Ground Far",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Transform": {
+          "position": [0.0, -0.03, 0.0],
+          "scale": [160.0, 1.0, 160.0]
+        },
+        "Mesh": {
+          "mesh": "plane",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.05
+        }
+      }
+    },
+    {
+      "id": "e_ad3c8c9a",
+      "name": "Track Bed",
+      "parent": "e_04be4d79",
       "components": {
         "Mesh": {
-          "mesh": "models/env/architecture/architecture_11.glb"
+          "mesh": "models/park/track_bed.glb"
         },
         "Static": {}
       }
     },
     {
-      "id": "e_e9a70210",
-      "name": "Env Details 1-1",
+      "id": "e_f4a3ee7c",
+      "name": "Rock large 1",
+      "parent": "e_616b2a81",
+      "prefab": "style/prefabs/rock_large.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-20.0, 0.1, -18.5],
+          "rotation": [0.0, 30.0, 0.0],
+          "scale": [1.1, 1.1, 1.1]
+        }
+      }
+    },
+    {
+      "id": "e_aaa1daf1",
+      "name": "Rock large 2",
+      "parent": "e_616b2a81",
+      "prefab": "style/prefabs/rock_large.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-15.5, 0.1, -11.0],
+          "rotation": [0.0, 200.0, 0.0],
+          "scale": [0.9, 0.9, 0.9]
+        }
+      }
+    },
+    {
+      "id": "e_2afe6a45",
+      "name": "Rock small 1",
+      "parent": "e_616b2a81",
+      "prefab": "style/prefabs/rock_small.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-14.5, 0.1, -19.5],
+          "rotation": [0.0, 80.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_ef3dee81",
+      "name": "Shop yellow 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/shop_yellow.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.1, -19.0]
+        }
+      }
+    },
+    {
+      "id": "e_2b9a5d3f",
+      "name": "Shop blue 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/shop_blue.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.1, -11.0],
+          "rotation": [0.0, 180.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_5e8445aa",
+      "name": "Pond North Sand",
+      "parent": "e_616b2a81",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.12, -15.0],
+          "scale": [4.1, 0.02, 5.9]
+        },
+        "Mesh": {
+          "mesh": "cylinder",
+          "material": "style/materials/sand.material.json"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_172bb82a",
+      "name": "Pond North",
+      "parent": "e_616b2a81",
+      "components": {
+        "Transform": {
+          "position": [18.0, 0.15, -15.0],
+          "scale": [3.2, 1.0, 5.0]
+        },
+        "Mesh": {
+          "mesh": "grid",
+          "material": "style/materials/water_simple.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_af5c4699",
+      "name": "Pond Park Sand",
+      "parent": "e_616b2a81",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.12, 13.0],
+          "scale": [4.5, 0.02, 6.9]
+        },
+        "Mesh": {
+          "mesh": "cylinder",
+          "material": "style/materials/sand.material.json"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_d9326056",
+      "name": "Pond Park",
+      "parent": "e_616b2a81",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.15, 13.0],
+          "scale": [3.6, 1.0, 6.0]
+        },
+        "Mesh": {
+          "mesh": "grid",
+          "material": "style/materials/water_simple.material.json"
+        }
+      }
+    },
+    {
+      "id": "e_cbdab51e",
+      "name": "Tower teal 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/tower_teal.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-18.0, 0.1, 18.0],
+          "rotation": [0.0, 20.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_22147b93",
+      "name": "Tower pink 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/tower_pink.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [18.5, 0.1, 18.5],
+          "rotation": [0.0, -15.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_995e476f",
+      "name": "Rock large 3",
+      "parent": "e_616b2a81",
+      "prefab": "style/prefabs/rock_large.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [15.0, 0.1, 14.0],
+          "rotation": [0.0, 120.0, 0.0],
+          "scale": [0.8, 0.8, 0.8]
+        }
+      }
+    },
+    {
+      "id": "e_6d3f9e17",
+      "name": "Start gate 1",
+      "parent": "e_04be4d79",
+      "prefab": "style/prefabs/start_gate.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, 27.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_b315e62c",
+      "name": "Grandstand 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/grandstand.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-15.0, 0.0, -37.8],
+          "rotation": [0.0, 180.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_369567c3",
+      "name": "Grandstand 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/grandstand.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [0.0, 0.0, -37.8],
+          "rotation": [0.0, 180.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_0573adfa",
+      "name": "Grandstand 3",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/grandstand.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [15.0, 0.0, -37.8],
+          "rotation": [0.0, 180.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_7cfa245c",
+      "name": "Grandstand 4",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/grandstand.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [37.8, 0.0, -12.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_ef6e3a8e",
+      "name": "Grandstand 5",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/grandstand.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [37.8, 0.0, 10.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_aca20ac6",
+      "name": "Pit garages 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/pit_garages.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-35.8, 0.0, -14.0],
+          "rotation": [0.0, -90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_b2d10db1",
+      "name": "Pit garages 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/pit_garages.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-35.8, 0.0, -6.0],
+          "rotation": [0.0, -90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_993e8f56",
+      "name": "Shop yellow 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/shop_yellow.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-36.3, 0.0, 6.0],
+          "rotation": [0.0, -90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_2636b874",
+      "name": "Shop blue 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/shop_blue.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-36.3, 0.0, 16.0],
+          "rotation": [0.0, -90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_a830ebc9",
+      "name": "Tower purple 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/tower_purple.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-40.3, 0.0, 28.0]
+        }
+      }
+    },
+    {
+      "id": "e_5fbddda1",
+      "name": "Tower teal 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/tower_teal.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [41.3, 0.0, 28.0]
+        }
+      }
+    },
+    {
+      "id": "e_672e2d89",
+      "name": "Tower purple 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/tower_purple.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [40.3, 0.0, -30.0],
+          "rotation": [0.0, 30.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_ece388f1",
+      "name": "Tower pink 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/tower_pink.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-41.3, 0.0, -30.0],
+          "rotation": [0.0, 10.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_e129c4c4",
+      "name": "Billboard orange 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/billboard_orange.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-10.0, 0.0, 35.3]
+        }
+      }
+    },
+    {
+      "id": "e_59b5bae8",
+      "name": "Billboard blue 1",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/billboard_blue.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [10.0, 0.0, 35.3]
+        }
+      }
+    },
+    {
+      "id": "e_c85bfc54",
+      "name": "Billboard blue 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/billboard_blue.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-35.3, 0.0, -24.0],
+          "rotation": [0.0, -90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_36f8f29d",
+      "name": "Billboard orange 2",
+      "parent": "e_1e7619a0",
+      "prefab": "style/prefabs/billboard_orange.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [35.3, 0.0, 24.0],
+          "rotation": [0.0, 90.0, 0.0]
+        }
+      }
+    },
+    {
+      "id": "e_f45df8f6",
+      "name": "Balloon 1",
+      "parent": "e_b0700c7a",
+      "prefab": "style/prefabs/balloon.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [-40.0, 18.0, -52.0],
+          "scale": [1.3, 1.3, 1.3]
+        }
+      }
+    },
+    {
+      "id": "e_ce937385",
+      "name": "Balloon 2",
+      "parent": "e_b0700c7a",
+      "prefab": "style/prefabs/balloon.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [44.0, 22.0, -40.0],
+          "rotation": [0.0, 40.0, 0.0],
+          "scale": [1.4, 1.4, 1.4]
+        }
+      }
+    },
+    {
+      "id": "e_30958089",
+      "name": "Balloon 3",
+      "parent": "e_b0700c7a",
+      "prefab": "style/prefabs/balloon.prefab.json",
+      "components": {
+        "Transform": {
+          "position": [52.0, 16.0, 30.0],
+          "rotation": [0.0, 80.0, 0.0],
+          "scale": [1.2, 1.2, 1.2]
+        }
+      }
+    },
+    {
+      "id": "e_52a3c503",
+      "name": "Background NE",
+      "parent": "e_970bfbe2",
       "components": {
         "Mesh": {
-          "mesh": "models/env/details/details_11.glb"
+          "mesh": "models/park/background_ne.glb"
         },
         "Static": {
-          "lightmap_scale": 0.4
+          "lightmap_scale": 0.2
         }
       }
     },
     {
-      "id": "e_e9a70220",
-      "name": "Env Glow 1-1",
+      "id": "e_710cfd10",
+      "name": "Background NW",
+      "parent": "e_970bfbe2",
       "components": {
         "Mesh": {
-          "mesh": "models/env/glow/glow_11.glb"
+          "mesh": "models/park/background_nw.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.2
         }
       }
     },
     {
-      "id": "e_e9a70230",
-      "name": "Env Ceiling Lights 1-1",
+      "id": "e_bf45d218",
+      "name": "Background SE",
+      "parent": "e_970bfbe2",
       "components": {
         "Mesh": {
-          "mesh": "models/env/ceiling_lights/ceiling_lights_11.glb"
+          "mesh": "models/park/background_se.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.2
         }
       }
     },
     {
-      "id": "e_e9a70300",
-      "name": "Env Vent 1",
+      "id": "e_cb50e623",
+      "name": "Background SW",
+      "parent": "e_970bfbe2",
       "components": {
-        "Transform": {
-          "position": [-25.12, 0.25, -20.0],
-          "rotation": [0.0, -90.0, 0.0]
+        "Mesh": {
+          "mesh": "models/park/background_sw.glb"
         },
-        "EffectSource": {
-          "effect": "fx/vent_steam.fx.json"
+        "Static": {
+          "lightmap_scale": 0.2
         }
       }
     },
     {
-      "id": "e_e9a70301",
-      "name": "Env Vent 2",
+      "id": "e_513f0173",
+      "name": "Barriers NE",
+      "parent": "e_04be4d79",
       "components": {
-        "Transform": {
-          "position": [-25.12, 0.25, 1.0],
-          "rotation": [0.0, -90.0, 0.0]
+        "Mesh": {
+          "mesh": "models/park/barriers_ne.glb"
         },
-        "EffectSource": {
-          "effect": "fx/vent_steam.fx.json"
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_00cb7fe2",
+      "name": "Barriers NW",
+      "parent": "e_04be4d79",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/barriers_nw.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_ec9caced",
+      "name": "Barriers SE",
+      "parent": "e_04be4d79",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/barriers_se.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_ca09e818",
+      "name": "Barriers SW",
+      "parent": "e_04be4d79",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/barriers_sw.glb"
+        },
+        "Static": {}
+      }
+    },
+    {
+      "id": "e_914f31bd",
+      "name": "Canyon NE",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/canyon_ne.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.1
         }
       }
     },
     {
-      "id": "e_e9a70302",
-      "name": "Env Vent 3",
+      "id": "e_92ae57ae",
+      "name": "Canyon NW",
+      "parent": "e_970bfbe2",
       "components": {
-        "Transform": {
-          "position": [-10.88, 0.25, -13.333],
-          "rotation": [0.0, 90.0, 0.0]
+        "Mesh": {
+          "mesh": "models/park/canyon_nw.glb"
         },
-        "EffectSource": {
-          "effect": "fx/vent_steam.fx.json"
+        "Static": {
+          "lightmap_scale": 0.1
         }
       }
     },
     {
-      "id": "e_e9a70303",
-      "name": "Env Vent 4",
+      "id": "e_cdf8a6d5",
+      "name": "Canyon SE",
+      "parent": "e_970bfbe2",
       "components": {
-        "Transform": {
-          "position": [-1.75, 0.25, -28.88],
-          "rotation": [0.0, -0.0, 0.0]
+        "Mesh": {
+          "mesh": "models/park/canyon_se.glb"
         },
-        "EffectSource": {
-          "effect": "fx/vent_steam.fx.json"
+        "Static": {
+          "lightmap_scale": 0.1
         }
       }
     },
     {
-      "id": "e_e9a70304",
-      "name": "Env Vent 5",
+      "id": "e_eab4fb44",
+      "name": "Canyon SW",
+      "parent": "e_970bfbe2",
       "components": {
-        "Transform": {
-          "position": [7.12, 0.25, 16.25],
-          "rotation": [0.0, 90.0, 0.0]
+        "Mesh": {
+          "mesh": "models/park/canyon_sw.glb"
         },
-        "EffectSource": {
-          "effect": "fx/vent_steam.fx.json"
+        "Static": {
+          "lightmap_scale": 0.1
         }
       }
     },
     {
-      "id": "e_e9a70305",
-      "name": "Env Vent 6",
+      "id": "e_da189fc5",
+      "name": "Clouds N",
+      "parent": "e_b0700c7a",
       "components": {
-        "Transform": {
-          "position": [12.75, 0.25, -28.88],
-          "rotation": [0.0, -0.0, 0.0]
+        "Mesh": {
+          "mesh": "models/park/clouds_n.glb"
         },
-        "EffectSource": {
-          "effect": "fx/vent_steam.fx.json"
+        "Static": {
+          "lightmap_scale": 0.05,
+          "cast_shadows": false
+        }
+      }
+    },
+    {
+      "id": "e_ecf2177b",
+      "name": "Clouds S",
+      "parent": "e_b0700c7a",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/clouds_s.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.05,
+          "cast_shadows": false
+        }
+      }
+    },
+    {
+      "id": "e_772c545a",
+      "name": "Flags",
+      "parent": "e_1e7619a0",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/flags.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_012f8b0c",
+      "name": "Hills N",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/hills_n.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.1
+        }
+      }
+    },
+    {
+      "id": "e_f03dab9b",
+      "name": "Hills S",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/hills_s.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.1
+        }
+      }
+    },
+    {
+      "id": "e_4665e5ab",
+      "name": "Nature NE",
+      "parent": "e_616b2a81",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/nature_ne.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_877dfecb",
+      "name": "Nature NW",
+      "parent": "e_616b2a81",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/nature_nw.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_df519689",
+      "name": "Nature SE",
+      "parent": "e_616b2a81",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/nature_se.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_533269e8",
+      "name": "Nature SW",
+      "parent": "e_616b2a81",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/nature_sw.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     }

@@ -35,7 +35,7 @@ export const kUi = {
     shadow: "#000000b3", // Text shadow over the 3D view.
 };
 
-// The round colours (tools/environment.py ROUNDS, the platforms' glow): yellow, green, blue,
+// The round colours (the coins' levels and the platforms' glow before the coin race): yellow, green, blue,
 // red, violet. `level` is 1..5.
 export const kRoundColors = ["#ffd23c", "#4cf075", "#4f88ff", "#ff5a32", "#c46bff"];
 export const kRoundNames = ["Yellow", "Green", "Blue", "Red", "Violet"];

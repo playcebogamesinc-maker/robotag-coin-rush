@@ -10,9 +10,6 @@
       "name": "scenery"
     },
     {
-      "name": "lights"
-    },
-    {
       "name": "robots"
     },
     {
@@ -20,20 +17,6 @@
     }
   ],
   "entities": [
-    {
-      "id": "e_66e1e404",
-      "name": "Ambient Light",
-      "components": {
-        "Transform": {
-          "position": [-6.0, 8.0, 6.0],
-          "rotation": [-45.0, -40.0, 0.0]
-        },
-        "AmbientLight": {
-          "color": [0.55, 0.65, 0.9],
-          "intensity": 0.025
-        }
-      }
-    },
     {
       "id": "e_3398d7bd",
       "name": "Main Camera",
@@ -46,28 +29,12 @@
       }
     },
     {
-      "id": "e_e9a7000a",
-      "name": "Atmosphere",
+      "id": "e_a4a5b4e0",
+      "name": "Daylight",
+      "prefab": "style/prefabs/daylight.prefab.json",
       "components": {
         "BakedLighting": {
-          "max_size": 1400,
-          "ao_strength": 0.7,
-          "ao_distance": 0.8
-        },
-        "Look": {
-          "exposure": -0.5,
-          "contrast": 1.1,
-          "saturation": 1.0,
-          "vignette": 0.45,
-          "bloom": 0.5,
-          "fog": 1.0,
-          "fog_start": 8.0,
-          "fog_end": 34.0,
-          "fog_color": [0.004, 0.005, 0.008],
-          "fog_from_sky": false
-        },
-        "AudioSource": {
-          "sound": "sounds/ambience/ship_hum.sound.json"
+          "texels_per_meter": 4.0
         }
       }
     }

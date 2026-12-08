@@ -1,8 +1,0 @@
-{
-  "type": "material",
-  "version": 2,
-  "family": "emissive",
-  "base_color": [0.2, 0.8, 1.0],
-  "intensity": 1.6,
-  "hot_core": false
-}

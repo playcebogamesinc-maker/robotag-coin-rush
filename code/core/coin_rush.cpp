@@ -45,13 +45,6 @@ const T* find_component(const scene::Entity& e) {
 constexpr const char* kCoinPrefab = "prefabs/coin.prefab.json";
 // The opponent: the robot of this name in the scene (layer "robots", prefab bot.prefab.json).
 constexpr const char* kBotName = "Bot";
-// The ceiling lamp strips (tools/environment.py) and the lamps' real-time light: white on the
-// menu, the race's yellow in play (until the R2 environment replaces the ship).
-constexpr const char* kCeilingLightsFolder = "models/env/ceiling_lights/";
-constexpr const char* kRoundLight = "Round Light";
-constexpr const char* kCeilingWhite = "materials/env/ceiling_light_white.material.json";
-constexpr const char* kCeilingYellow = "materials/env/ceiling_light_yellow.material.json";
-constexpr glm::vec3 kYellowLight{1.0f, 0.78f, 0.22f};
 // The pickup: a burst and the coin sound (content/fx/platform_yellow.fx.json, coin_pickup.fx.json).
 constexpr const char* kPickupBurst = "platform_yellow";
 constexpr const char* kPickupSound = "coin_pickup";
@@ -100,8 +93,9 @@ constexpr int64_t kPlayerFadeTicks = 15;  // 0.25 s.
 constexpr int64_t kBotFadeTicks = 36;     // 0.6 s.
 // The win orbit's radius: inside a 4 m corridor with the robot in the middle.
 constexpr float kWinOrbitRadius = 1.6f;
-// Coins farther than this from the camera's robot aren't drawn (the fog has them).
-constexpr float kCoinDrawDistance = 32.0f;
+// Coins farther than this from the camera's robot aren't drawn: the far side of the park
+// (the open level shows most of the maze; coins are cheap instanced draws).
+constexpr float kCoinDrawDistance = 60.0f;
 // The bot's badge (content/ui/markers.tsx) is sent every this many ticks, within this distance.
 constexpr int64_t kMarkTicks = 2;
 constexpr float kMarkSendRadius = 80.0f;
@@ -112,12 +106,15 @@ std::string plan_way(const std::string& plan) {
     return space == std::string::npos ? plan : plan.substr(0, space);
 }
 
-// The wall boxes of the maze ("Wall NN" cubes, not rotated) on the ground plane: what hides the
-// bot from the camera.
+// The wall boxes of the maze ("Wall NN" cubes, not rotated) on the ground plane that hide the
+// bot from the camera: only boxes taller than kHidingHeight. In the Park circuit (Dec 8 2026)
+// the boxes are 0.1 m lawns, so nothing hides it; a level with real walls gets the check back.
+constexpr float kHidingHeight = 1.5f;
 std::vector<WallRect> wall_rects(const scene::Scene& scene) {
     std::vector<WallRect> walls;
     for (const scene::Entity& e : scene.entities) {
         if (e.name.rfind("Wall ", 0) != 0 || !e.mesh || e.mesh->mesh != "cube") continue;
+        if (2.0f * std::abs(e.transform.scale.y) < kHidingHeight) continue;
         const glm::vec3 c = e.transform.position, h = glm::abs(e.transform.scale);
         walls.push_back({c.x - h.x, c.z - h.z, c.x + h.x, c.z + h.z});
     }
@@ -176,7 +173,6 @@ public:
             map_.build(maze_->graph);
             find_coins(scene);
             board_.emplace(spots_);
-            find_ceiling_lights(scene);
             paths_.emplace(maze_->graph);
             walls_ = wall_rects(scene);
             int found = 0;
@@ -322,27 +318,6 @@ private:
         return !taken.empty();
     }
 
-    // The ceiling lamp strips and each lamp's real-time "Round Light" (the lamp prefabs' child).
-    void find_ceiling_lights(const scene::Scene& scene) {
-        for (const scene::Entity& e : scene.entities) {
-            if (e.mesh && e.mesh->mesh.starts_with(kCeilingLightsFolder)) ceiling_.push_back(e.id);
-            if (e.point_light && e.name == kRoundLight) round_lights_.push_back(e.id);
-        }
-    }
-
-    // White on the menu, yellow in the race.
-    void light_ceiling(scene::Scene& scene, bool race) {
-        const std::string material = race ? kCeilingYellow : kCeilingWhite;
-        for (const std::string& id : ceiling_) {
-            scene::Entity* e = scene.find(id);
-            if (e && e->mesh && e->mesh->material != material) e->mesh->material = material;
-        }
-        const glm::vec3 colour = race ? kYellowLight : glm::vec3(1.0f);
-        for (const std::string& id : round_lights_) {
-            if (scene::Entity* e = scene.find(id); e && e->point_light) e->point_light->color = colour;
-        }
-    }
-
     // The coins still out near the robot the camera follows (on the menu: the menu bot) get
     // their mesh, taken and far ones lose it.
     void draw_near_coins(scene::Scene& scene) {
@@ -386,7 +361,6 @@ private:
         rng_ = static_cast<uint32_t>(clock_ * 2654435761u) ^ (++menus_ * 40503u) ^ 0x9e3779b9u;
         spawn_ = place_player();
         spawn_bot_ = true;
-        light_ceiling(scene, false);
         if (board_) draw_near_coins(scene);
     }
 
@@ -510,7 +484,6 @@ private:
         if (!board_) return;
         const bool from_menu = phase_ == Phase::Menu;
         reset_board();
-        light_ceiling(scene, true);
         robots::set_held("", true);
         set_shadowless(scene, player_, false);
         ++runs_;
@@ -724,8 +697,6 @@ private:
     std::vector<CoinSpot> spots_;     // The placed coins (board spots)...
     std::vector<std::string> coins_;  // ...and their entities.
     std::optional<scene::Mesh> coin_mesh_;  // The coin prefab's mesh.
-    std::vector<std::string> ceiling_;       // The ceiling lamp strips...
-    std::vector<std::string> round_lights_;  // ...and the lamps' real-time lights.
     int coins_drawn_ = 0;
     std::string player_;          // Your robot's entity.
     float player_speed_ = 9.8f;   // Its top speed (the bot's is a share of it).

@@ -1,524 +1,63 @@
 #!/usr/bin/env python3
-"""Coin Rush's level look: a dark near-future spaceship interior built from basic shapes
-(docs/environment.md; Vlad's concept C "Simple deck", Dec 1 2026).
+"""Coin Rush's level look: the "Park circuit" (Vlad chose concept A, Dec 8 2026) dressed with
+the engine's Robotag house style (engine style/: daylight, toon props, grass / asphalt).
+docs/environment.md.
 
-Reads the maze (main.rails.json) and writes:
-  - content/models/env/<kind>/<kind>_11.glb: every panel, frame, prop and lamp strip merged
-    into four meshes (architecture, details: Static, lit by the bake; glow: screens;
-    ceiling_lights: the strips whose colour follows the round, code/core/coin_rush.cpp);
-  - content/materials/env/*.material.json (+ the restyled rail / wall / floor materials);
-  - the scene: layers main.scenery.layer.json (the four Env entities) and
-    main.lights.layer.json (the baked ceiling lamps, prefab instances) are replaced; in
-    main.scene.json the Atmosphere (Look, BakedLighting) and the Ambient Light are set.
-Only static scenery: rails, platforms, robots and UI are never touched. Python only (no rt):
-the files are written as the engine saves them.
+Reads the maze (main.rails.json + the "Wall NN" boxes of main.maze.layer.json) and writes:
+  - content/models/park/track_bed.glb: asphalt under every rail with red / white curbs (the
+    style's make_track_bed.py on our rails);
+  - content/models/park/<chunk>.glb: many small props merged into one model per area (one draw
+    call each on phones): red / white barriers round every block and the outside, tyre stacks,
+    trees and rocks in the blocks, the tree belt, hills, canyon mesas, clouds;
+  - the scene: main.scenery.layer.json is replaced (the chunks, the big props as style prefab
+    instances: grandstands, shops, towers, billboards, the start gate, balloons; ponds); in
+    main.maze.layer.json the Floor turns to grass and the Wall boxes into 0.1 m lawns (the
+    blocks between the rails); main.scene.json gets the style's daylight prefab (sun, sky, look,
+    bake settings) instead of the spaceship's Atmosphere, Ambient Light and lamps layer.
+Rails, coins, robots and UI are never touched. Python only (no rt): the files are written as
+the engine saves them. Needs numpy + shapely (pip install numpy shapely) and the engine's style/
+next to the game (games/coin-rush in the engine checkout).
 
 Usage (from the engine root):
   python3 games/coin-rush/tools/environment.py games/coin-rush
-Then bake in the editor (Window > Lighting).
+Then bake in the editor (Window > Lighting) and re-bake for Android.
 
-Corridors: every rail is a corridor 4 m wide (walls 2 m from the rail), 5.6 m high. Dark steel
-wall ribs every ~3.5 m, a portal frame where each corridor meets a junction; between them bays of light grey panels, a dark
-kick band, an orange stripe and a dark duct under the ceiling. A lamp strip runs down the middle
-of the ceiling in every bay, a ring over every junction. Some bays get a door, a console or an
-orange handrail; most stay plain (Vlad: simpler, fewer details). Nothing comes closer than
-1.4 m to a rail (consoles), the junction squares stay empty, the lintels start at 4.6 m (the follow
-camera rides about 3.9 m up)."""
-import json, math, os, random, re, struct, sys
+Nothing taller than the barriers (0.7 m) stands within 3 m of a rail, so the follow camera
+(about 3 m behind, 1.2 m up) never looks through a prop; the blocks hold the tall things."""
+import hashlib, json, math, os, random, re, subprocess, sys
 
-WALL_H = 5.6         # Walls reach the ceiling.
-CEIL_Y = 5.6
-WALL_SKIN = 0.02     # The lit wall faces sit this far in front of the "Wall NN" boxes.
-HALF = 2.0           # Rail centre to wall face.
-BAY = 3.5            # About this far between frames.
-SEED = 7
-MAZE_MIN = -27.0     # The maze spans -27..27 m on x and z (tools/maze_layout.py).
-# One mesh per kind (REGIONS 1): Vlad's editor is a Debug build and pays for every draw call
-# (3 x 3 regions were tried on Nov 29 2026 and dropped). Mesh.regions keeps the split ready.
-REGION = 54.0
-REGIONS = 1
-AMBIENT = 0.025      # A very dim cool fill everywhere (no sun): the ceiling lamps do the rest.
-AMBIENT_COLOR = [0.55, 0.65, 0.9]
-# What a side bay holds (weights). Plain = just the panels.
-BAY_KINDS = [("plain", 0.55), ("door", 0.15), ("console", 0.12), ("handrail", 0.18)]
-# Polish plan S8: a few wall vents breathe steam from the kick band (content/fx/vent_steam.fx.json,
-# priority 0: thin far away, paused behind the camera), at least VENT_APART m from each other,
-# and the ship hums everywhere (content/sounds/ambience/ship_hum.sound.json on Atmosphere).
-VENTS = 6
-VENT_APART = 14.0
-VENT_Y = 0.25
-SHIP_HUM = {"sound": "sounds/ambience/ship_hum.sound.json"}
+# tools/platform.py would shadow Python's own platform module (shapely imports it).
+sys.path = [p for p in sys.path if os.path.abspath(p or ".") != os.path.dirname(os.path.abspath(__file__))]
 
-# Material slot -> material file (content/materials/env/); the files are made by the tool too.
-# Textures from tools/textures.py, 2 m per image (tiling 0.5); the meshes carry UVs that project
-# each face along its main axis in world metres (write_glb), the floor is projected from above.
-# bands 1: lamp light falls off smoothly like the concept renders (toon steps it into rings otherwise).
-METAL = {"rim": False, "shadow_tint": [0.45, 0.5, 0.62], "band_softness": 0.3, "bands": 1}
-MATERIALS = {
-    "wall":    {**METAL, "base_map": "textures/env/panels.png",
-                "normal_map": "textures/env/panels_n.png", "mapping": "uv",
-                "tiling": [0.5, 0.5], "roughness": 0.55, "base_color": [0.66, 0.67, 0.69]},
-    "door":    {**METAL, "base_map": "textures/env/panels.png",
-                "normal_map": "textures/env/panels_n.png", "mapping": "uv",
-                "tiling": [0.5, 0.5], "roughness": 0.5, "base_color": [0.62, 0.64, 0.67]},
-    "floor":   {**METAL, "base_map": "textures/env/plates.png",
-                "normal_map": "textures/env/plates_n.png", "mapping": "world",
-                "tiling": [0.5, 0.5], "roughness": 0.5, "specular": True,
-                "base_color": [0.85, 0.87, 0.9]},
-    "ceiling": {**METAL, "base_map": "textures/env/plates.png", "mapping": "uv",
-                "tiling": [0.5, 0.5], "roughness": 0.8, "base_color": [0.32, 0.33, 0.36]},
-    "frame":   {**METAL, "base_color": [0.085, 0.09, 0.105], "roughness": 0.4, "specular": True},
-    # The orange stripes, console bands and handrails glow a little, like the concept's (engine
-    # M27 glow: blooms on Medium / High, the same colour on Low). Polish plan S8.
-    "orange":  {**METAL, "base_color": [0.85, 0.3, 0.05], "roughness": 0.45, "specular": True,
-                "glow": 0.5, "glow_color": [1.0, 0.36, 0.06]},
-    "hazard":  {**METAL, "base_map": "textures/env/hazard.png", "mapping": "uv",
-                "tiling": [0.5, 0.5], "roughness": 0.7, "base_color": [1.0, 1.0, 1.0]},
-    "white":   {**METAL, "base_color": [0.72, 0.73, 0.74], "roughness": 0.45, "specular": True},
-    "screen":  {"family": "emissive", "base_color": [0.2, 0.8, 1.0], "intensity": 1.6,
-                "hot_core": False},
-    # The strips' first-round look; the game swaps in ceiling_light_<colour> each round.
-    "ceiling_light": {"family": "emissive", "base_color": [1.0, 0.78, 0.22], "intensity": 1.8,
-                      "hot_core": True},
-}
-# The round colours (tools/platform.py ROUNDS, code/core/coins.hpp kLevels): the ceiling
-# strips glow in the colour of the round, like the platforms.
-ROUNDS = {
-    "yellow": [1.0, 0.78, 0.22],
-    "green":  [0.30, 1.0, 0.45],
-    "blue":   [0.30, 0.55, 1.0],
-    "red":    [1.0, 0.32, 0.16],
-    "violet": [0.78, 0.40, 1.0],
-    "white":  [1.0, 1.0, 1.0],  # The menu (Vlad, Dec 3 2026): neutral until you tap to play.
-}
-# Existing materials restyled: the maze wall boxes (their tops = the hull seen in the menu; they
-# hide behind the lit wall faces while playing, so they stay cheap: no normal map), the ground
-# under the walls, the grooved track (dark steel).
-RESTYLE = {
-    "wall":  {"base_map": "textures/env/plates.png", "mapping": "world", "tiling": [0.33, 0.33],
-              "roughness": 0.7, "rim": False, "shadow_tint": [0.45, 0.5, 0.62],
-              "band_softness": 0.3, "base_color": [0.42, 0.44, 0.48]},
-    "floor": {"base_color": [0.03, 0.03, 0.035], "roughness": 0.9, "rim": False},
-    "rail":        {"base_color": [0.13, 0.135, 0.15], "roughness": 0.3, "specular": True,
-                    "rim": False, "shadow_tint": [0.45, 0.5, 0.62]},
-    "rail_groove": {"base_color": [0.035, 0.035, 0.04], "roughness": 0.6, "rim": False},
-}
-# The baked ceiling lamps, white so the panels keep their colour. Tinting their light with the
-# round needs engine request #18 (docs/engine-requests/tinted-baked-lights.md); until then only
-# the strips change colour.
-LAMP_COLOR = [0.86, 0.92, 1.0]
-# Vlad, Dec 2 2026: the first bakes (7 / 8, then 3 / 3.5) were too bright; at 1.5 / 1.8 with
-# a 150 deg cone (Dec 2) the lamps made no visible light (Vlad, Dec 3). Toon light is linear in
-# the bake (no sun = no bands): half the intensity = half as bright. A narrower cone (120 deg)
-# puts pools of light on the floor and the walls under each lamp, darker between them.
-# Spotlights pointing down (LAMP_ROTATION): a point light only 0.55 m under the ceiling burnt
-# bright spots into it (Vlad, Dec 2 2026); the ceiling gets only bounce light.
-CEILING_LIGHT = {"color": LAMP_COLOR, "intensity": 2.2, "range": 7.0, "radius": 0.3,
-                 "angle": 120.0, "softness": 0.6}
-JUNCTION_LIGHT = {"color": LAMP_COLOR, "intensity": 2.6, "range": 7.5, "radius": 0.4,
-                  "angle": 120.0, "softness": 0.6}
-# Each lamp also has a small real-time light in the round's colour (Vlad, Dec 3 2026: the
-# strips should make light): it tints the strip's housing, the ceiling and the upper walls round
-# it and glows in the air (haze). The game recolours it each round (code/core/coin_rush.cpp
-# light_ceiling); the quality profile draws only the nearest few (max_lights).
-ROUND_LIGHT_NAME = "Round Light"
-ROUND_LIGHT = {"color": [1.0, 0.78, 0.22], "intensity": 0.3, "range": 3.5, "radius": 0.1,
-               "mode": "realtime", "haze": 0.6}
-LAMP_KIND = "SpotLight"
-LAMP_ROTATION = [-90.0, 0.0, 0.0]   # -Z (the cone's axis) points down.
-LAMP_PREFABS = {"Ceiling Light": ("prefabs/ceiling_light.prefab.json", CEILING_LIGHT, "e_c0140050"),
-                "Junction Light": ("prefabs/junction_light.prefab.json", JUNCTION_LIGHT, "e_c0140060")}
-STRIP_DROP = 0.3     # The strips hang this far below the ceiling (housing).
-LAMP_Y = CEIL_Y - STRIP_DROP - 0.25
-# fog_end 34: the game stops drawing platforms past 30 m from the player (kCoinDrawDistance).
-FOG = {"fog": 1.0, "fog_start": 8.0, "fog_end": 34.0, "fog_color": [0.004, 0.005, 0.008],
-       "fog_from_sky": False}
-# exposure is in stops (0 = as is, -1 = half as bright): the Egyptian look's 0.6 brightened 1.5x.
-LOOK = {"exposure": -0.5, "contrast": 1.1, "saturation": 1.0, "vignette": 0.45, "bloom": 0.5, **FOG}
-BAKED = {"max_size": 1400, "ao_strength": 0.7, "ao_distance": 0.8}
-DETAIL_SCALE = 0.4   # Lightmap density of the small details (every face is a chart).
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+
+GAME = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), ".."))
+ENGINE = os.path.abspath(os.path.join(GAME, "..", ".."))
+if not os.path.isdir(os.path.join(ENGINE, "style", "tools")):
+    ENGINE = os.environ.get("ROBOTAG_ENGINE", ENGINE)
+sys.path.insert(0, os.path.join(ENGINE, "style", "tools"))
+import make_props as mp  # noqa: E402
+from meshkit import Mesh, rot_y  # noqa: E402
+
+P = mp.P
+CONTENT = os.path.join(GAME, "content")
+SCENES = os.path.join(CONTENT, "scenes")
+MODELS = os.path.join(CONTENT, "models", "park")
+SEED = 2026
+HALF = 2.0           # Rail centre line to the edge of a block (tools/maze_layout.py WALL_GAP).
+EXTENT = 27.0        # The outer rails run at +-27 m.
+LAWN = 0.1           # The blocks are lawns this high (the "Wall NN" boxes).
+BARRIER_IN = 0.3     # Barriers stand this far inside a block's edge (2.3 m from the rail).
+BARRIER_PIECE = 2.0  # Red / white pieces this long.
+OUTER = EXTENT + HALF + BARRIER_IN  # The barrier round the outside of the outer rails.
+TEXELS = 4.0         # Lightmap detail (the level is about 120 x 120 m with its town).
+
+rnd = random.Random(SEED)
 
 
-class Mesh:
-    """Triangles per material slot; front faces counter-clockwise, flat normals."""
-
-    def __init__(self):
-        self.parts = {}
-
-    def poly(self, mat, pts, n):
-        pos, nor, idx = self.parts.setdefault(mat, ([], [], []))
-        base = len(pos)
-        pos.extend(pts)
-        nor.extend([n] * len(pts))
-        for i in range(1, len(pts) - 1):
-            idx.extend([base, base + i, base + i + 1])
-
-    def quad(self, mat, p, u, v):
-        n = norm(cross(u, v))
-        self.poly(mat, [p, add(p, u), add(add(p, u), v), add(p, v)], n)
-
-    def box(self, mat, mn, mx, faces=None):
-        """`faces`: the world normals to draw (default: all but the bottom). Hidden faces are
-        left out: each face is a lightmap chart."""
-        x0, y0, z0 = mn
-        x1, y1, z1 = mx
-        dx, dy, dz = (x1 - x0, 0, 0), (0, y1 - y0, 0), (0, 0, z1 - z0)
-        f = faces if faces is not None else {(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, 0, 1),
-                                              (0, 0, -1)}
-        if (1, 0, 0) in f: self.quad(mat, (x1, y0, z0), dy, dz)
-        if (-1, 0, 0) in f: self.quad(mat, (x0, y0, z0), dz, dy)
-        if (0, 1, 0) in f: self.quad(mat, (x0, y1, z0), dz, dx)
-        if (0, 0, 1) in f: self.quad(mat, (x0, y0, z1), dx, dy)
-        if (0, 0, -1) in f: self.quad(mat, (x0, y0, z0), dy, dx)
-        if (0, -1, 0) in f: self.quad(mat, (x0, y0, z0), dx, dz)
-
-    def lathe(self, mat, cx, cz, y, profile, sides=8, spin=0.0):
-        """Rings (radius, height) bottom to top; caps where the radius isn't 0."""
-        rings = []
-        for r, h in profile:
-            rings.append([(cx + r * math.cos(spin + 2 * math.pi * k / sides), y + h,
-                           cz + r * math.sin(spin + 2 * math.pi * k / sides))
-                          for k in range(sides)])
-        for a, b in zip(rings, rings[1:]):
-            for k in range(sides):
-                k1 = (k + 1) % sides
-                quad = [a[k], b[k], b[k1], a[k1]]
-                n = cross(sub(quad[1], quad[0]), sub(quad[2], quad[0]))
-                if dot(n, n) < 1e-12:
-                    n = cross(sub(quad[2], quad[0]), sub(quad[3], quad[0]))
-                mid = [sum(c) / 4 for c in zip(*quad)]
-                if dot(n, (mid[0] - cx, 0, mid[2] - cz)) < 0:
-                    quad.reverse()
-                    n = (-n[0], -n[1], -n[2])
-                if dot(n, n) > 1e-12:
-                    self.poly(mat, dedupe(quad), norm(n))
-        if profile[-1][0] > 0:
-            self.poly(mat, list(reversed(rings[-1])), (0, 1, 0))
-        if profile[0][0] > 0:
-            self.poly(mat, rings[0], (0, -1, 0))
-
-    def tris(self):
-        return sum(len(p[2]) for p in self.parts.values()) // 3
-
-    def regions(self):
-        """The triangles split into REGION x REGION m squares of the maze (by their centre):
-        {(column, row): Mesh}. The renderer draws nearer draws first, so a region in front
-        hides the ones behind it before they are shaded (a single maze-sized mesh is drawn in
-        whatever order its triangles come), and each region can be skipped when the engine
-        culls draws that are off screen."""
-        out = {}
-        for mat, (pos, nor, idx) in self.parts.items():
-            for k in range(0, len(idx), 3):
-                tri = idx[k:k + 3]
-                cx = sum(pos[i][0] for i in tri) / 3
-                cz = sum(pos[i][2] for i in tri) / 3
-                key = (min(max(int((cx - MAZE_MIN) // REGION), 0), REGIONS - 1),
-                       min(max(int((cz - MAZE_MIN) // REGION), 0), REGIONS - 1))
-                dst = out.setdefault(key, Mesh()).parts.setdefault(mat, ([], [], []))
-                for i in tri:
-                    dst[2].append(len(dst[0]))
-                    dst[0].append(pos[i])
-                    dst[1].append(nor[i])
-        return out
-
-
-def add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def norm(a):
-    l = math.sqrt(dot(a, a)) or 1.0
-    return (a[0] / l, a[1] / l, a[2] / l)
-
-
-def dedupe(pts):
-    out = []
-    for p in pts:
-        if not out or dot(sub(p, out[-1]), sub(p, out[-1])) > 1e-12:
-            out.append(p)
-    if len(out) > 1 and dot(sub(out[0], out[-1]), sub(out[0], out[-1])) < 1e-12:
-        out.pop()
-    return out
-
-
-def face_uv(p, n):
-    """World metres projected along the face's main axis, like the engine's triplanar
-    mapping (mesh_common.slang): X faces (z, -y), Y faces (x, z), Z faces (x, -y)."""
-    ax = max(range(3), key=lambda k: abs(n[k]))
-    if ax == 0:
-        return (p[2], -p[1])
-    if ax == 1:
-        return (p[0], p[2])
-    return (p[0], -p[1])
-
-
-def write_glb(path, mesh, origin=(0.0, 0.0, 0.0)):
-    """One mesh, a primitive per material slot (named like the slot, for import mapping).
-    Positions are relative to `origin` (the entity's position); UVs stay in world metres."""
-    blob, views, accessors, prims, mats = bytearray(), [], [], [], []
-
-    def view(data, target):
-        while len(blob) % 4:
-            blob.append(0)
-        views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(data),
-                      "target": target})
-        blob.extend(data)
-        return len(views) - 1
-
-    for i, (name, (pos, nor, idx)) in enumerate(sorted(mesh.parts.items())):
-        r = lambda v: round(v, 4)
-        uvs = [tuple(map(r, face_uv(p, n))) for p, n in zip(pos, nor)]
-        pos = [tuple(r(p[k] - origin[k]) for k in range(3)) for p in pos]
-        nor = [tuple(map(r, n)) for n in nor]
-        pv = view(b"".join(struct.pack("<3f", *p) for p in pos), 34962)
-        nv = view(b"".join(struct.pack("<3f", *n) for n in nor), 34962)
-        tv = view(b"".join(struct.pack("<2f", *t) for t in uvs), 34962)
-        iv = view(struct.pack(f"<{len(idx)}I", *idx), 34963)
-        accessors += [
-            {"bufferView": pv, "componentType": 5126, "count": len(pos), "type": "VEC3",
-             "min": [min(p[k] for p in pos) for k in range(3)],
-             "max": [max(p[k] for p in pos) for k in range(3)]},
-            {"bufferView": nv, "componentType": 5126, "count": len(nor), "type": "VEC3"},
-            {"bufferView": tv, "componentType": 5126, "count": len(uvs), "type": "VEC2"},
-            {"bufferView": iv, "componentType": 5125, "count": len(idx), "type": "SCALAR"}]
-        a = len(accessors) - 4
-        prims.append({"attributes": {"POSITION": a, "NORMAL": a + 1, "TEXCOORD_0": a + 2},
-                      "indices": a + 3, "material": i})
-        c = MATERIALS[name]["base_color"]
-        mats.append({"name": name, "pbrMetallicRoughness": {
-            "baseColorFactor": c + [1.0], "metallicFactor": 0.0, "roughnessFactor": 0.9}})
-    gltf = {"asset": {"version": "2.0", "generator": "coin-rush tools/environment.py"},
-            "scene": 0, "scenes": [{"nodes": [0]}],
-            "nodes": [{"mesh": 0, "name": os.path.basename(path)[:-4]}],
-            "meshes": [{"primitives": prims}], "materials": mats,
-            "buffers": [{"byteLength": len(blob)}], "bufferViews": views,
-            "accessors": accessors}
-    js = json.dumps(gltf, separators=(",", ":")).encode()
-    js += b" " * (-len(js) % 4)
-    while len(blob) % 4:
-        blob.append(0)
-    out = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(blob))
-    out += struct.pack("<II", len(js), 0x4E4F534A) + js
-    out += struct.pack("<II", len(blob), 0x004E4942) + bytes(blob)
-    open(path, "wb").write(out)
-
-
-# --- the maze -------------------------------------------------------------------------------
-project = sys.argv[1]
-content = os.path.join(project, "content")
-scene_path = os.path.join(content, "scenes/main.scene.json")
-rails = json.load(open(os.path.join(content, "scenes/main.rails.json")))
-nodes = {n["id"]: n for n in rails["nodes"]}
-# Port angles (unrotated nodes): 0 north (-z), 90 west (-x), 180 south (+z), 270 east (+x).
-ANGLE_DIR = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}
-
-
-def node_dirs(n):
-    return {ANGLE_DIR[int(round(a)) % 360] for a in n["ports"]}
-
-
-corridors = []
-for e in rails["edges"]:
-    a, b = nodes[e["from"][0]], nodes[e["to"][0]]
-    ax, az, bx, bz = a["position"][0], a["position"][2], b["position"][0], b["position"][2]
-    assert ax == bx or az == bz, "corridors must be straight: " + e["id"]
-    if (bx, bz) < (ax, az):
-        a, b, ax, az, bx, bz = b, a, bx, bz, ax, az
-    length = abs(bx - ax) + abs(bz - az)
-    d = ((bx - ax) / length, (bz - az) / length)
-    corridors.append({"a": a, "b": b, "o": (ax, az), "d": d, "s": (-d[1], d[0]), "L": length})
-class Frame:
-    """Corridor-local coordinates: t along the rail from its first node, o across (+-HALF =
-    the walls), y up; w = distance in from the wall on side `side` (+1 / -1)."""
-
-    def __init__(self, c):
-        self.c = c
-
-    def world(self, t, o):
-        (ox, oz), (dx, dz), (sx, sz) = self.c["o"], self.c["d"], self.c["s"]
-        return (ox + dx * t + sx * o, oz + dz * t + sz * o)
-
-    def dirs(self, side, names):
-        """Local face names -> world normals: front (toward the rail), back (the wall),
-        ends (along the rail), top, bottom."""
-        if names is None:
-            return None
-        (dx, dz), (sx, sz) = self.c["d"], self.c["s"]
-        v = lambda x, z: (int(round(x)), 0, int(round(z)))
-        table = {"front": [v(-side * sx, -side * sz)], "back": [v(side * sx, side * sz)],
-                 "ends": [v(dx, dz), v(-dx, -dz)], "top": [(0, 1, 0)], "bottom": [(0, -1, 0)]}
-        return {n for name in names.split() for n in table[name]}
-
-    def box(self, mesh, mat, t0, t1, o0, o1, y0, y1, faces=None):
-        p, q = self.world(t0, o0), self.world(t1, o1)
-        mesh.box(mat, (min(p[0], q[0]), y0, min(p[1], q[1])),
-                 (max(p[0], q[0]), y1, max(p[1], q[1])), self.dirs(1, faces))
-
-    def wbox(self, mesh, mat, side, t0, t1, w0, w1, y0, y1, faces=None):
-        p = self.world(t0, side * (HALF - w0))
-        q = self.world(t1, side * (HALF - w1))
-        mesh.box(mat, (min(p[0], q[0]), y0, min(p[1], q[1])),
-                 (max(p[0], q[0]), y1, max(p[1], q[1])), self.dirs(side, faces))
-
-    def at(self, side, t, w):
-        return self.world(t, side * (HALF - w))
-
-
-
-
-
-arch, details = Mesh(), Mesh()       # Static: lit by the bake.
-glow, strips = Mesh(), Mesh()        # Emissive, not Static: screens; the round-coloured strips.
-lamps = []                           # (prefab name, position)
-
-
-def ring(mesh, mat, x, z, y, r0, r1, normal_y, segments=24):
-    """A flat ring (annulus) facing up (+1) or down (-1)."""
-    for k in range(segments):
-        a0, a1 = 2 * math.pi * k / segments, 2 * math.pi * (k + 1) / segments
-        p = [(x + r0 * math.cos(a0), y, z + r0 * math.sin(a0)),
-             (x + r1 * math.cos(a0), y, z + r1 * math.sin(a0)),
-             (x + r1 * math.cos(a1), y, z + r1 * math.sin(a1)),
-             (x + r0 * math.cos(a1), y, z + r0 * math.sin(a1))]
-        if normal_y > 0:
-            p.reverse()
-        mesh.poly(mat, p, (0, normal_y, 0))
-
-
-def door(f, side, tc):
-    """A closed sliding door: dark frame, two grey leaves, a hazard band across them."""
-    f.wbox(details, "frame", side, tc - 1.0, tc + 1.0, 0, 0.12, 0, 2.9, "front ends top")
-    f.wbox(details, "door", side, tc - 0.8, tc - 0.01, 0.12, 0.13, 0, 2.7, "front")
-    f.wbox(details, "door", side, tc + 0.01, tc + 0.8, 0.12, 0.13, 0, 2.7, "front")
-    f.wbox(details, "hazard", side, tc - 0.8, tc + 0.8, 0.13, 0.135, 1.15, 1.45,
-           "front top bottom")
-
-
-def console(f, side, tc):
-    """A wall console: white base, orange band, dark head with a glowing screen."""
-    f.wbox(details, "white", side, tc - 0.45, tc + 0.45, 0, 0.6, 0, 0.85, "front ends top")
-    f.wbox(details, "orange", side, tc - 0.46, tc + 0.46, 0.5, 0.62, 0.3, 0.4,
-           "front ends top bottom")
-    f.wbox(details, "frame", side, tc - 0.4, tc + 0.4, 0, 0.5, 0.85, 1.5, "front ends top")
-    f.wbox(glow, "screen", side, tc - 0.34, tc + 0.34, 0.5, 0.51, 0.92, 1.42, "front")
-
-
-def handrail(f, side, t0, t1):
-    """An orange handrail on three posts along the wall."""
-    for y in (0.55, 1.0):
-        f.wbox(details, "orange", side, t0, t1, 0.13, 0.2, y, y + 0.06, "front ends top bottom")
-    for k in range(3):
-        tp = t0 + 0.05 + (t1 - t0 - 0.1) * k / 2
-        f.wbox(details, "orange", side, tp - 0.03, tp + 0.03, 0.14, 0.19, 0, 0.55, "front ends")
-
-
-rng = random.Random(SEED)
-vent_spots = []  # (x, z, inward direction x, z) in plain bays: steam vent candidates.
-for ci, c in enumerate(corridors):
-    f = Frame(c)
-    L = c["L"]
-    # Wall bands along each side: the lit panel face, a kick band, an orange stripe, a dark
-    # duct under the ceiling. A side runs on to the node where the node has no exit that way
-    # (T junctions, corners), so the bands stay unbroken.
-    for side in (1, -1):
-        ext = []
-        for node, t_end, sign in ((c["a"], 0.0, -1), (c["b"], L, 1)):
-            sd = (round(c["s"][0] * side), round(c["s"][1] * side))
-            if sd in node_dirs(node):
-                ext.append(t_end - sign * HALF)       # Stops at the block's corner.
-            elif len(node["ports"]) == 2:
-                ext.append(t_end + sign * HALF)       # Outer corner: up to the next wall.
-            else:
-                ext.append(t_end)                     # Wall runs on past the T junction.
-        t0, t1 = ext
-        f.wbox(arch, "wall", side, t0, t1, WALL_SKIN, WALL_SKIN, 0, 4.15, "front")
-        f.wbox(arch, "frame", side, t0, t1, 0, 0.06, 0, 0.38, "front top ends")
-        f.wbox(arch, "orange", side, t0, t1, 0, 0.035, 2.55, 2.62, "front top bottom ends")
-        f.wbox(arch, "frame", side, t0, t1, 0, 0.18, 4.15, CEIL_Y, "front bottom ends")
-    # Portal frames where the corridor opens into a junction: posts + a lintel.
-    for tp, s0, s1 in ((HALF, HALF, HALF + 0.35), (L - HALF, L - HALF - 0.35, L - HALF)):
-        for side in (1, -1):
-            f.wbox(arch, "frame", side, s0, s1, 0, 0.35, 0, CEIL_Y, "front ends")
-        f.box(arch, "frame", s0, s1, -HALF + 0.35, HALF - 0.35, 4.6, CEIL_Y, "ends bottom")
-    # Bays between ribs.
-    n = max(1, round((L - 2 * HALF) / BAY))
-    edges = [HALF + k * (L - 2 * HALF) / n for k in range(n + 1)]
-    for t in edges[1:-1]:      # Ribs: wall posts (no ceiling beams: they hid the lamp strips).
-        for side in (1, -1):
-            f.wbox(arch, "frame", side, t - 0.18, t + 0.18, 0, 0.22, 0, CEIL_Y, "front ends")
-    for b0, b1 in zip(edges, edges[1:]):
-        a0 = b0 + (0.35 if b0 == HALF else 0.18)   # Clear of the portal / rib.
-        a1 = b1 - (0.35 if b1 == L - HALF else 0.18)
-        mid = (b0 + b1) / 2
-        # The lamp strip down the middle of the ceiling and its baked lamp.
-        # It hangs in a dark housing STRIP_DROP below the ceiling, so the follow camera sees it
-        # down the corridor.
-        f.box(details, "frame", a0 + 0.05, a1 - 0.05, -0.22, 0.22, CEIL_Y - STRIP_DROP, CEIL_Y,
-              "ends front back")
-        f.box(strips, "ceiling_light", a0 + 0.1, a1 - 0.1, -0.15, 0.15,
-              CEIL_Y - STRIP_DROP - 0.02, CEIL_Y - STRIP_DROP, "ends bottom front back")
-        x, z = f.world(mid, 0)
-        lamps.append(("Ceiling Light", (x, LAMP_Y, z)))
-        for side in (1, -1):
-            kind = rng.choices([k for k, _ in BAY_KINDS], [w for _, w in BAY_KINDS])[0]
-            if kind == "door" and a1 - a0 >= 2.3:
-                door(f, side, mid)
-            elif kind == "console":
-                console(f, side, mid)
-            elif kind == "handrail":
-                handrail(f, side, a0 + 0.15, a1 - 0.15)
-            elif kind == "plain":
-                vx, vz = f.world(mid, side * (HALF - 0.12))
-                vent_spots.append((vx, vz, -c["s"][0] * side, -c["s"][1] * side))
-    # The corridor's floor and ceiling. The ceiling faces down only, so the top-down menu view
-    # still looks into the maze.
-    f.box(arch, "floor", HALF, L - HALF, -HALF, HALF, 0.0, 0.003, "top")
-    f.box(arch, "ceiling", HALF, L - HALF, -HALF, HALF, CEIL_Y - 0.003, CEIL_Y, "bottom")
-
-# Junction squares: floor, ceiling, a hazard ring on the floor, a lamp ring above.
-for n in nodes.values():
-    x, z = n["position"][0], n["position"][2]
-    arch.box("floor", (x - HALF, 0.0, z - HALF), (x + HALF, 0.003, z + HALF), {(0, 1, 0)})
-    arch.box("ceiling", (x - HALF, CEIL_Y - 0.003, z - HALF), (x + HALF, CEIL_Y, z + HALF),
-             {(0, -1, 0)})
-    ring(details, "hazard", x, z, 0.006, 1.55, 1.85, 1)
-    ring(strips, "ceiling_light", x, z, CEIL_Y - 0.03, 0.9, 1.1, -1)  # flush: no lintel hides it
-    lamps.append(("Junction Light", (x, LAMP_Y, z)))
-
-# --- files ----------------------------------------------------------------------------------
-models = os.path.join(content, "models/env")
-mat_dir = os.path.join(content, "materials/env")
-MESHES = {"architecture": arch, "details": details, "glow": glow, "ceiling_lights": strips}
-STATIC = {"architecture": {}, "details": {"lightmap_scale": DETAIL_SCALE}}
-for kind in os.listdir(models) if os.path.isdir(models) else []:   # Earlier looks' meshes.
-    if kind not in MESHES:
-        folder = os.path.join(models, kind)
-        for f_ in os.listdir(folder):
-            os.remove(os.path.join(folder, f_))
-        os.rmdir(folder)
-os.makedirs(mat_dir, exist_ok=True)
-for f_ in os.listdir(mat_dir):
-    os.remove(os.path.join(mat_dir, f_))
-for name, prefab in (("Torch", "torch_light"), ("Fire Bowl", "bowl_light")):  # Egyptian lamps.
-    path = os.path.join(content, f"prefabs/{prefab}.prefab.json")
-    if os.path.exists(path):
-        os.remove(path)
-
-
-def region_centre(key):
-    return (MAZE_MIN + (key[0] + 0.5) * REGION, 0.0, MAZE_MIN + (key[1] + 0.5) * REGION)
+def eid(name):
+    return "e_" + hashlib.sha1(("coin-rush-park/" + name).encode()).hexdigest()[:8]
 
 
 def dump(obj, path):
@@ -530,88 +69,355 @@ def dump(obj, path):
         fh.write(text + "\n")
 
 
-PIECES = []  # (mesh name, region key, model path) for the scene entities.
-for name, mesh in MESHES.items():
-    folder = os.path.join(models, name)
-    os.makedirs(folder, exist_ok=True)
-    for f_ in os.listdir(folder):
-        os.remove(os.path.join(folder, f_))
-    for key, part in sorted(mesh.regions().items()):
-        file = f"{name}_{key[0] + 1}{key[1] + 1}.glb"
-        write_glb(os.path.join(folder, file), part, region_centre(key))
-        imp = {"type": "model_import", "version": 1,
-               "materials": {m: f"materials/env/{m}.material.json" for m in sorted(part.parts)}}
-        json.dump(imp, open(os.path.join(folder, file + ".import.json"), "w"), indent=2)
-        PIECES.append((name, key, f"models/env/{name}/{file}"))
-    print(f"{name}: {mesh.tris()} triangles, slots {sorted(mesh.parts)}")
-for name, fields in MATERIALS.items():
-    dump({"type": "material", "version": 2, **fields},
-         os.path.join(mat_dir, f"{name}.material.json"))
-for colour, rgb in ROUNDS.items():
-    dump({"type": "material", "version": 2, **MATERIALS["ceiling_light"], "base_color": rgb},
-         os.path.join(mat_dir, f"ceiling_light_{colour}.material.json"))
-for name, fields in RESTYLE.items():
-    dump({"type": "material", "version": 2, **fields},
-         os.path.join(content, f"materials/{name}.material.json"))
-# The lamp prefabs, written only when missing (Vlad may tune them in the editor: every lamp of
-# that kind follows): the baked white spot, and the round-coloured real-time light as a child.
-for name, (path, light, pid) in LAMP_PREFABS.items():
-    full = os.path.join(content, path)
-    if not os.path.exists(full):
-        dump({"type": "prefab", "version": 1,
-              "entities": [{"id": pid, "name": name,
-                            "components": {"Transform": {"rotation": LAMP_ROTATION},
-                                           LAMP_KIND: light}},
-                           {"id": pid[:-1] + "1", "name": ROUND_LIGHT_NAME, "parent": pid,
-                            "components": {"PointLight": ROUND_LIGHT}}]}, full)
+def r3(v):
+    return round(float(v), 3)
 
-# --- scene ----------------------------------------------------------------------------------
-scenes = os.path.join(content, "scenes")
-scene_id = json.load(open(scene_path))["id"]
-names = list(MESHES)
-scenery = []
-for name, key, path in PIECES:
-    comps = {"Transform": {"position": list(region_centre(key))}, "Mesh": {"mesh": path}}
-    if all(v == 0 for v in comps["Transform"]["position"]):
-        del comps["Transform"]
-    if name in STATIC:
-        comps["Static"] = STATIC[name]
-    title = " ".join(w.capitalize() for w in name.split("_"))
-    scenery.append({"id": f"e_e9a7{0x200 + names.index(name) * 0x10 + key[0] * REGIONS + key[1]:04x}",
-                    "name": f"Env {title} {key[0] + 1}-{key[1] + 1}", "components": comps})
-# Steam vents: spread out, picked with their own seed (the meshes above don't change).
-vents = []
-for spot in random.Random(SEED + 1).sample(vent_spots, len(vent_spots)):
-    if len(vents) == VENTS:
-        break
-    if all(math.hypot(spot[0] - v[0], spot[1] - v[1]) >= VENT_APART for v in vents):
-        vents.append(spot)
-for k, (x, z, nx, nz) in enumerate(sorted(vents)):
-    yaw = round(math.degrees(math.atan2(nx, nz)), 1)  # The entity's +Z points into the corridor.
-    scenery.append({"id": f"e_e9a7{0x300 + k:04x}", "name": f"Env Vent {k + 1}",
-                    "components": {"Transform": {"position": [round(x, 3), VENT_Y, round(z, 3)],
-                                                 "rotation": [0.0, yaw, 0.0]},
-                                   "EffectSource": {"effect": "fx/vent_steam.fx.json"}}})
-dump({"type": "layer", "version": 1, "scene": scene_id, "entities": scenery},
-     os.path.join(scenes, "main.scenery.layer.json"))
-lights = [{"id": "e_e9a7000b", "name": "Env Lights", "components": {}}]
+
+# --- the maze ---------------------------------------------------------------------------------
+rails = json.load(open(os.path.join(SCENES, "main.rails.json")))
+nodes = {n["id"]: n["position"] for n in rails["nodes"]}
+lines = [LineString([(nodes[e["from"][0]][0], nodes[e["from"][0]][2]),
+                     (nodes[e["to"][0]][0], nodes[e["to"][0]][2])]) for e in rails["edges"]]
+corridors = unary_union([ln.buffer(HALF, cap_style=3, join_style=2) for ln in lines])
+square = Polygon([(-EXTENT - HALF, -EXTENT - HALF), (EXTENT + HALF, -EXTENT - HALF),
+                  (EXTENT + HALF, EXTENT + HALF), (-EXTENT - HALF, EXTENT + HALF)])
+rest = square.difference(corridors)
+blocks = sorted([g for g in (rest.geoms if hasattr(rest, "geoms") else [rest]) if g.area > 4],
+                key=lambda g: (round(g.centroid.y), round(g.centroid.x)))
+
+
+def near_rail(x, z, clear):
+    return min(ln.distance(Point(x, z)) for ln in lines) < clear
+
+
+# --- merged props -----------------------------------------------------------------------------
+BUILDERS = {
+    "tree_round": lambda: mp.tree_round(11), "tree_round_tall": lambda: mp.tree_round(23, 1.3),
+    "tree_pine": lambda: mp.tree_pine(31), "bush": lambda: mp.bush(41),
+    "rock_small": lambda: mp.rock(51, (1.0, 0.7, 0.8)), "rock_large": lambda: mp.rock(52, (2.4, 1.6, 2.0)),
+    "hill": lambda: mp.hill(101), "mesa_a": lambda: mp.mesa(61, 14.0, 9.0),
+    "mesa_b": lambda: mp.mesa(62, 18.0, 10.0), "cloud": lambda: mp.cloud(91),
+    "tyre_stack": mp.tyre_stack, "chevron_sign": mp.chevron_sign,
+    "flag_red": lambda: mp.flag_pole(P["red"], 1), "flag_teal": lambda: mp.flag_pole(P["teal"], 2),
+}
+_built = {}
+chunks = {}  # name -> Mesh
+
+
+def quadrant(x, z):
+    return ("n" if z < 0 else "s") + ("e" if x > 0 else "w")
+
+
+def merge(chunk, prefab, x, z, rot=0.0, scale=1.0, y=0.0):
+    if prefab not in _built:
+        _built[prefab] = BUILDERS[prefab]()
+    chunks.setdefault(chunk, Mesh()).add(_built[prefab], offset=(x, y, z), rot=rot_y(rot),
+                                         scale=(scale, scale, scale))
+
+
+def barrier_line(line, y):
+    """Red / white crash barrier pieces along a line (low enough to see the track over)."""
+    length = line.length
+    n = max(1, int(round(length / BARRIER_PIECE)))
+    for i in range(n):
+        p0, p1 = line.interpolate(i * length / n), line.interpolate((i + 1) * length / n)
+        dx, dz = p1.x - p0.x, p1.y - p0.y
+        ln = math.hypot(dx, dz)
+        if ln < 1e-6:
+            continue
+        cx, cz = (p0.x + p1.x) / 2, (p0.y + p1.y) / 2
+        m = Mesh()
+        col = P["red"] if i % 2 == 0 else P["white"]
+        m.box((0, 0.32, 0), (ln, 0.5, 0.4), col)
+        m.box((0, 0.6, 0), (ln, 0.08, 0.28), col)
+        m.box((0, 0.035, 0), (ln, 0.07, 0.5), P["dark"])
+        chunks.setdefault("barriers_" + quadrant(cx, cz), Mesh()).add(
+            m, offset=(cx, y, cz), rot=rot_y(-math.degrees(math.atan2(dz, dx))))
+
+
+def ring_lines(poly):
+    return [LineString(poly.exterior.coords)] + [LineString(r.coords) for r in poly.interiors]
+
+
+def scatter(poly, n, kinds, chunk_prefix="nature", scale=(0.8, 1.1), margin=1.8, keep_out=()):
+    inner = poly.buffer(-margin)
+    if inner.is_empty:
+        return
+    x0, z0, x1, z1 = inner.bounds
+    placed, tries, spots = 0, 0, []
+    while placed < n and tries < n * 60:
+        tries += 1
+        x, z = rnd.uniform(x0, x1), rnd.uniform(z0, z1)
+        if not inner.contains(Point(x, z)) or any(k.contains(Point(x, z)) for k in keep_out):
+            continue
+        if any(math.hypot(x - a, z - b) < 2.2 for a, b in spots):
+            continue
+        spots.append((x, z))
+        merge(chunk_prefix + "_" + quadrant(x, z), rnd.choice(kinds), x, z, rnd.uniform(0, 360),
+              rnd.uniform(*scale), y=LAWN)
+        placed += 1
+
+
+# --- scene entities ---------------------------------------------------------------------------
+entities = []
+groups = {}
+
+
+def group(name):
+    groups[name] = eid("group/" + name)
+    entities.append({"id": groups[name], "name": name, "components": {}})
+
+
+def transform(pos, rot=0.0, scale=1.0):
+    tr = {"position": [r3(v) for v in pos]}
+    if rot:
+        tr["rotation"] = [0.0, r3(rot), 0.0]
+    if scale != 1.0:
+        tr["scale"] = [r3(v) for v in (scale if isinstance(scale, (list, tuple)) else [scale] * 3)]
+    return tr
+
+
 counts = {}
-for k, (name, p) in enumerate(lamps):
-    counts[name] = counts.get(name, 0) + 1
-    lights.append({"id": f"e_e9a7{0x100 + k:04x}", "name": f"{name} {counts[name]:03d}",
-                   "parent": "e_e9a7000b", "prefab": LAMP_PREFABS[name][0],
-                   "components": {"Transform": {"position": [round(v, 3) for v in p]}}})
-dump({"type": "layer", "version": 1, "scene": scene_id, "entities": lights},
-     os.path.join(scenes, "main.lights.layer.json"))
-# The scene file itself: Atmosphere and the ambient fill.
+
+
+def place(prefab, x, z, rot=0.0, scale=1.0, y=0.0, grp="Buildings"):
+    counts[prefab] = counts.get(prefab, 0) + 1
+    name = f"{prefab.replace('_', ' ').capitalize()} {counts[prefab]}"
+    entities.append({"id": eid(name), "name": name, "parent": groups[grp],
+                     "prefab": f"style/prefabs/{prefab}.prefab.json",
+                     "components": {"Transform": transform((x, y, z), rot, scale)}})
+
+
+def plain(name, grp, comps):
+    entities.append({"id": eid(name), "name": name, "parent": groups[grp], "components": comps})
+
+
+def pond(name, x, z, rx, rz, y=LAWN):
+    """Water on a sand rim (the style's simple water on the built-in grid)."""
+    plain(name + " Sand", "Nature",
+          {"Transform": transform((x, y + 0.02, z), 0.0, [rx + 0.9, 0.02, rz + 0.9]),
+           "Mesh": {"mesh": "cylinder", "material": "style/materials/sand.material.json"},
+           "Static": {}})
+    plain(name, "Nature",
+          {"Transform": transform((x, y + 0.05, z), 0.0, [rx, 1.0, rz]),
+           "Mesh": {"mesh": "grid", "material": "style/materials/water_simple.material.json"}})
+
+
+for g in ("Track", "Buildings", "Nature", "Background", "Sky"):
+    group(g)
+
+# Ground far out (the maze's Floor is the near grass) and the track bed.
+plain("Ground Far", "Background",
+      {"Transform": {"position": [0.0, -0.03, 0.0], "scale": [160.0, 1.0, 160.0]},
+       "Mesh": {"mesh": "plane", "material": "style/materials/grass.material.json"},
+       "Static": {"lightmap_scale": 0.05}})
+os.makedirs(MODELS, exist_ok=True)
+for f in os.listdir(MODELS):
+    os.remove(os.path.join(MODELS, f))
+bed = os.path.join(MODELS, "track_bed.glb")
+subprocess.check_call([sys.executable, os.path.join(ENGINE, "style/tools/make_track_bed.py"),
+                       os.path.join(SCENES, "main.rails.json"), bed])
+plain("Track Bed", "Track", {"Mesh": {"mesh": "models/park/track_bed.glb"}, "Static": {}})
+
+# --- barriers: round every block and round the outside ----------------------------------------
+for b in blocks:
+    for ln in ring_lines(b.buffer(-BARRIER_IN, join_style=2)):
+        barrier_line(ln, LAWN)
+outer = Polygon([(-OUTER, -OUTER), (OUTER, -OUTER), (OUTER, OUTER), (-OUTER, OUTER)])
+barrier_line(LineString(outer.exterior.coords), LAWN)  # On the outer verge (Wall 09-12).
+# Chevrons outside the four outer corners (facing the corner), tyre stacks inside every block's
+# corners (some).
+for sx in (-1, 1):
+    for sz in (-1, 1):
+        x, z = sx * (OUTER + 1.2), sz * (OUTER + 1.2)
+        for k in (-1, 1):
+            # Two signs per corner, one facing each straight that meets there.
+            if k < 0:
+                merge("barriers_" + quadrant(x, z), "chevron_sign", x - sx * 5.0, z, 0 if sz < 0 else 180)
+            else:
+                merge("barriers_" + quadrant(x, z), "chevron_sign", x, z - sz * 5.0, 90 if sx > 0 else -90)
+for b in blocks:
+    for (x, z) in list(b.buffer(-1.2, join_style=2).exterior.coords)[:-1]:
+        if rnd.random() < 0.5:
+            merge("barriers_" + quadrant(x, z), "tyre_stack", x, z, rnd.uniform(0, 360), 0.8, y=LAWN)
+
+# --- the blocks: a park and a little town -----------------------------------------------------
+# Style props face -Z at rotation 0; rot_y(a) turns -Z to (-sin a, -cos a): 90 faces -X.
+# Blocks from north (-z) to south, west to east. What each holds (concept A: ponds, shops, orange
+# rocks, trees, flags).
+
+
+def block_at(x, z):
+    return next(b for b in blocks if b.contains(Point(x, z)))
+
+
+def features():
+    # North row: z -25..-5.
+    b = block_at(-18, -15)   # NW: orange rocks and pines.
+    place("rock_large", -20.0, -18.5, 30, 1.1, LAWN, "Nature")
+    place("rock_large", -15.5, -11.0, 200, 0.9, LAWN, "Nature")
+    place("rock_small", -14.5, -19.5, 80, 1.0, LAWN, "Nature")
+    scatter(b, 7, ["tree_pine", "tree_pine", "bush", "rock_small"],
+            keep_out=[Point(-20, -18.5).buffer(3.2), Point(-15.5, -11).buffer(3), Point(-14.5, -19.5).buffer(1.6)])
+    b = block_at(0, -15)     # North middle: two shops back to back.
+    place("shop_yellow", 0.0, -19.0, 0, 1.0, LAWN)
+    place("shop_blue", 0.0, -11.0, 180, 1.0, LAWN)
+    scatter(b, 4, ["bush", "tree_round"], keep_out=[Polygon([(-4.5, -23.5), (4.5, -23.5), (4.5, -6.5), (-4.5, -6.5)])])
+    b = block_at(18, -15)    # NE: a pond.
+    pond("Pond North", 18.0, -15.0, 3.2, 5.0)
+    scatter(b, 6, ["tree_round", "tree_round_tall", "bush"], keep_out=[Point(18, -15).buffer(1).buffer(5.5)])
+    # Middle row: z -1..7 at the sides (small).
+    b = block_at(-18, 3)     # West: flags and bushes.
+    merge("nature_sw", "flag_red", -22.0, 3.0, 90, 1.0, LAWN)
+    merge("nature_sw", "flag_teal", -14.0, 3.0, 90, 1.0, LAWN)
+    scatter(b, 3, ["bush", "rock_small"], keep_out=[Point(-22, 3).buffer(1.5), Point(-14, 3).buffer(1.5)], margin=1.6)
+    b = block_at(18, 3)      # East: the same, mirrored.
+    merge("nature_se", "flag_teal", 22.0, 3.0, -90, 1.0, LAWN)
+    merge("nature_se", "flag_red", 14.0, 3.0, -90, 1.0, LAWN)
+    scatter(b, 3, ["bush", "rock_small"], keep_out=[Point(22, 3).buffer(1.5), Point(14, 3).buffer(1.5)], margin=1.6)
+    # The big middle block (z -1..25): a pond with trees round it.
+    b = block_at(0, 12)
+    pond("Pond Park", 0.0, 13.0, 3.6, 6.0)
+    scatter(b, 10, ["tree_round", "tree_round_tall", "tree_pine", "bush", "bush"],
+            keep_out=[Point(0, 13).buffer(1).buffer(5.8), Point(0, 23.4).buffer(1.5)])
+    # South row: z 11..25.
+    b = block_at(-18, 18)    # SW: the tall teal tower, a landmark to steer by.
+    place("tower_teal", -18.0, 18.0, 20, 1.0, LAWN)
+    scatter(b, 5, ["tree_round", "bush"], keep_out=[Point(-18, 18).buffer(4.2)])
+    b = block_at(18, 18)     # SE: the pink tower and a rock.
+    place("tower_pink", 18.5, 18.5, -15, 1.0, LAWN)
+    place("rock_large", 15.0, 14.0, 120, 0.8, LAWN, "Nature")
+    scatter(b, 4, ["tree_pine", "bush"], keep_out=[Point(18.5, 18.5).buffer(4.2), Point(15, 14).buffer(2.6)])
+
+
+features()
+# The start gate over the south straight, between the two middle junctions (cosmetic: the race
+# starts wherever the spawns are).
+place("start_gate", 0.0, EXTENT, 90, 1.0, 0.0, "Track")
+
+# --- the trackside town round the maze --------------------------------------------------------
+E = OUTER
+stands = [(-15, -E - 8.5, 180), (0, -E - 8.5, 180), (15, -E - 8.5, 180),   # North, facing the track.
+          (E + 8.5, -12, 90), (E + 8.5, 10, 90)]                          # East.
+for x, z, r in stands:
+    place("grandstand", x, z, r, grp="Buildings")
+town = [("pit_garages", -E - 6.5, -14, -90), ("pit_garages", -E - 6.5, -6, -90),
+        ("shop_yellow", -E - 7.0, 6, -90), ("shop_blue", -E - 7.0, 16, -90),
+        ("tower_purple", -E - 11, 28, 0), ("tower_teal", E + 12, 28, 0),
+        ("tower_purple", E + 11, -30, 30), ("tower_pink", -E - 12, -30, 10),
+        ("billboard_orange", -10, E + 6, 0), ("billboard_blue", 10, E + 6, 0),
+        ("billboard_blue", -E - 6, -24, -90), ("billboard_orange", E + 6, 24, 90)]
+for prefab, x, z, r in town:
+    place(prefab, x, z, r)
+for i, x in enumerate((-22, -7.5, 7.5, 22)):
+    merge("flags", "flag_red" if i % 2 else "flag_teal", x, -E - 3.0, 0)
+for i, z in enumerate((-22, -1, 21)):
+    merge("flags", "flag_teal" if i % 2 else "flag_red", E + 3.0, z, 90)
+taken = [(x, z, 8.0) for x, z, _ in stands] + [(x, z, 5.5) for _, x, z, _ in town]
+
+# Tree belt round the town, hills and canyon mesas behind it.
+n, tries = 0, 0
+while n < 80 and tries < 6000:
+    tries += 1
+    a, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(36, 60)
+    x, z = r * math.cos(a), r * math.sin(a)
+    if max(abs(x), abs(z)) < E + 4 or any(math.hypot(x - tx, z - tz) < tr for tx, tz, tr in taken):
+        continue
+    merge("background_" + quadrant(x, z), rnd.choice(["tree_round", "tree_round_tall", "tree_pine",
+                                                      "tree_pine", "bush"]),
+          x, z, rnd.uniform(0, 360), rnd.uniform(0.9, 1.4))
+    taken.append((x, z, 2.0))
+    n += 1
+for k in range(12):
+    a = math.radians(k * 30 + rnd.uniform(-8, 8))
+    r = rnd.uniform(72, 86)
+    merge("hills_" + ("n" if math.sin(a) < 0 else "s"), "hill", r * math.cos(a), r * math.sin(a),
+          rnd.uniform(0, 360), rnd.uniform(0.9, 1.3))
+for k in range(12):
+    a = math.radians(k * 30 + 15 + rnd.uniform(-8, 8))
+    r = rnd.uniform(96, 118)
+    merge("canyon_" + quadrant(r * math.cos(a), r * math.sin(a)), "mesa_a" if k % 2 else "mesa_b",
+          r * math.cos(a), r * math.sin(a), rnd.uniform(0, 360), rnd.uniform(1.0, 1.6))
+for k in range(10):
+    a = math.radians(k * 36 + rnd.uniform(-10, 10))
+    r = rnd.uniform(70, 120)
+    merge("clouds_" + ("n" if math.sin(a) < 0 else "s"), "cloud", r * math.cos(a), r * math.sin(a),
+          rnd.uniform(0, 360), rnd.uniform(1.6, 2.6), y=rnd.uniform(28, 44))
+for x, y, z, r, s in ((-40, 18, -52, 0, 1.3), (44, 22, -40, 40, 1.4), (52, 16, 30, 80, 1.2)):
+    place("balloon", x, z, r, s, y, "Sky")
+
+# Nothing tall may stand near a rail (the follow camera): the block props keep 1.8 m inside the
+# lawns' edge (3.8 m from the rail) and the town starts outside the outer barrier.
+for _, x, z, _ in town:
+    assert not near_rail(x, z, 6.0), (x, z)
+
+# --- write the merged chunks ------------------------------------------------------------------
+STATIC = {"barriers": {}, "nature": {"lightmap_scale": 0.5}, "flags": {"lightmap_scale": 0.5},
+          "background": {"lightmap_scale": 0.2}, "hills": {"lightmap_scale": 0.1},
+          "canyon": {"lightmap_scale": 0.1}, "clouds": {"lightmap_scale": 0.05, "cast_shadows": False}}
+GROUP = {"barriers": "Track", "flags": "Buildings", "nature": "Nature", "clouds": "Sky"}
+total = 0
+for chunk in sorted(chunks):
+    kind = chunk.split("_")[0]
+    path = os.path.join(MODELS, chunk + ".glb")
+    tris = chunks[chunk].write_glb(path)
+    total += tris
+    material = "cloud" if kind == "clouds" else "props"
+    with open(path + ".import.json", "w") as f:
+        f.write('{\n  "type": "model_import",\n  "version": 1,\n  "lods": 0,\n  "materials": {\n'
+                '    "props": "style/materials/%s.material.json"\n  }\n}\n' % material)
+    title = " ".join(w.capitalize() if len(w) > 2 else w.upper() for w in chunk.split("_"))
+    plain(title, GROUP.get(kind, "Background"),
+          {"Mesh": {"mesh": f"models/park/{chunk}.glb"}, "Static": STATIC[kind]})
+    print(f"{chunk}: {tris} triangles")
+with open(bed + ".import.json", "w") as f:
+    f.write('{\n  "type": "model_import",\n  "version": 1,\n  "lods": 0,\n  "materials": {\n'
+            '    "props": "style/materials/track.material.json"\n  }\n}\n')
+
+# The rails: light steel with a dark groove (the ship had near-black ones).
+RAIL_MATERIALS = {
+    "rail": {"base_color": [0.46, 0.49, 0.55], "roughness": 0.35, "specular": True, "rim": False,
+             "shadow_tint": [0.6, 0.62, 0.9]},
+    "rail_groove": {"base_color": [0.09, 0.095, 0.11], "roughness": 0.7, "rim": False},
+}
+for name, fields in RAIL_MATERIALS.items():
+    dump({"type": "material", "version": 2, **fields},
+         os.path.join(CONTENT, "materials", name + ".material.json"))
+
+# --- scene files ------------------------------------------------------------------------------
+scene_path = os.path.join(SCENES, "main.scene.json")
 main = json.load(open(scene_path))
-for e in main["entities"]:
-    if e["name"] == "Atmosphere":
-        e["components"]["Look"] = LOOK
-        e["components"]["BakedLighting"] = BAKED
-        e["components"]["AudioSource"] = SHIP_HUM
-    if "AmbientLight" in e["components"]:
-        e["components"]["AmbientLight"] = {"color": AMBIENT_COLOR, "intensity": AMBIENT}
+scene_id = main["id"]
+dump({"type": "layer", "version": 1, "scene": scene_id, "entities": entities},
+     os.path.join(SCENES, "main.scenery.layer.json"))
+# The spaceship's lamps layer, ambient fill and Atmosphere go; the daylight prefab brings the
+# sun, ambient light, sky, look and bake settings.
+lamps = os.path.join(SCENES, "main.lights.layer.json")
+if os.path.exists(lamps):
+    os.remove(lamps)
+main["layers"] = [l for l in main["layers"] if l["name"] != "lights"]
+main["entities"] = [e for e in main["entities"]
+                    if e["name"] not in ("Atmosphere", "Ambient Light", "Daylight")]
+main["entities"].append({"id": eid("Daylight"), "name": "Daylight",
+                         "prefab": "style/prefabs/daylight.prefab.json",
+                         "components": {"BakedLighting": {"texels_per_meter": TEXELS}}})
 dump(main, scene_path)
-print(f"{len(corridors)} corridors, {len(lamps)} lamps "
-      f"({', '.join(f'{v} {k}' for k, v in counts.items())})")
+# The maze layer: grass floor, the blocks as lawns (same boxes: code/core/coin_rush.cpp only
+# counts boxes taller than 1.5 m as hiding the bot, so the open park hides nothing).
+maze_path = os.path.join(SCENES, "main.maze.layer.json")
+maze = json.load(open(maze_path))
+for e in maze["entities"]:
+    c = e["components"]
+    if e["name"] == "Floor":
+        c["Transform"] = {"scale": [50.0, 1.0, 50.0]}
+        c["Mesh"] = {"mesh": "plane", "material": "style/materials/grass.material.json"}
+        c["Static"] = {"lightmap_scale": 0.3}
+    elif e["name"].startswith("Wall "):
+        t = c["Transform"]
+        t["position"][1] = LAWN / 2
+        t["scale"][1] = LAWN / 2
+        c["Mesh"] = {"mesh": "cube", "material": "style/materials/grass.material.json"}
+        c["Static"] = {"lightmap_scale": 0.5}
+dump(maze, maze_path)
+print(f"{len(blocks)} blocks, {len(chunks)} merged models ({total} triangles), "
+      f"{sum(1 for e in entities if 'prefab' in e)} prefab instances")
