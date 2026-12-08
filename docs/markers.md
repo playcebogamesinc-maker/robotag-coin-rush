@@ -46,7 +46,9 @@ No engine change.
   straight lines between nodes), because a hunter 10 m away through a wall may be 40 m away by
   track.
 - **Hidden:** a straight line on the ground from the camera (6 m behind the player, like the
-  follow camera) to the hunter crosses a "Wall NN" box.
+  follow camera) to the hunter crosses a "Wall NN" box taller than 1.5 m. The retro track
+  (Dec 8 2026) has none, so the badge is never hollow; its rails are curves, so the rail
+  distance (straight lines between junctions) is a little short there.
 - **Danger:** closer than 10 m along the rails and the gap is shrinking, or closer than 5 m.
   The glow (`ui/icons/glow.png`, tinted) pulses with the model's `pulse` flag (every 1/3 s).
 - **Outline:** `outline` 3 px in the hunter's colour on `materials/hunter_<name>` and

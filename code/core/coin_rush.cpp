@@ -88,6 +88,10 @@ constexpr float kAttractRadius = 14.0f;
 constexpr float kBehindCamera = 7.5f;
 constexpr float kBehindStraight = 20.0f;
 constexpr float kMenuToFollow = 0.5f;
+// ... or longer when you start far behind it (the free-flowing track's long rails): the camera
+// moves at most about this fast on average, up to kMenuToFollowMax seconds.
+constexpr float kFollowBlendSpeed = 24.0f;
+constexpr float kMenuToFollowMax = 1.5f;
 // Your robot and the bot fade in (dissolve) over these many ticks when a race starts.
 constexpr int64_t kPlayerFadeTicks = 15;  // 0.25 s.
 constexpr int64_t kBotFadeTicks = 36;     // 0.6 s.
@@ -523,6 +527,7 @@ private:
     void start_behind_menu_bot(scene::Scene& scene) {
         const scene::Entity* bot = scene.find(menu_bot_);
         const Roam::Step* from = nullptr;
+        float blend = kMenuToFollow;
         if (bot && roam_ && !roam_->steps.empty()) {
             const auto flat = [](const glm::vec3& a, const glm::vec3& b) {
                 return glm::distance(glm::vec2(a.x, a.z), glm::vec2(b.x, b.z));
@@ -555,6 +560,11 @@ private:
             from = straight ? straight : first ? first : &steps.front();
         }
         if (from) {
+            if (bot) {  // Long rails put you far behind: a longer blend, never a jump.
+                const glm::vec3 d = from->position - bot->transform.position;
+                blend = std::clamp(glm::length(glm::vec2(d.x, d.z)) / kFollowBlendSpeed, kMenuToFollow,
+                                   kMenuToFollowMax);
+            }
             spawn_ = from->node;
             robots::place_robot(player_, from->node, from->entry);
             const std::string node = from->node;
@@ -569,7 +579,7 @@ private:
         }
         set_dissolve(scene, player_, 1.0f);
         remove_menu_bot(scene);
-        robots::show_follow(kMenuToFollow);
+        robots::show_follow(blend);
     }
 
     // The first ticks of a race: your robot (0.25 s) and the bot (0.6 s) fade in.

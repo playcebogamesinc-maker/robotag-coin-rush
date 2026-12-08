@@ -9,11 +9,12 @@
       "prefab": "prefabs/robot.prefab.json",
       "components": {
         "Transform": {
-          "position": [-9.0, 0.12, 9.0]
+          "position": [-16.0, 0.12, -4.0],
+          "rotation": [0.0, 91.5, 0.0]
         },
         "Robot": {
-          "start_node": "n_3a2e000a",
-          "start_port": 2,
+          "start_node": "n_8e700008",
+          "start_port": 0,
           "contact_group": "player"
         }
       }
@@ -24,10 +25,12 @@
       "prefab": "prefabs/bot.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.12, -27.0]
+          "position": [34.0, 4.12, -26.0],
+          "rotation": [0.0, 37.4, 0.0]
         },
         "Robot": {
-          "start_node": "n_3a2e0004"
+          "start_node": "n_8e700003",
+          "start_port": 0
         }
       }
     }

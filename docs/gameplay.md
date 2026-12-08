@@ -28,10 +28,10 @@ environment, R3 feel and tuning).
 
 ## Rules
 
-- **Coins.** 119 coins, every ~2.5 m along every rail, clear of the junctions (placed in the
+- **Coins.** 169 coins, every ~2.5 m along every rail, clear of the junctions (placed in the
   editor: layer `coins`, `tools/coin_layout.py`). An odd number, so a race can't end in a draw
-  (a draw would count as a loss). A coin is taken by the first robot within 1 m of it; on the
-  same tick, you get it.
+  (a draw would count as a loss). A coin is taken by the first robot within 1 m of it (and
+  within 1.5 m of its height: the skyway crosses over a rail); on the same tick, you get it.
 - **Contacts.** You and the bot bounce off each other like in multiplayer (head-on, crossing and
   rear contacts); nobody loses coins. A bounce costs time, so it is part of the fight.
 - **Wins in a row** are saved on the device (engine save data, save `race`: `{"streak", "best"}`).
@@ -67,11 +67,11 @@ Tuning (speed share, look-ahead, how much it avoids your coins) is milestone R3,
 
 ## The arena
 
-For R1 the maze is the existing one ([maze.md](maze.md)): a 54 x 54 m grid of loops with 12 /
-18 / 24 m corridors, the old corner homes (the bot waits at one while the menu runs) and central
-spawns. R2 replaces the dark spaceship look with the Park circuit (engine `style/`, cheerful
-arcade racer: open park, red / white barriers, ponds and shops in the blocks; Vlad chose concept A
-on Dec 8 2026).
+R1 raced on the old 54 x 54 m grid maze, R2 dressed it as the Park circuit (engine `style/`).
+Since Dec 8 2026 (Vlad's retro arcade refs) the track is free-flowing ([maze.md](maze.md)): 9
+junctions, 14 curved rails, 549 m, about 84 x 84 m, two junctions 4 m up and a skyway 7 m over
+the middle, in a synthwave valley ([environment.md](environment.md)). The bot waits at a home
+junction while the menu runs; you and the bot start on spawns far apart.
 
 ## HUD
 
@@ -83,5 +83,5 @@ on Dec 8 2026).
 ## Open questions
 
 - [ ] Bot speed share and how greedy it is, after the first playtest.
-- [ ] Coin count and spacing for the Park circuit (R2).
+- [ ] Coin count and spacing for the bigger retro track (169 at 2.5 m; a race takes longer).
 - [ ] Difficulty levels or several bots later?

@@ -1,73 +1,60 @@
-# The maze
+# The track
 
-Milestone 2. The rules come from [gameplay.md](gameplay.md) ("The arena"); this page is how the
-current layout meets them and how to change it.
+The railway of the race (it was a grid maze until Dec 8 2026; the code still says "maze"). The
+rules come from [gameplay.md](gameplay.md) ("The arena"); this page is how the layout meets them
+and how to change it.
 
 ## Layout
 
-54 x 54 m, north (-z) at the top. 16 rail nodes (12 intersections + 4 corners), 23 rails,
-414 m of rail, low blue walls 2 m from every rail.
+The retro arcade valley (Vlad, Dec 8 2026: "rails not in a square or other geometrical shape,
+more free, play with the height, a little bit bigger"). About 84 x 84 m (the grid was 54 x 54),
+north (-z) at the top. 9 junctions, 14 rails, 549 m of rail, every rail a smooth curve.
 
 ```
-+-----+-----+-----+     one character = 3 m
-|     |     |     |     + = rail node, - | = rail, blank = wall
-|     |     |     |
-|     |     |     |     corners: hunter homes (pink Pinky, red Blinky,
-|     |     |     |              orange Clyde, cyan Inky)
-|     |     |     |
-|     |     |     |
-|     |     |     |
-+-----+-----+-----+     the four intersections around the
-|     |     |     |     central block: player spawns
-|     |     |     |
-|     |     |     |
-+-----+     +-----+
-|     |     |     |
-|     |     |     |
-|     |     |     |
-|     |     |     |
-|     |     |     |
-+-----+-----+-----+
+            B (4 m up) ------------ C (4 m up)
+          /    \  skyway            /    \
+        A        \  (7 m over H-I)  /      D
+        | \       \               /      / |
+        |  H -------\---------- I -------  |
+        | /           \       / | \        |
+        G               \   /   |   \      |
+          \               F --- E ------- /
 ```
 
 | Rule | How |
 |---|---|
-| Loops, no dead ends | Every port has a rail; every way into a node has a way out. |
-| Corridors 12 / 18 / 24 m | 15 rails of 18 m, 4 of 24 m (top band), 4 of 12 m (middle connectors). |
-| Four corners, four homes | Two-port corner nodes; robots drive through them without stopping. The corner run between intersections is 42 m (24 + 18), the longest in the maze, near each hunter's home. |
-| Central start | Four spawn intersections around the central block, 9-13 m from the centre. |
-| Readable shape | Mirrored left to right; the bands are 24, 12 and 18 m tall, so top and bottom differ. |
-| About a minute per level | Driving every rail from the start without a single premove (stopping at every intersection) takes 69 s in the test; premoves make it faster. |
+| Loops, no dead ends | Every port has a rail; every way into a junction has a way out (`check_maze`). |
+| Free-flowing | Rails leave each junction along its ports (the node is turned to fit) and bend on the way (`bend`). No grid, no mirror. Tightest bend 6.4 m (engine limit 2 m). |
+| Heights | B and C sit 4 m up (ramps up to 18%); the skyway B-F climbs to 9 m and crosses 7 m over H-I (25% at its steepest); the B-C and D-E rails have small humps. Robots keep their speed on slopes. |
+| Junctions | Turn radius 4 m (the engine default; the grid used 2). T junctions = a straight pair + a branch at 90 degrees, I is an X. |
+| Bigger level | 549 m of rail (414 before), rails 25-83 m long. Driving every rail without a premove takes under 150 s in the test. |
+| Places | Four homes (MazeSpot roles from the old hunters: the bot waits at `blinky` = C on the menu) and four spawns H, I, G, D (`spawn`); the bot starts on the spawn farthest from you. |
+
+Rails crossing over each other: coins are only taken within 1.5 m of height (`kPickupHeight`),
+so driving under the skyway takes nothing up there, and the bot's coin routes match coins to
+rails in 3D.
 
 Places are `MazeSpot` components (`schemas/coin_rush.schema`) on entities named `Home Blinky`
-... `Spawn 4`: a role (`blinky`, `pinky`, `inky`, `clyde`, `spawn`) and the rail node they're
-on. They are data only (no mesh: nothing shows in the game). Game code reads the maze with
-`load_maze()` / `check_maze()` (`code/core/maze.hpp`); `coin_rush_test` fails when a rule
-breaks, and a run prints any broken rule at start.
-
-Not yet: a run picking a random spawn. Today the player starts on `Spawn 3`; the engine can now place
-a robot on a node (`robots::place_robot`); the run flow (milestone 5) picks the spawn.
+... `Spawn 4`, data only. Game code reads the track with `load_maze()` / `check_maze()`
+(`code/core/maze.hpp`); `coin_rush_test` fails when a rule breaks, and a run prints any broken
+rule at start.
 
 ## Change it
 
-Edit `LAYOUT` (and `HOMES`, `SPAWNS`, `START`) in `tools/maze_layout.py`, then from the engine
-root (Windows: `rt.cmd`, `python`):
+Edit `NODES` (x, z, height), `RAILS` (from, to, bend, hump), `HOMES`, `SPAWNS`, `START` in
+`tools/track_layout.py`, then:
 
 ```
-python3 games/coin-rush/tools/maze_layout.py games/coin-rush/content/scenes/main.scene.json /tmp
-echo '{"type": "rails", "version": 1}' > games/coin-rush/content/scenes/main.rails.json
-build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.rails.json /tmp/rails.json
-build/linux/bin/Debug/rt apply games/coin-rush/content/scenes/main.scene.json /tmp/scene.json
+python3 games/coin-rush/tools/track_layout.py games/coin-rush     # rails, spots, robots, camera
+python3 games/coin-rush/tools/coin_layout.py games/coin-rush      # coins on the new rails
+python3 games/coin-rush/tools/environment.py games/coin-rush      # deck, pillars, props
 build/linux/bin/Debug/rt validate games/coin-rush
 ctest --test-dir build/linux -C Debug -L game:coin_rush --output-on-failure
-build/linux/bin/Debug/rt render games/coin-rush/content/scenes/main.scene.json maze.png --game --size 800x800
 ```
 
-The script rewrites the walls and spots it made before (ids `e_3a2e...`) and leaves the rest
-of the scene alone. Nodes keep their ids only while the layout keeps its node order.
-
-
-Junction radius (Dec 1 2026, Vlad): every node turns with `junction_radius` 2 m (engine default 4), set in `main.rails.json` and by `tools/maze_layout.py` (`JUNCTION_RADIUS`).
-The curves a 2 m junction makes are tightest (1.3 m) where they leave the straight, under the
-rail check's default 2 m, so `main.rails.json` sets `"limits": {"min_radius": 1.2}` (Dec 8 2026):
-the robots drive these turns fine, and the check stays on for anything tighter.
+`track_layout.py` writes `main.rails.json` itself (knots every ~6 m along each curve; the
+engine's auto-smooth curve runs through them) and prints each rail's length, tightest bend and
+steepest slope. The Python tools read the rails through `tools/rail_curves.py`, a copy of the
+engine's rail bake (`modules/rails/core/rail_bake.cpp`), so coins, the deck and the pillars sit
+exactly on the rails the engine draws. Moving a node in the editor is fine too: rerun
+`coin_layout.py` and `environment.py` afterwards.

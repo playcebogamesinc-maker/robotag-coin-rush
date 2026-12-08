@@ -1,8 +1,0 @@
-{
-  "type": "model_import",
-  "version": 1,
-  "lods": 0,
-  "materials": {
-    "props": "style/materials/cloud.material.json"
-  }
-}

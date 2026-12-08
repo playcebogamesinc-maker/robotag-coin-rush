@@ -1,0 +1,10 @@
+{
+  "type": "material",
+  "version": 2,
+  "base_color": [0.075, 0.03, 0.2],
+  "roughness": 0.85,
+  "band_softness": 0.12,
+  "shadow_tint": [0.55, 0.45, 0.95],
+  "rim": false,
+  "rim_light": 0.0
+}

@@ -7,16 +7,16 @@ game code see the same entities as before (same ids, same draws).
 
 ## Layers
 
-`content/scenes/main.scene.json` keeps only the camera and `Daylight` (the engine style's
-daylight prefab: sun, ambient light, sky, Look, BakedLighting). Everything else lives in a layer
+`content/scenes/main.scene.json` keeps only the camera and `Retro Sunset` (sun, purple ambient
+light, sky, Look, BakedLighting; written by `tools/environment.py`). Everything else lives in a layer
 file next to it:
 
 | Layer | File | What |
 |---|---|---|
-| `maze` | `main.maze.layer.json` | Floor (grass), Railway, the `Wall NN` boxes (the park's lawns), corner homes and spawns (`tools/maze_layout.py`) |
-| `scenery` | `main.scenery.layer.json` | the Park circuit: track bed, merged prop models, style prefab instances, ponds (`tools/environment.py`, [environment.md](environment.md)) |
+| `maze` | `main.maze.layer.json` | Floor (the valley floor), Railway, homes and spawns (`tools/track_layout.py`) |
+| `scenery` | `main.scenery.layer.json` | the retro arcade valley: neon track deck, pillars, merged prop models (`tools/environment.py`, [environment.md](environment.md)) |
 | `robots` | `main.robots.layer.json` | Player, Bot, Menu Bot |
-| `coins` | `main.coins.layer.json` | the 119 coins (`tools/coin_layout.py`) |
+| `coins` | `main.coins.layer.json` | the 169 coins (`tools/coin_layout.py`) |
 
 In the editor, **Window > Layers**: the eye hides a layer in the Scene view (e.g. hide
 `scenery` to see the maze and rails), the lock stops clicks picking
@@ -45,13 +45,12 @@ files with it); never `rt apply` a layer file on its own.
   swaps the material (`code/core/coins.hpp` `kLevels`). Hiding far coins and picked-up coins
   takes the root's mesh off, so give the coin its look on the root, not on added children.
   Without the prefab (a test scene with no content folder) plain entities stand in.
-- The scenery's small props (barriers, trees, rocks, clouds) are merged meshes, not prefabs:
-  Static props can't be instanced, so one prefab each would mean one draw each (hundreds). The
-  big ones (grandstands, shops, towers) are instances of the engine style's prefabs
-  (`style/prefabs/`). The maze spots (`MazeSpot`) are plain data.
+- The scenery (deck, pillars, rocks, palms, signs) is merged meshes, not prefabs: Static props
+  can't be instanced, so one prefab each would mean one draw each (hundreds). The maze spots
+  (`MazeSpot`) are plain data.
 
 `tools/scene_layers.py` did the move (layers + robots into instances); a rerun changes nothing.
-`tools/maze_layout.py` and `tools/environment.py` create their entities straight into their
+`tools/track_layout.py`, `tools/coin_layout.py` and `tools/environment.py` write their entities straight into their
 layers. Python tools read the scene with its layers through
 `tools/scene_file.py`.
 
