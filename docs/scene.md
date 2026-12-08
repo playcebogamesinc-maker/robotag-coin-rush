@@ -7,18 +7,19 @@ game code see the same entities as before (same ids, same draws).
 
 ## Layers
 
-`content/scenes/main.scene.json` keeps only the camera, the ambient light and `Atmosphere`
-(Look + BakedLighting). Everything else lives in a layer file next to it:
+`content/scenes/main.scene.json` keeps only the camera and `Daylight` (the engine style's
+daylight prefab: sun, ambient light, sky, Look, BakedLighting). Everything else lives in a layer
+file next to it:
 
 | Layer | File | What |
 |---|---|---|
-| `maze` | `main.maze.layer.json` | Floor, Railway, the `Wall NN` boxes, hunter homes and spawns (`tools/maze_layout.py`) |
-| `scenery` | `main.scenery.layer.json` | the four spaceship scenery meshes (`tools/environment.py`) |
-| `lights` | `main.lights.layer.json` | `Env Lights` and its 108 ceiling / junction lamps (`tools/environment.py`) |
-| `robots` | `main.robots.layer.json` | Player, Blinky, Pinky, Inky, Clyde |
+| `maze` | `main.maze.layer.json` | Floor (grass), Railway, the `Wall NN` boxes (the park's lawns), corner homes and spawns (`tools/maze_layout.py`) |
+| `scenery` | `main.scenery.layer.json` | the Park circuit: track bed, merged prop models, style prefab instances, ponds (`tools/environment.py`, [environment.md](environment.md)) |
+| `robots` | `main.robots.layer.json` | Player, Bot, Menu Bot |
+| `coins` | `main.coins.layer.json` | the 119 coins (`tools/coin_layout.py`) |
 
 In the editor, **Window > Layers**: the eye hides a layer in the Scene view (e.g. hide
-`scenery` to see the maze and rails, or `lights` to declutter), the lock stops clicks picking
+`scenery` to see the maze and rails), the lock stops clicks picking
 it, a click makes it the layer new entities go to. Hiding is only for the Scene view: the game,
 the bake and `rt render` always use every layer. None is a game-mode layer (all load at start).
 Smaller files also mean smaller diffs: a lamp change no longer rewrites the whole scene.
@@ -33,12 +34,10 @@ files with it); never `rt apply` a layer file on its own.
 | `coin.prefab.json` | game code: 138 spawned with `runtime::spawn_prefab` when the run starts | the coin's `Mesh` (`models/coin/coin.glb`) and `Spin` (120 deg/s) |
 | `robot.prefab.json` | Player | Olly: rig, animation graph, the five materials |
 | `hunter.prefab.json` | Blinky, Pinky, Inky, Clyde | a robot prefab instance (nested) with the hunter rules: speed 5.9, autopilot, contact group `hunters`, no bounce; Blinky's colours |
-| `ceiling_light.prefab.json` | 92 `Ceiling Light NNN` lamps (one per corridor bay) | the baked ceiling SpotLight, pointing down (cool white, 1.5, range 6.5 m, 150 deg cone) |
-| `junction_light.prefab.json` | 16 `Junction Light NNN` lamps (one over each junction) | the baked junction SpotLight, pointing down (cool white, 1.8, range 7 m, 150 deg cone) |
 
 - **Change one, all follow.** Open a prefab (double-click it in the Project panel), change it,
-  Back saves it and every instance updates. E.g. lamp brightness: `ceiling_light.prefab.json`
-  `intensity`, then re-bake. Olly's rig or graph: `robot.prefab.json` (the hunters use it too).
+  Back saves it and every instance updates. E.g. Olly's rig or graph: `robot.prefab.json` (the bot uses
+  it too).
 - **Instances keep only their differences** (shown marked in the Inspector, right-click
   Revert): the player its start node and port; each hunter its start node and colours
   (`hunter_<name>` body, `home_<name>` accent); each lamp its position.
@@ -46,14 +45,14 @@ files with it); never `rt apply` a layer file on its own.
   swaps the material (`code/core/coins.hpp` `kLevels`). Hiding far coins and picked-up coins
   takes the root's mesh off, so give the coin its look on the root, not on added children.
   Without the prefab (a test scene with no content folder) plain entities stand in.
-- The scenery stays merged meshes, not prefabs: one prefab per frame or lamp strip would mean one
-  draw each (hundreds); frames and strips stay in the merged meshes, only the lights are
-  prefabs. The maze spots (`MazeSpot`) are plain data.
+- The scenery's small props (barriers, trees, rocks, clouds) are merged meshes, not prefabs:
+  Static props can't be instanced, so one prefab each would mean one draw each (hundreds). The
+  big ones (grandstands, shops, towers) are instances of the engine style's prefabs
+  (`style/prefabs/`). The maze spots (`MazeSpot`) are plain data.
 
 `tools/scene_layers.py` did the move (layers + robots into instances); a rerun changes nothing.
 `tools/maze_layout.py` and `tools/environment.py` create their entities straight into their
-layers, the lamps as prefab instances (the tool writes a lamp prefab only when it is missing,
-so editor changes stay). Python tools read the scene with its layers through
+layers. Python tools read the scene with its layers through
 `tools/scene_file.py`.
 
 ## Performance checks (engine M23)

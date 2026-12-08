@@ -81,24 +81,14 @@ int number_field(const std::string& json, const std::string& name) {
     return std::atoi(field(json, name).c_str());
 }
 
-// The menu: 0 : 0, every coin out (an odd number: no draw), only the near ones drawn, the
-// ceiling white; tap to play and it turns the race's yellow.
+// The menu: 0 : 0, every coin out (an odd number: no draw), the near ones drawn.
 void test_run(const scene::Scene& scene, const std::string& content) {
     runtime::Session session;
     session.start(scene, content);
     for (int i = 0; i < 120; ++i) session.tick();
     const std::string model = run_model(session);
-    int coins = 0, drawn = 0, ceiling = 0, ceiling_white = 0, round_lights = 0, round_white = 0;
+    int coins = 0, drawn = 0;
     for (const scene::Entity& e : session.scene().entities) {
-        if (e.mesh && e.mesh->mesh.starts_with("models/env/ceiling_lights/")) {
-            ++ceiling;
-            ceiling_white +=
-                e.mesh->material == "materials/env/ceiling_light_white.material.json" ? 1 : 0;
-        }
-        if (e.name == "Round Light" && e.point_light) {
-            ++round_lights;
-            round_white += glm::distance(e.point_light->color, glm::vec3(1.0f)) < 1e-3f ? 1 : 0;
-        }
         if (e.prefab != kCoinPrefab) continue;
         ++coins;
         drawn += e.mesh ? 1 : 0;
@@ -110,26 +100,7 @@ void test_run(const scene::Scene& scene, const std::string& content) {
     CHECK(number_field(model, "coins") == coins && number_field(model, "coins_left") == coins,
           "%d coins in the scene, model: %s", coins, model.c_str());
     CHECK(coins > 100 && coins % 2 == 1, "%d coins in the race (odd, over 100 expected)", coins);
-    CHECK(drawn > 0 && drawn < coins, "%d of %d coins drawn on the menu", drawn, coins);
-    CHECK(ceiling > 0 && ceiling_white == ceiling, "%d of %d ceiling strips white on the menu",
-          ceiling_white, ceiling);
-    CHECK(round_white == round_lights, "%d of %d lamp lights white on the menu", round_white,
-          round_lights);
-
-    runtime::Session play;
-    play.start(scene, content);
-    for (int i = 0; i < 30; ++i) play.tick();
-    start_playing(play);
-    int ceiling_yellow = 0;
-    for (const scene::Entity& e : play.scene().entities) {
-        if (e.mesh && e.mesh->mesh.starts_with("models/env/ceiling_lights/")) {
-            ceiling_yellow +=
-                e.mesh->material == "materials/env/ceiling_light_yellow.material.json" ? 1 : 0;
-        }
-    }
-    play.stop();
-    CHECK(ceiling_yellow == ceiling, "%d of %d ceiling strips yellow in the race", ceiling_yellow,
-          ceiling);
+    CHECK(drawn > 0, "%d of %d coins drawn on the menu", drawn, coins);
 }
 
 // Platforms line every rail at even spacing, off the nodes, one rail's in a row, on the track

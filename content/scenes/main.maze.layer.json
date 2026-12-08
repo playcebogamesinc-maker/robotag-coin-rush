@@ -8,11 +8,14 @@
       "name": "Floor",
       "components": {
         "Transform": {
-          "scale": [32.0, 1.0, 32.0]
+          "scale": [50.0, 1.0, 50.0]
         },
         "Mesh": {
           "mesh": "plane",
-          "material": "materials/floor.material.json"
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.3
         }
       }
     },
@@ -34,11 +37,15 @@
       "name": "Wall 01",
       "components": {
         "Transform": {
-          "position": [-18.0, 2.8, -15.0],
-          "scale": [7.0, 2.8, 10.0]
+          "position": [-18.0, 0.05, -15.0],
+          "scale": [7.0, 0.05, 10.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -47,11 +54,15 @@
       "name": "Wall 02",
       "components": {
         "Transform": {
-          "position": [0.0, 2.8, -15.0],
-          "scale": [7.0, 2.8, 10.0]
+          "position": [0.0, 0.05, -15.0],
+          "scale": [7.0, 0.05, 10.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -60,11 +71,15 @@
       "name": "Wall 03",
       "components": {
         "Transform": {
-          "position": [18.0, 2.8, -15.0],
-          "scale": [7.0, 2.8, 10.0]
+          "position": [18.0, 0.05, -15.0],
+          "scale": [7.0, 0.05, 10.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -73,11 +88,15 @@
       "name": "Wall 04",
       "components": {
         "Transform": {
-          "position": [-18.0, 2.8, 3.0],
-          "scale": [7.0, 2.8, 4.0]
+          "position": [-18.0, 0.05, 3.0],
+          "scale": [7.0, 0.05, 4.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -86,11 +105,15 @@
       "name": "Wall 05",
       "components": {
         "Transform": {
-          "position": [0.0, 2.8, 12.0],
-          "scale": [7.0, 2.8, 13.0]
+          "position": [0.0, 0.05, 12.0],
+          "scale": [7.0, 0.05, 13.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -99,11 +122,15 @@
       "name": "Wall 06",
       "components": {
         "Transform": {
-          "position": [18.0, 2.8, 3.0],
-          "scale": [7.0, 2.8, 4.0]
+          "position": [18.0, 0.05, 3.0],
+          "scale": [7.0, 0.05, 4.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -112,11 +139,15 @@
       "name": "Wall 07",
       "components": {
         "Transform": {
-          "position": [-18.0, 2.8, 18.0],
-          "scale": [7.0, 2.8, 7.0]
+          "position": [-18.0, 0.05, 18.0],
+          "scale": [7.0, 0.05, 7.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -125,11 +156,15 @@
       "name": "Wall 08",
       "components": {
         "Transform": {
-          "position": [18.0, 2.8, 18.0],
-          "scale": [7.0, 2.8, 7.0]
+          "position": [18.0, 0.05, 18.0],
+          "scale": [7.0, 0.05, 7.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -138,11 +173,15 @@
       "name": "Wall 09",
       "components": {
         "Transform": {
-          "position": [0.0, 2.8, -29.5],
-          "scale": [30.0, 2.8, 0.5]
+          "position": [0.0, 0.05, -29.5],
+          "scale": [30.0, 0.05, 0.5]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -151,11 +190,15 @@
       "name": "Wall 10",
       "components": {
         "Transform": {
-          "position": [0.0, 2.8, 29.5],
-          "scale": [30.0, 2.8, 0.5]
+          "position": [0.0, 0.05, 29.5],
+          "scale": [30.0, 0.05, 0.5]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -164,11 +207,15 @@
       "name": "Wall 11",
       "components": {
         "Transform": {
-          "position": [-29.5, 2.8, 0.0],
-          "scale": [0.5, 2.8, 29.0]
+          "position": [-29.5, 0.05, 0.0],
+          "scale": [0.5, 0.05, 29.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },
@@ -177,11 +224,15 @@
       "name": "Wall 12",
       "components": {
         "Transform": {
-          "position": [29.5, 2.8, 0.0],
-          "scale": [0.5, 2.8, 29.0]
+          "position": [29.5, 0.05, 0.0],
+          "scale": [0.5, 0.05, 29.0]
         },
         "Mesh": {
-          "material": "materials/wall.material.json"
+          "mesh": "cube",
+          "material": "style/materials/grass.material.json"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
         }
       }
     },

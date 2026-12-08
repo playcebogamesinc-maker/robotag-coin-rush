@@ -43,8 +43,8 @@ visible. A new run or the menu goes back to the follow camera (`robots::show_fol
 `tools/music.py` (placeholders until real music): `music/run.sound.json` = `run_intro` +
 `run_loop` (dark synth, A minor, 100 BPM, 19.2 s), stingers `round_clear`, `caught`, `win` with
 `duck_music`. `content/ui/audio.tsx` starts the music and plays the stingers from the `run`
-model; while paused the mix is muffled (`settings/audio.mixer.json` snapshot `pause`). The ship
-hums quietly everywhere (`tools/ambience.py`, AudioSource on Atmosphere).
+model; while paused the mix is muffled (`settings/audio.mixer.json` snapshot `pause`). The ship's
+hum is gone with the spaceship (Dec 8 2026); brighter music for the park waits for R3.
 
 ## UI
 
@@ -63,9 +63,8 @@ camera shake, vibration; saved on the phone by the engine) folded under "Setting
 
 ## Level
 
-Orange stripes, console bands and handrails glow (`orange` material `glow` 0.5); six wall vents
-breathe steam (`fx/vent_steam`, `Env Vent 1-6` in the scenery layer, `tools/environment.py`).
-See `docs/environment.md`.
+The Park circuit (Dec 8 2026): daylight, the engine style's props, no glow or steam any more
+(the spaceship's orange glow, steam vents and ship hum went with it). See `docs/environment.md`.
 
 ## Budgets
 
