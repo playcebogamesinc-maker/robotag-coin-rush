@@ -792,13 +792,13 @@ void test_marker_math() {
         CHECK(coin_rush::view_space({0, 0, 0}, {0, -1}, {0, 0, 10}).z < 0.0f, "behind not behind");
     }
 
-    // Danger: close and coming, or very close.
+    // Danger: close and coming, or very close (along the loop's west side, x = -27).
     const auto mark = [&](glm::vec2 h, float last) {
-        return coin_rush::mark_hunter(paths, walls, {-9, 14}, {0, -1}, h, last);
+        return coin_rush::mark_hunter(paths, walls, {-24, 14}, {0, -1}, h, last);
     };
-    CHECK(mark({-9, 6}, 9.0f).danger, "8 m and coming: no danger");
-    CHECK(!mark({-9, 6}, 7.0f).danger, "8 m and leaving: danger");
-    CHECK(mark({-9, 10}, 3.0f).danger, "4 m: no danger");
+    CHECK(mark({-24, 6}, 9.0f).danger, "8 m and coming: no danger");
+    CHECK(!mark({-24, 6}, 7.0f).danger, "8 m and leaving: danger");
+    CHECK(mark({-24, 10}, 3.0f).danger, "4 m: no danger");
     CHECK(!mark({9, -20}, 60.0f).danger, "far: danger");
 }
 
