@@ -623,7 +623,9 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
         const glm::vec3 look = glm::normalize(view->target - view->eye);
         const glm::vec3 to = glm::normalize(robot + glm::vec3(0.0f, 0.6f, 0.0f) - view->eye);
         const float angle = glm::degrees(std::acos(std::clamp(glm::dot(look, to), -1.0f, 1.0f)));
-        if (off > 1.2f || back < 3.0f || back > 9.0f || angle > 35.0f) {
+        // 2 m: on the free-flowing track's bends the camera cuts inside the curve a little
+        // (nothing tall stands within 3 m of a rail).
+        if (off > 2.0f || back < 3.0f || back > 9.0f || angle > 35.0f) {
             if (camera_fails++ < 3) {
                 CHECK(false,
                       "%s, tick %d: camera eye (%.1f, %.1f, %.1f) is %.1f m off the rails (or its path), the "
@@ -686,10 +688,10 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
     // Your robot starts behind where the menu bot was (behind the camera) and drives off.
     CHECK(flat(start_at, bot_at_tap) > 3.0f, "your robot started %.1f m from the menu bot",
           static_cast<double>(flat(start_at, bot_at_tap)));
-    for (int i = 0; i < 50; ++i) {  // The 0.5 s blend from the bot ends: behind you.
+    for (int i = 0; i < 110; ++i) {  // The blend from the bot (0.5-1.5 s) ends: behind you.
         run_for(1, model);
-        if (i < 20) camera_step();
-        if (i >= 30) check_camera(player(), nullptr, "after the tap", i);
+        if (i < 90) camera_step();
+        if (i >= 90) check_camera(player(), nullptr, "after the tap", i);
     }
     CHECK(biggest_step < 1.2f, "the camera jumped %.1f m in a tick after the tap (no blend)",
           static_cast<double>(biggest_step));
@@ -745,10 +747,22 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
 }
 
 // Hunter markers' maths (docs/markers.md): rail distances, walls hiding hunters, directions.
-void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
-    const coin_rush::RailPaths paths(maze.graph);
+// On a test loop (the real track's rails are free curves): a 54 x 54 m square, one wall block.
+void test_marker_math() {
+    std::string error;
+    const std::optional<rails::RailGraph> loop = rails::parse_rails(R"({"type": "rails", "version": 1,
+        "nodes": [{"id": "a", "position": [-27, 0.12, -27], "ports": [270, 180]},
+                  {"id": "b", "position": [27, 0.12, -27], "ports": [90, 180]},
+                  {"id": "c", "position": [27, 0.12, 27], "ports": [0, 90]},
+                  {"id": "d", "position": [-27, 0.12, 27], "ports": [0, 270]}],
+        "edges": [{"id": "ab", "from": ["a", 0], "to": ["b", 0]}, {"id": "bc", "from": ["b", 1], "to": ["c", 0]},
+                  {"id": "cd", "from": ["c", 1], "to": ["d", 1]}, {"id": "da", "from": ["d", 0], "to": ["a", 1]}]})",
+                                                                     "test loop", error);
+    CHECK(loop.has_value(), "test loop: %s", error.c_str());
+    if (!loop) return;
+    const coin_rush::RailPaths paths(*loop);
     CHECK(!paths.empty(), "no rail paths");
-    // Same rail: straight; the maze's west column (x = -27) runs from z = -27 to 27.
+    // Same rail: straight; the loop's west side (x = -27) runs from z = -27 to 27.
     CHECK(std::abs(paths.distance({-27, 20}, {-27, 10}) - 10.0f) < 0.01f, "same rail: %.2f",
           paths.distance({-27, 20}, {-27, 10}));
     // Round a corner: (-27, 25) to (-20, 27) = 2 m to the corner node + 7 m.
@@ -759,13 +773,7 @@ void test_marker_math(const coin_rush::Maze& maze, const scene::Scene& scene) {
     CHECK(d >= glm::distance(glm::vec2(-9, 14), glm::vec2(9, -20)) && std::abs(d - paths.distance({9, -20}, {-9, 14})) < 0.01f,
           "across: %.2f", d);
 
-    std::vector<coin_rush::WallRect> walls;
-    for (const scene::Entity& e : scene.entities) {
-        if (e.name.rfind("Wall ", 0) != 0 || !e.mesh) continue;
-        const glm::vec3 c = e.transform.position, h = glm::abs(e.transform.scale);
-        walls.push_back({c.x - h.x, c.z - h.z, c.x + h.x, c.z + h.z});
-    }
-    CHECK(!walls.empty(), "no wall boxes");
+    const std::vector<coin_rush::WallRect> walls = {{-7.0f, -1.0f, 7.0f, 12.0f}};
     // Down a corridor: seen; round the corner behind the middle block: hidden.
     CHECK(coin_rush::line_of_sight({-9, 20}, {-9, 2}, walls), "corridor blocked");
     CHECK(!coin_rush::line_of_sight({-9, 20}, {-5, -3}, walls), "seen through a wall");
@@ -886,7 +894,7 @@ int main() {
         test_drive_takes_coins(*scene, project->content);
         test_race(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
-        test_marker_math(*maze, *scene);
+        test_marker_math();
         test_marks_model(*scene, project->content, *maze);
         std::string start;
         for (const scene::Entity& e : scene->entities) {
