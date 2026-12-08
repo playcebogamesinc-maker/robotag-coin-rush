@@ -27,6 +27,8 @@ inline constexpr float kCoinHeight = 0.5f;
 inline constexpr float kJunctionGap = 0.5f;
 // A robot takes a coin when it is this close to the coin's middle (on the ground plane).
 inline constexpr float kPickupRadius = 1.0f;
+// ... and no more than this far above or below it (rails cross over each other).
+inline constexpr float kPickupHeight = 1.5f;
 
 // Where a coin sits: `s` metres along rail `rail`, at `position` (world, over the rail),
 // facing along the rail (`forward`, the direction of travel).

@@ -14,11 +14,8 @@ namespace coin_rush {
 
 namespace {
 
-// docs/gameplay.md: corridors of ~12 / 18 / 24 m, with some slack for curves.
-constexpr float kMinCorridor = 10.0f;
-constexpr float kMaxCorridor = 26.0f;
-constexpr float kSpawnRadius = 15.0f;  // Spawns: intersections this close to the centre.
-constexpr float kMirrorTolerance = 0.25f;
+// Rails shorter than this leave no room for coins between the junction curves.
+constexpr float kMinRail = 10.0f;
 
 template <class T>
 const T* find_component(const scene::Entity& e) {
@@ -32,24 +29,6 @@ std::string fmt(float v) {
     char buf[32];
     std::snprintf(buf, sizeof(buf), "%.1f", static_cast<double>(v));
     return buf;
-}
-
-glm::vec2 flat(const rails::Node& n) {
-    return {n.data.position.x, n.data.position.z};
-}
-
-// The middle of the layout's bounds (x, z).
-glm::vec2 centre_of(const rails::RailGraph& graph) {
-    glm::vec2 lo(1e9f), hi(-1e9f);
-    for (const rails::Node& n : graph.nodes) {
-        lo = glm::min(lo, flat(n));
-        hi = glm::max(hi, flat(n));
-    }
-    return graph.nodes.empty() ? glm::vec2(0.0f) : (lo + hi) * 0.5f;
-}
-
-int quadrant(glm::vec2 p, glm::vec2 centre) {
-    return (p.x >= centre.x ? 1 : 0) + (p.y >= centre.y ? 2 : 0);
 }
 
 }  // namespace
@@ -112,65 +91,43 @@ std::vector<std::string> check_maze(const Maze& maze) {
         }
     }
 
-    // Corridor lengths.
+    // Rails long enough for coins between the junction curves.
     rails::BakeCache bakes;
     bakes.update(graph);
     for (const rails::Edge& edge : graph.edges) {
         const rails::EdgeBake* bake = bakes.find(edge.id);
         const float length = bake ? bake->length : 0.0f;
-        if (length < kMinCorridor || length > kMaxCorridor) {
+        if (length < kMinRail) {
             problems.push_back("rail " + edge.id + " is " + fmt(length) + " m long (keep it " +
-                               fmt(kMinCorridor) + "-" + fmt(kMaxCorridor) + " m)");
+                               fmt(kMinRail) + " m or more)");
         }
     }
 
-    // Four corners, four homes: one per quadrant, on the node farthest from the centre there.
-    const glm::vec2 centre = centre_of(graph);
-    std::array<const rails::Node*, 4> corner{};
-    for (const rails::Node& n : graph.nodes) {
-        const int q = quadrant(flat(n), centre);
-        if (!corner[q] || glm::length(flat(n) - centre) > glm::length(flat(*corner[q]) - centre)) {
-            corner[q] = &n;
-        }
-    }
-    std::array<bool, 4> quadrant_used{};
+    // Four homes on four different nodes (the bot waits at blinky's on the menu).
+    std::vector<std::string> used;
     for (size_t i = 0; i < kHunters.size(); ++i) {
         const std::string who = std::string(kHunters[i]) + "'s home";
-        const rails::Node* home = graph.find_node(maze.homes[i]);
-        if (!home) {
+        if (!graph.find_node(maze.homes[i])) {
             problems.push_back(who + (maze.homes[i].empty()
                                           ? " is missing (add a MazeSpot with that role)"
                                           : " names no rail node (\"" + maze.homes[i] + "\")"));
             continue;
         }
-        const int q = quadrant(flat(*home), centre);
-        if (quadrant_used[q]) problems.push_back(who + " shares a corner with another home");
-        quadrant_used[q] = true;
-        if (corner[q] != home) problems.push_back(who + " isn't its quadrant's corner node");
+        if (std::find(used.begin(), used.end(), maze.homes[i]) != used.end()) {
+            problems.push_back(who + " shares its node with another home");
+        }
+        used.push_back(maze.homes[i]);
     }
 
-    // Central start.
-    if (maze.spawns.empty()) problems.push_back("no player spawn (add MazeSpots with role spawn)");
+    // Spawns: intersections, spread out (the bot starts on the one farthest from you).
+    if (maze.spawns.size() < 2) problems.push_back("fewer than two player spawns (MazeSpots, role spawn)");
     for (const std::string& id : maze.spawns) {
         const rails::Node* n = graph.find_node(id);
         if (!n) {
             problems.push_back("spawn names no rail node (\"" + id + "\")");
         } else if (n->ports.size() < 3) {
             problems.push_back("spawn " + id + " isn't an intersection");
-        } else if (glm::length(flat(*n) - centre) > kSpawnRadius) {
-            problems.push_back("spawn " + id + " is " + fmt(glm::length(flat(*n) - centre)) +
-                               " m from the centre (keep it within " + fmt(kSpawnRadius) + ")");
         }
-    }
-
-    // Readable shape: mirrored left to right.
-    for (const rails::Node& n : graph.nodes) {
-        const glm::vec2 mirror(2.0f * centre.x - n.data.position.x, n.data.position.z);
-        const bool found = std::any_of(graph.nodes.begin(), graph.nodes.end(), [&](const auto& m) {
-            return glm::length(flat(m) - mirror) < kMirrorTolerance &&
-                   m.ports.size() == n.ports.size();
-        });
-        if (!found) problems.push_back("node " + n.id + " has no mirror image across the middle");
     }
     return problems;
 }

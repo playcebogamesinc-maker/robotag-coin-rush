@@ -118,18 +118,18 @@ CoinRoutes::CoinRoutes(const robots::RailMap& map, const std::vector<CoinSpot>& 
     : spots_(spots) {
     // Points every 0.5 m along each plain rail; each coin goes to the rail of the nearest one.
     struct Point {
-        glm::vec2 at;
+        glm::vec3 at;
         const std::string* rail;
     };
     std::vector<Point> points;
     for (const robots::RailMap::Track& track : map.tracks()) {
         if (track.junction || !track.bake || track.bake->length <= 0.0f) continue;
         for (float s = 0.0f; s <= track.bake->length; s += 0.5f) {
-            points.push_back({flat(track.bake->at(s).position), &track.id});
+            points.push_back({track.bake->at(s).position, &track.id});
         }
     }
     for (size_t i = 0; i < spots_.size(); ++i) {
-        const glm::vec2 c = flat(spots_[i].position);
+        const glm::vec3 c = spots_[i].position;  // 3D: rails cross over each other.
         const std::string* best = nullptr;
         float best_d = 1e9f;
         for (const Point& p : points) {

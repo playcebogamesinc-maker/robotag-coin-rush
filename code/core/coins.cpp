@@ -45,6 +45,8 @@ std::vector<int> CoinBoard::collect(const glm::vec3& position) {
         if (!out_[i]) continue;
         const glm::vec2 coin(spots_[i].position.x, spots_[i].position.z);
         if (glm::length(coin - at) > kPickupRadius) continue;
+        // Not through a bridge: the skyway's coins are right over a lower rail's.
+        if (std::abs(spots_[i].position.y - position.y) > kPickupHeight) continue;
         out_[i] = false;
         --left_;
         taken.push_back(static_cast<int>(i));

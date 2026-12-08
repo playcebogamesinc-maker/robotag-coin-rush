@@ -157,13 +157,13 @@ void test_coin_spots(const coin_rush::Maze& maze) {
 }
 
 // The start scene's maze keeps every layout rule, and the player starts on a spawn.
-// Every junction and corner turns with radius 2 (Vlad, Dec 1 2026).
+// Every junction turns with the engine's default radius 4 (the free-flowing track, Dec 8 2026).
 void test_maze_rules(const coin_rush::Maze& maze, const scene::Scene& scene) {
     for (const std::string& problem : coin_rush::check_maze(maze)) {
         CHECK(false, "maze: %s", problem.c_str());
     }
     for (const rails::Node& n : maze.graph.nodes) {
-        CHECK(std::abs(n.data.junction_radius - 2.0f) < 0.001f, "node %s: junction radius %.1f",
+        CHECK(std::abs(n.data.junction_radius - 4.0f) < 0.001f, "node %s: junction radius %.1f",
               n.id.c_str(), static_cast<double>(n.data.junction_radius));
     }
     CHECK(maze.spawns.size() >= 2, "only %zu spawns", maze.spawns.size());
@@ -280,7 +280,7 @@ void test_drive_every_rail(const coin_rush::Maze& maze, const std::string& start
         static_cast<double>(seconds));
     CHECK(todo.empty(), "%zu rails never driven", todo.size());
     CHECK(!stopped_on_corner, "the robot stopped on a corner (two-port) node");
-    CHECK(seconds < 120.0f, "covering the maze took %.0f s", static_cast<double>(seconds));
+    CHECK(seconds < 150.0f, "covering the maze took %.0f s", static_cast<double>(seconds));
 }
 
 // The coins placed in the editor (layer "coins", tools/coin_layout.py): an odd number, hovering
@@ -299,8 +299,16 @@ void test_placed_coins(const coin_rush::Maze& maze, const scene::Scene& scene) {
                   "%s is %.2f m from junction %s", e.name.c_str(),
                   static_cast<double>(glm::length(d)), n.id.c_str());
         }
-        CHECK(p.y > 0.4f && p.y < 1.0f, "%s hovers at %.2f m", e.name.c_str(),
-              static_cast<double>(p.y));
+        // Over the track (some rails run up on pillars): 0.4-0.6 m over the nearest rail point.
+        float hover = 1e9f;
+        for (const coin_rush::CoinSpot& s : coin_rush::coin_spots(maze.graph, 0.0f, 0.5f)) {
+            const glm::vec3 rail = s.position - glm::vec3(0.0f, coin_rush::kCoinHeight, 0.0f);
+            if (glm::length(glm::vec2(rail.x - p.x, rail.z - p.z)) < 0.5f) {
+                hover = std::min(hover, std::abs(p.y - rail.y));
+            }
+        }
+        CHECK(hover > 0.3f && hover < 0.7f, "%s hovers %.2f m over the track", e.name.c_str(),
+              static_cast<double>(hover));
     }
     CHECK(placed > 100 && placed % 2 == 1, "%d coins placed in the scene (odd, over 100)", placed);
     std::printf("coin_rush_test: %d coins placed in the scene\n", placed);
@@ -316,6 +324,8 @@ void test_board(const coin_rush::Maze& maze) {
     CHECK(board.collect(first).empty(), "a coin was taken twice");
     CHECK(!board.out(0) && board.left() == n - 1, "coin 0 still out, %d left", board.left());
     CHECK(board.collect(glm::vec3(1000.0f)).empty(), "a coin out of reach was taken");
+    CHECK(board.collect(board.spots()[1].position + glm::vec3(0.0f, 7.0f, 0.0f)).empty(),
+          "a coin was taken from a bridge 7 m above it");
     CHECK(!board.done(), "the race ended with coins out");
     for (int i = 0; i < n; ++i) board.collect(board.spots()[static_cast<size_t>(i)].position);
     CHECK(board.done() && board.left() == 0, "all coins taken, %d left", board.left());

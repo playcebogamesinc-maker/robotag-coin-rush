@@ -7,11 +7,15 @@ taken ones. Move, add or delete them in the editor as you like; keep the count o
 can't end in a draw. Rerun this only to start the layout over (it replaces the layer).
 
 Spots: every SPACING metres along each rail, only on the plain segment between the junction
-curves (each end keeps the node's junction_radius + JUNCTION_GAP clear), turned along the rail.
-The maze's rails are straight node to node (tools/maze_layout.py).
+curves (each end keeps the node's junction_radius + JUNCTION_GAP clear), HEIGHT over the track
+(along the rail's up), turned along the rail. The rails are curves (tools/track_layout.py): the
+spots follow them as the engine bakes them (tools/rail_curves.py).
 
   python3 games/coin-rush/tools/coin_layout.py games/coin-rush"""
 import json, math, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rail_curves import load_rails  # noqa: E402
 
 SPACING = 2.5        # Metres between coins.
 JUNCTION_GAP = 0.5   # A coin's half width + a small gap past the junction curves.
@@ -23,34 +27,46 @@ LAYER = "coins"
 OLD_LAYER = "platforms"
 
 
-def spots(rails):
+def spots(rails_path, rails):
     nodes = {n["id"]: n for n in rails["nodes"]}
     out = []
     for e in rails["edges"]:
+        curve = CURVES(rails_path)[e["id"]]
         a, b = nodes[e["from"][0]], nodes[e["to"][0]]
-        pa, pb = a["position"], b["position"]
-        d = [pb[i] - pa[i] for i in range(3)]
-        length = math.sqrt(sum(v * v for v in d))
+        length = curve.length
         start = a.get("junction_radius", 4.0) + JUNCTION_GAP
         usable = length - start - (b.get("junction_radius", 4.0) + JUNCTION_GAP)
         if usable <= 0:
             continue
         count = max(1, round(usable / SPACING))
         gap = usable / count
-        yaw = math.degrees(math.atan2(-d[0], -d[2])) % 180.0   # The model is symmetric.
         for i in range(count):
-            t = (start + (i + 0.5) * gap) / length
-            out.append(([round(pa[k] + d[k] * t, 3) for k in range(3)], round(yaw, 1)))
-    return out
+            p, t, up = curve.at(start + (i + 0.5) * gap)
+            yaw = math.degrees(math.atan2(-t[0], -t[2])) % 180.0   # The model is symmetric.
+            out.append(([round(float(v), 3) for v in p + up * HEIGHT], round(yaw, 1), e["id"]))
+    if len(out) % 2 == 0:  # Odd, so a race can't end in a draw: one fewer on the longest rail.
+        longest = max(rails["edges"], key=lambda e: CURVES(rails_path)[e["id"]].length)["id"]
+        mine = [i for i, o in enumerate(out) if o[2] == longest]
+        del out[mine[len(mine) // 2]]
+    return [(p, yaw) for p, yaw, _ in out]
+
+
+_curves = {}
+
+
+def CURVES(path):
+    if path not in _curves:
+        _curves[path] = load_rails(path)
+    return _curves[path]
 
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..")
     scenes = os.path.join(root, "content", "scenes")
-    rails = json.load(open(os.path.join(scenes, "main.rails.json")))
+    rails_path = os.path.join(scenes, "main.rails.json")
+    rails = json.load(open(rails_path))
     entities = [{"id": GROUP_ID, "name": "Coins", "components": {}}]
-    for i, (pos, yaw) in enumerate(spots(rails)):
-        pos[1] = round(pos[1] + HEIGHT, 3)
+    for i, (pos, yaw) in enumerate(spots(rails_path, rails)):
         t = {"position": pos}
         if yaw:  # The coin's face across the rail (it spins anyway).
             t["rotation"] = [0.0, yaw, 0.0]

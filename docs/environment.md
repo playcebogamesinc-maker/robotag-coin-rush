@@ -1,68 +1,60 @@
-# The level look: the Park circuit
+# The level look: the retro arcade valley
 
-Vlad chose concept A "Park circuit" on Dec 8 2026 (concepts in the project files under
-`coin-rush/race/`) for the coin race: a bright, friendly kart-racing park dressed with the
-engine's Robotag house style (engine `style/`: "cheerful arcade racer" palette, toon props,
-daylight). It replaced the dark spaceship interior (Dec 1-8 2026) and, before that, the Egyptian
-tunnels; both are in git history (`tools/environment.py`, `tools/textures.py`,
-`tools/ambience.py` before this change). The maze layout, rails, coins, robots and UI are
-untouched.
+Vlad's refs on Dec 8 2026 (synthwave: purple low-poly rocks with lime tops, palms, a striped
+sunset, pixel-art signs, arcade cabinets, a neon-edged track on pillars; "take only the
+environment design"), with a free-flowing track ([maze.md](maze.md)). Concepts in the project
+files under `coin-rush/retro/`. It replaced the Park circuit (engine `style/` kit, Dec 8 2026),
+the spaceship interior and the Egyptian tunnels; all are in git history.
 
 ## What's there
 
-- **Daylight:** the style's `daylight` prefab in `main.scene.json` (sun, sky blue ambient,
-  `Sky`, `Look` with light fog from 90 to 200 m, bake settings). Our only override:
-  `BakedLighting.texels_per_meter` 4 (the level with its town is about 120 x 120 m).
-- **Ground:** the maze's `Floor` is the style's grass (100 x 100 m, Static), `Ground Far`
-  (320 m) reaches the fog. The maze's blocks (the "Wall NN" boxes, [maze.md](maze.md)) are lawns
-  0.1 m high; the outer verge (Wall 09-12) carries the barrier round the outside.
-- **Track:** asphalt with red / white curbs under every rail (`models/park/track_bed.glb`, the
-  style's `make_track_bed.py`), light steel grooved rails (`rail`, `rail_groove`). Red / white
-  crash barriers (0.7 m, 2 m pieces) 0.3 m inside every lawn's edge (2.3 m from the rail) and
-  round the outside; tyre stacks at some block corners, chevron signs at the outer corners, the
-  start gate over the south straight (cosmetic: the race starts at the spawns).
-- **Blocks** (north = -Z): NW orange rocks and pines; N middle two shops back to back; NE a
-  pond on a sand rim; W / E flags and bushes; the big middle block a pond with trees; SW the tall
-  teal tower; SE the pink tower and a rock. Tall props keep 1.8 m inside a lawn (3.8 m from the
-  rail), so the follow camera never looks through one.
-- **Trackside town:** grandstands north and east facing the track, pit garages and shops west,
-  towers and billboards at the corners, flags; a tree belt round it, hills, canyon mesas, clouds
-  and three balloons behind.
+- **Retro Sunset** (in `main.scene.json`): a warm pink sun from the north (the sun disc's side),
+  purple ambient fill, a deep violet sky fading to pink at the horizon (no sky sun disk: the
+  striped sun is a model), `Look` with bloom 0.9 and purple fog from 70 to 300 m, bake settings
+  (4 texels per metre).
+- **Ground:** the maze's `Floor` (140 x 140 m) and `Ground Far` (400 m) in dark purple
+  (`materials/retro/ground`).
+- **Track:** a purple deck 2.5 m wide and 0.45 m deep under every rail with glowing yellow edges
+  (0.12 m high), a round pad on every junction (radius 4.3 m: the junction curves stay on it),
+  pillars every 7 m where the deck is 0.8 m or more up, with an orange glow band; the raised
+  junctions B and C stand on a pillar. No pillar stands within 3.6 m of a lower rail. The rails
+  themselves are the engine's grooved rails in lavender with a dark groove (`rail`,
+  `rail_groove`). A checkered neon arch spans the long southern bend (E-F).
+- **Props:** purple rocks and plateaus (small near the track, big with palms on top far out),
+  45 palms, 22 glowing cubes, five rows of arcade cabinets, chevron signs outside some bends,
+  six pixel-art boards (space invader, game pad) round the valley, two glowing waterfalls off
+  tall plateaus west and east, a ring of mountains and the striped sun far north.
+- **Room for the camera:** nothing taller than the neon edges stands within 3 m of a rail, high
+  or low (the follow camera is about 3 m behind and 1.2 m up).
 
 ## How it's made
 
-`tools/environment.py` (Python, no `rt`; needs numpy, shapely and the engine's `style/`):
+`tools/environment.py` (Python, no `rt`; needs numpy, shapely and the engine's `style/tools`
+meshkit):
 
 ```
 python3 games/coin-rush/tools/environment.py games/coin-rush     # from the engine root
 ```
 
-It writes `content/models/park/*.glb` (+ `.import.json`: slot `props` -> the style's `props`,
-`cloud` or `track` material), the scenery layer, the maze layer's Floor and lawns, the rail
-materials and the daylight prefab in `main.scene.json`. Many small props are merged into one
-model per area (`barriers_*`, `nature_*`, `background_1..8`, `hills_*`, `canyon_*`, `clouds_*`,
-`flags`): one draw call each, since Static props can't be instanced. The big props (grandstands,
-shops, towers, billboards, the start gate, balloons) are style prefab instances you can move in
-the editor (group "Buildings" in the scenery layer). A re-run makes the same level (`SEED`).
+It reads the rails as the engine bakes them (`tools/rail_curves.py`) and writes
+`content/models/retro/*.glb` (+ `.import.json`), `content/materials/retro/`, the rail materials,
+the scenery layer, the Floor's material and the Retro Sunset entity. Props are merged into one
+model per area (`track_*`, `rocks_*`, `palms_*`, `far_1..8`, `mountains_*`), lit parts into
+their own glowing models (`neon_*`, `glow_*`, emissive family, bloom on Medium / High; no
+shadows). Every model stays under 5000 triangles and 200 m across (the editor's art checks;
+the script stops otherwise). A re-run makes the same level (`SEED`).
 
-Budget: about 55k triangles in the merged models (50 belt trees, `TREES`); the whole level about
-134k with everything on screen at once, inside Low's 140k (Problems window, "Phone budgets").
-Every merged model stays under 5000 triangles (the engine's "no LODs" hint: the tree belt is
-split into 8 slices round the centre) and under 200 m across (its "centimeters?" check: clouds
-per quadrant).
+Budget: about 30k triangles for the whole environment (rails, robots and coins come on top),
+far inside Low's 140k.
 
-**After running it, bake** (editor: Window > Lighting, then the Android bake): the props' shadows
-and the lawns' contact shading come from the bake; without it the level shows live lighting.
+Pillars are our own boxes for now. Vlad asked the engine for a pillar system (Dec 8 2026); when
+it lands the deck's pillars can move to it (the rails' `support_spacing` posts exist but sit
+under the rail only, not under a 2.5 m deck).
 
-## Game code
-
-Nothing in the game recolours the level any more (the ship's ceiling strips and round lights are
-gone). `code/core/coin_rush.cpp` only counts "Wall NN" boxes taller than 1.5 m as hiding the bot
-from the camera, so in the open park the bot's badge never turns hollow. Coins are drawn up to
-60 m from the camera's robot (the park shows most of the maze).
+**After running it, bake** (editor: Window > Lighting, then the Android bake).
 
 ## Checking without the engine
 
-The concept renderer in the project files (`coin-rush/race/kart.py`, numpy rasterizer with sun
-shadows) has a variant `S` in `coin-rush/race/r2/check.py` that draws the scene files as written
-(`SS=1 SHOTS=ingame,overview python3 -I check.py <engine> <game> <out> S`).
+`coin-rush/retro/build_check.py` in the project files draws the built models, the rails and
+the placed coins with the concept renderer (no bake, approximate lighting):
+`SS=1 SHOTS=ingame,ground,overview python3 -I build_check.py <engine> <game> <out>`.

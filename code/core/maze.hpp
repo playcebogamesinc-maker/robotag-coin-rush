@@ -1,8 +1,8 @@
 #pragma once
 
-// The maze: the scene's railway plus the MazeSpots that name its places (hunter homes in the
-// corners, player spawns near the centre), and the layout rules from docs/gameplay.md
-// ("The arena") as checks. Read-only: the layout itself is content (tools/maze_layout.py).
+// The maze: the scene's railway plus the MazeSpots that name its places (the four homes, the
+// player spawns), and the layout rules from docs/gameplay.md
+// ("The arena") as checks. Read-only: the layout itself is content (tools/track_layout.py).
 
 #include <array>
 #include <cstdint>
@@ -31,9 +31,9 @@ struct Maze {
 std::optional<Maze> load_maze(const scene::Scene& scene, const std::string& content_root,
                               std::string& error);
 
-// What breaks the layout rules (empty = none): dead ends and stuck entries, corridors outside
-// 10-26 m, a missing or duplicate home or one that isn't its quadrant's corner, spawns that
-// aren't intersections within 15 m of the centre, a layout not mirrored left to right.
+// What breaks the layout rules (empty = none): dead ends and stuck entries, rails under 10 m, a
+// missing home or two on one node, fewer than two spawns or one that isn't an intersection.
+// The track is free-flowing (Dec 8 2026): no grid, mirror or corner rules any more.
 std::vector<std::string> check_maze(const Maze& maze);
 
 // The spawn node for a run from a random seed ("" when the maze has none).
