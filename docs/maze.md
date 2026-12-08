@@ -68,3 +68,6 @@ of the scene alone. Nodes keep their ids only while the layout keeps its node or
 
 
 Junction radius (Dec 1 2026, Vlad): every node turns with `junction_radius` 2 m (engine default 4), set in `main.rails.json` and by `tools/maze_layout.py` (`JUNCTION_RADIUS`).
+The curves a 2 m junction makes are tightest (1.3 m) where they leave the straight, under the
+rail check's default 2 m, so `main.rails.json` sets `"limits": {"min_radius": 1.2}` (Dec 8 2026):
+the robots drive these turns fine, and the check stays on for anything tighter.

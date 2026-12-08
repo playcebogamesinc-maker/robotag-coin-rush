@@ -40,7 +40,7 @@
   "buffers": [
     {
       "byteLength": 80,
-      "uri": "data:application/octet-stream;base64,AAAAAAAAQMAAAAAACtcjPAAAQMAAAAAAAAAAAAAAQMAK1yO8AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAABAAIAAAA="
+      "uri": "data:application/octet-stream;base64,AAAAAAAAQMAAAAAAzczMPQAAQMAAAAAAAAAAAAAAQMDNzMy9AAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAABAAIAAAA="
     }
   ],
   "bufferViews": [
@@ -72,10 +72,10 @@
       "min": [
         0.0,
         -3.0,
-        -0.01
+        -0.1
       ],
       "max": [
-        0.01,
+        0.1,
         -3.0,
         0.0
       ]

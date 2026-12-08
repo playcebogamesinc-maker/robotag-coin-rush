@@ -468,12 +468,12 @@
       }
     },
     {
-      "id": "e_52a3c503",
-      "name": "Background NE",
+      "id": "e_866ea3ac",
+      "name": "Background 1",
       "parent": "e_970bfbe2",
       "components": {
         "Mesh": {
-          "mesh": "models/park/background_ne.glb"
+          "mesh": "models/park/background_1.glb"
         },
         "Static": {
           "lightmap_scale": 0.2
@@ -481,12 +481,12 @@
       }
     },
     {
-      "id": "e_710cfd10",
-      "name": "Background NW",
+      "id": "e_35e3131a",
+      "name": "Background 2",
       "parent": "e_970bfbe2",
       "components": {
         "Mesh": {
-          "mesh": "models/park/background_nw.glb"
+          "mesh": "models/park/background_2.glb"
         },
         "Static": {
           "lightmap_scale": 0.2
@@ -494,12 +494,12 @@
       }
     },
     {
-      "id": "e_bf45d218",
-      "name": "Background SE",
+      "id": "e_ab91e09f",
+      "name": "Background 3",
       "parent": "e_970bfbe2",
       "components": {
         "Mesh": {
-          "mesh": "models/park/background_se.glb"
+          "mesh": "models/park/background_3.glb"
         },
         "Static": {
           "lightmap_scale": 0.2
@@ -507,12 +507,64 @@
       }
     },
     {
-      "id": "e_cb50e623",
-      "name": "Background SW",
+      "id": "e_f4563eb6",
+      "name": "Background 4",
       "parent": "e_970bfbe2",
       "components": {
         "Mesh": {
-          "mesh": "models/park/background_sw.glb"
+          "mesh": "models/park/background_4.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.2
+        }
+      }
+    },
+    {
+      "id": "e_c07c2242",
+      "name": "Background 5",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/background_5.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.2
+        }
+      }
+    },
+    {
+      "id": "e_aecf25cf",
+      "name": "Background 6",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/background_6.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.2
+        }
+      }
+    },
+    {
+      "id": "e_d64a0ea3",
+      "name": "Background 7",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/background_7.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.2
+        }
+      }
+    },
+    {
+      "id": "e_ba41cefa",
+      "name": "Background 8",
+      "parent": "e_970bfbe2",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/background_8.glb"
         },
         "Static": {
           "lightmap_scale": 0.2
@@ -616,12 +668,12 @@
       }
     },
     {
-      "id": "e_da189fc5",
-      "name": "Clouds N",
+      "id": "e_ca359641",
+      "name": "Clouds NE",
       "parent": "e_b0700c7a",
       "components": {
         "Mesh": {
-          "mesh": "models/park/clouds_n.glb"
+          "mesh": "models/park/clouds_ne.glb"
         },
         "Static": {
           "lightmap_scale": 0.05,
@@ -630,12 +682,40 @@
       }
     },
     {
-      "id": "e_ecf2177b",
-      "name": "Clouds S",
+      "id": "e_c333c0c4",
+      "name": "Clouds NW",
       "parent": "e_b0700c7a",
       "components": {
         "Mesh": {
-          "mesh": "models/park/clouds_s.glb"
+          "mesh": "models/park/clouds_nw.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.05,
+          "cast_shadows": false
+        }
+      }
+    },
+    {
+      "id": "e_b9950b90",
+      "name": "Clouds SE",
+      "parent": "e_b0700c7a",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/clouds_se.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.05,
+          "cast_shadows": false
+        }
+      }
+    },
+    {
+      "id": "e_b024cb0a",
+      "name": "Clouds SW",
+      "parent": "e_b0700c7a",
+      "components": {
+        "Mesh": {
+          "mesh": "models/park/clouds_sw.glb"
         },
         "Static": {
           "lightmap_scale": 0.05,

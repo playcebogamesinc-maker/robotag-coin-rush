@@ -51,6 +51,8 @@ LAWN = 0.1           # The blocks are lawns this high (the "Wall NN" boxes).
 BARRIER_IN = 0.3     # Barriers stand this far inside a block's edge (2.3 m from the rail).
 BARRIER_PIECE = 2.0  # Red / white pieces this long.
 OUTER = EXTENT + HALF + BARRIER_IN  # The barrier round the outside of the outer rails.
+# Trees in the belt round the town (each ~330 triangles; Low's budget is 140k on screen).
+TREES = 50
 TEXELS = 4.0         # Lightmap detail (the level is about 120 x 120 m with its town).
 
 rnd = random.Random(SEED)
@@ -106,6 +108,12 @@ chunks = {}  # name -> Mesh
 
 def quadrant(x, z):
     return ("n" if z < 0 else "s") + ("e" if x > 0 else "w")
+
+
+def sector(x, z, n=8):
+    """Which of n slices round the centre (1..n): keeps each background model under the
+    engine's 5000-triangle LOD hint and its bounds small."""
+    return int((math.atan2(z, x) + math.pi) / (2 * math.pi) * n) % n + 1
 
 
 def merge(chunk, prefab, x, z, rot=0.0, scale=1.0, y=0.0):
@@ -317,13 +325,13 @@ taken = [(x, z, 8.0) for x, z, _ in stands] + [(x, z, 5.5) for _, x, z, _ in tow
 
 # Tree belt round the town, hills and canyon mesas behind it.
 n, tries = 0, 0
-while n < 80 and tries < 6000:
+while n < TREES and tries < 6000:
     tries += 1
     a, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(36, 60)
     x, z = r * math.cos(a), r * math.sin(a)
     if max(abs(x), abs(z)) < E + 4 or any(math.hypot(x - tx, z - tz) < tr for tx, tz, tr in taken):
         continue
-    merge("background_" + quadrant(x, z), rnd.choice(["tree_round", "tree_round_tall", "tree_pine",
+    merge(f"background_{sector(x, z)}", rnd.choice(["tree_round", "tree_round_tall", "tree_pine",
                                                       "tree_pine", "bush"]),
           x, z, rnd.uniform(0, 360), rnd.uniform(0.9, 1.4))
     taken.append((x, z, 2.0))
@@ -341,7 +349,7 @@ for k in range(12):
 for k in range(10):
     a = math.radians(k * 36 + rnd.uniform(-10, 10))
     r = rnd.uniform(70, 120)
-    merge("clouds_" + ("n" if math.sin(a) < 0 else "s"), "cloud", r * math.cos(a), r * math.sin(a),
+    merge("clouds_" + quadrant(r * math.cos(a), r * math.sin(a)), "cloud", r * math.cos(a), r * math.sin(a),
           rnd.uniform(0, 360), rnd.uniform(1.6, 2.6), y=rnd.uniform(28, 44))
 for x, y, z, r, s in ((-40, 18, -52, 0, 1.3), (44, 22, -40, 40, 1.4), (52, 16, 30, 80, 1.2)):
     place("balloon", x, z, r, s, y, "Sky")
