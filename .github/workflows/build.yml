@@ -67,17 +67,35 @@ jobs:
           echo "CMAKE_C_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
           echo "CMAKE_CXX_COMPILER_LAUNCHER=sccache" >> "$GITHUB_ENV"
 
-      # A configure that stopped half way (on this PC the work folder stays between runs) leaves
-      # CMakeCache.txt without the Ninja files, and build.cmd only configures when the cache is
-      # missing: every later run then fails with "loading 'build-Debug.ninja'". Configure again.
-      - name: Repair a half-configured build folder
-        shell: cmd
+      # On this PC the work folder stays between runs, so a download or configure that stopped
+      # half way stays broken: a dependency in the CPM cache without its files (CPM says "is
+      # dirty"; e.g. VulkanMemoryAllocator without vk_mem_alloc.h), or a CMakeCache.txt without
+      # the Ninja files ("loading 'build-Debug.ninja'"), which build.cmd never configures again.
+      # Throw the broken parts away so the build downloads and configures them again.
+      - name: Repair a half-downloaded or half-configured build
+        shell: powershell
         run: |
-          if exist build\windows\CMakeCache.txt if not exist build\windows\build-Debug.ninja (
-            echo Half-configured build folder: configuring again.
-            del build\windows\CMakeCache.txt
-          )
-          exit /b 0
+          $ErrorActionPreference = 'Continue'  # git writes to stderr; that's no failure here.
+          $reconfigure = $false
+          if (Test-Path .cache/cpm) {
+            foreach ($dir in Get-ChildItem .cache/cpm -Directory | Get-ChildItem -Directory) {
+              if (-not (Test-Path (Join-Path $dir.FullName '.git'))) { continue }
+              $files = Get-ChildItem $dir.FullName -Force | Where-Object { $_.Name -ne '.git' }
+              git -C $dir.FullName rev-parse --verify --quiet HEAD *> $null
+              $noHead = $LASTEXITCODE -ne 0
+              $dirty = (git -C $dir.FullName status --porcelain 2>$null | Measure-Object).Count -gt 0
+              if ($noHead -or $dirty -or -not $files) {
+                Write-Host "Broken dependency download: $($dir.FullName); downloading it again."
+                Remove-Item $dir.FullName -Recurse -Force
+                $reconfigure = $true
+              }
+            }
+          }
+          if ((Test-Path build/windows/CMakeCache.txt) -and ($reconfigure -or -not (Test-Path build/windows/build-Debug.ninja))) {
+            Write-Host "Configuring the build folder again."
+            Remove-Item build/windows/CMakeCache.txt
+          }
+          exit 0
 
       # The engine's build script builds every game in games/, this one included.
       - name: Build (Debug)
