@@ -43,6 +43,11 @@ export function roundColor(level: number): string {
     return kRoundColors[Math.min(Math.max(level, 1), 5) - 1];
 }
 
+// The race's two sides (Dec 8 2026): you in your robot's blue, the bot in its orange
+// (content/materials/olly_blue, bot_orange).
+export const kYouColor = "#4f9bff";
+export const kBotColor = "#ff7a1a";
+
 // 12345 -> "12,345".
 export function grouped(n: number): string {
     const s = String(Math.max(0, Math.round(n)));
@@ -131,6 +136,20 @@ export function SegmentBar(props: { value: number; color: string; segments?: num
                     }}
                 />
             ))}
+        </view>
+    );
+}
+
+// The race bar: one slim bar for every coin of the race, your share filling it from the left
+// in your colour, the bot's from the right in its colour, the coins still out in between.
+export function RaceBar(props: { you: number; bot: number; total: number; height?: number; style?: Style }) {
+    const share = (n: number) => (props.total > 0 ? Math.min(Math.max(n / props.total, 0), 1) : 0);
+    const height = () => props.height ?? 4;
+    return (
+        <view style={{ flexDirection: "row", height: height(), borderRadius: height() / 2, backgroundColor: kUi.faint, overflow: "hidden", ...props.style }}>
+            <view style={{ flexGrow: share(props.you), flexBasis: 0, backgroundColor: kYouColor }} />
+            <view style={{ flexGrow: Math.max(0, 1 - share(props.you) - share(props.bot)), flexBasis: 0 }} />
+            <view style={{ flexGrow: share(props.bot), flexBasis: 0, backgroundColor: kBotColor }} />
         </view>
     );
 }

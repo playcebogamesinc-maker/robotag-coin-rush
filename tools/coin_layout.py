@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
-"""Places the platform buttons in the editor scene (docs/platforms.md): writes the layer
-content/scenes/main.platforms.layer.json with one prefabs/platform.prefab.json instance per spot,
-under an empty "Platforms" group. The game finds them there and only changes their glow
-(Vlad, Dec 1 2026: placed in the editor, not spawned at runtime). Move, add or delete them in the
-editor as you like; rerun this only to start the layout over (it replaces the layer).
+"""Places the coins of the race in the editor scene (docs/coins.md, docs/gameplay.md): writes the
+layer content/scenes/main.coins.layer.json with one prefabs/coin.prefab.json instance per spot,
+under an empty "Coins" group, and lists the layer in main.scene.json (in place of the old
+"platforms" layer, Vlad Dec 8 2026: coins are back). The game finds them there and hides the
+taken ones. Move, add or delete them in the editor as you like; keep the count odd so a race
+can't end in a draw. Rerun this only to start the layout over (it replaces the layer).
 
 Spots: every SPACING metres along each rail, only on the plain segment between the junction
 curves (each end keeps the node's junction_radius + JUNCTION_GAP clear), turned along the rail.
 The maze's rails are straight node to node (tools/maze_layout.py).
 
-  python3 games/coin-rush/tools/platform_layout.py games/coin-rush"""
+  python3 games/coin-rush/tools/coin_layout.py games/coin-rush"""
 import json, math, os, re, sys
 
-SPACING = 2.5        # Metres between platforms (was 6 when spawned: too rare).
-JUNCTION_GAP = 0.5   # Half a platform (0.3 m) + a small gap past the junction curves.
-PREFAB = "prefabs/platform.prefab.json"
-GROUP_ID = "e_c0160000"
+SPACING = 2.5        # Metres between coins.
+JUNCTION_GAP = 0.5   # A coin's half width + a small gap past the junction curves.
+HEIGHT = 0.5         # Coins hover this far over the track (code/core/coins.hpp kCoinHeight).
+PREFAB = "prefabs/coin.prefab.json"
+GROUP_ID = "e_c0170000"
 SCENE_ID = "s_c014a001"
-LAYER = "platforms"
+LAYER = "coins"
+OLD_LAYER = "platforms"
 
 
 def spots(rails):
@@ -45,12 +48,13 @@ def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..")
     scenes = os.path.join(root, "content", "scenes")
     rails = json.load(open(os.path.join(scenes, "main.rails.json")))
-    entities = [{"id": GROUP_ID, "name": "Platforms", "components": {}}]
+    entities = [{"id": GROUP_ID, "name": "Coins", "components": {}}]
     for i, (pos, yaw) in enumerate(spots(rails)):
+        pos[1] = round(pos[1] + HEIGHT, 3)
         t = {"position": pos}
-        if yaw:
+        if yaw:  # The coin's face across the rail (it spins anyway).
             t["rotation"] = [0.0, yaw, 0.0]
-        entities.append({"id": f"e_c016{i + 0x100:04x}", "name": f"Platform {i + 1:03d}",
+        entities.append({"id": f"e_c017{i + 0x100:04x}", "name": f"Coin {i + 1:03d}",
                          "parent": GROUP_ID, "prefab": PREFAB, "components": {"Transform": t}})
     layer = {"type": "layer", "version": 1, "scene": SCENE_ID, "entities": entities}
     text = json.dumps(layer, indent=2)
@@ -62,13 +66,17 @@ def main():
     # The scene lists its layers (edited as text: the rest of the file stays as the engine wrote it).
     scene_path = os.path.join(scenes, "main.scene.json")
     text = open(scene_path).read()
+    old = os.path.join(scenes, f"main.{OLD_LAYER}.layer.json")
+    if os.path.exists(old):
+        os.remove(old)
+    text = text.replace(f'      "name": "{OLD_LAYER}"', f'      "name": "{LAYER}"')
     if f'"name": "{LAYER}"' not in text:
         anchor = '      "name": "robots"\n    }'
         assert anchor in text, "main.scene.json: the robots layer entry moved"
         text = text.replace(anchor, anchor + ',\n    {\n      "name": "' + LAYER + '"\n    }', 1)
-        with open(scene_path, "w") as f:
-            f.write(text)
-    print(f"{len(entities) - 1} platforms in main.{LAYER}.layer.json")
+    with open(scene_path, "w") as f:
+        f.write(text)
+    print(f"{len(entities) - 1} coins in main.{LAYER}.layer.json")
 
 
 if __name__ == "__main__":

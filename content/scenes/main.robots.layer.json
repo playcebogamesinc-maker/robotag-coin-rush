@@ -20,68 +20,14 @@
     },
     {
       "id": "e_4e470000",
-      "name": "Blinky",
-      "prefab": "prefabs/hunter.prefab.json",
+      "name": "Bot",
+      "prefab": "prefabs/bot.prefab.json",
       "components": {
         "Transform": {
-          "position": [27.0, 0.38, -27.0]
+          "position": [27.0, 0.12, -27.0]
         },
         "Robot": {
           "start_node": "n_3a2e0004"
-        }
-      }
-    },
-    {
-      "id": "e_4e470001",
-      "name": "Pinky",
-      "prefab": "prefabs/hunter.prefab.json",
-      "components": {
-        "Transform": {
-          "position": [-27.0, 0.38, -27.0]
-        },
-        "WorldUI": {
-          "props": "{\"name\":\"Pinky\"}"
-        },
-        "Robot": {
-          "start_node": "n_3a2e0001",
-          "body_material": "materials/hunter_pinky.material.json",
-          "accent_material": "materials/home_pinky.material.json"
-        }
-      }
-    },
-    {
-      "id": "e_4e470002",
-      "name": "Inky",
-      "prefab": "prefabs/hunter.prefab.json",
-      "components": {
-        "Transform": {
-          "position": [27.0, 0.38, 27.0]
-        },
-        "WorldUI": {
-          "props": "{\"name\":\"Inky\"}"
-        },
-        "Robot": {
-          "start_node": "n_3a2e0010",
-          "body_material": "materials/hunter_inky.material.json",
-          "accent_material": "materials/home_inky.material.json"
-        }
-      }
-    },
-    {
-      "id": "e_4e470003",
-      "name": "Clyde",
-      "prefab": "prefabs/hunter.prefab.json",
-      "components": {
-        "Transform": {
-          "position": [-27.0, 0.38, 27.0]
-        },
-        "WorldUI": {
-          "props": "{\"name\":\"Clyde\"}"
-        },
-        "Robot": {
-          "start_node": "n_3a2e000d",
-          "body_material": "materials/hunter_clyde.material.json",
-          "accent_material": "materials/home_clyde.material.json"
         }
       }
     }

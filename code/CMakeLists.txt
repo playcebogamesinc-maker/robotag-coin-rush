@@ -11,8 +11,8 @@ add_library(coin_rush_core STATIC
     core/maze.cpp
     core/coins.hpp
     core/coins.cpp
-    core/hunters.hpp
-    core/hunters.cpp
+    core/bot.hpp
+    core/bot.cpp
     core/markers.hpp
     core/markers.cpp
 )

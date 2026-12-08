@@ -1,9 +1,0 @@
-{
-  "type": "material",
-  "version": 2,
-  "base_color": [0.1, 0.85, 0.9],
-  "roughness": 0.35,
-  "outline": 3.0,
-  "outline_color": [0.1, 0.85, 0.9],
-  "rim_light": 0.6
-}

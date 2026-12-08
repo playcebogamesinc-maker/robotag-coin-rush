@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-Coin Rush is a Robotag game (game id `coin_rush`): a single-player, offline Pac-Man on
-RoboTag's rails. It is its own product in its own repo (`robotag-coin-rush`), cloned into the
+Coin Rush is a Robotag game (game id `coin_rush`): a single-player, offline coin race on
+RoboTag's rails, you against one bot (Dec 8 2026; it was a Pac-Man chase before). It is its own product in its own repo (`robotag-coin-rush`), cloned into the
 engine checkout at `games/coin-rush/`, so the engine's rules and skills apply: read
 `../../AGENTS.md` and use the skills in `../../.claude/skills/`. Start with
 `engine-api-for-games` (what game code may use) and `write-game-code` (code, schemas, tests),
@@ -20,25 +20,25 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 
 - `coin_rush.rtproject`: name, start scene, `"game": "coin_rush"`, app id `com.playcebo.coinrush`, launcher icon `content/app/icon.png`.
 - `content/`: scenes, materials, robots, settings, `ui/` (paths in documents are relative to it).
-- `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots|platforms>.layer.json`;
-  `content/prefabs/`: coin, robot, hunter, platform, ceiling / junction lights (`docs/scene.md`).
+- `content/scenes/main.scene.json` + layer files `main.<maze|scenery|lights|robots|coins>.layer.json`;
+  `content/prefabs/`: coin, robot, bot, menu bot, platform (unused since Dec 8), ceiling / junction lights (`docs/scene.md`).
   Python tools read the scene with its layers via `tools/scene_file.py`.
 - `content/settings/quality.json`: quality profiles and perf budgets (`rt perf`, CI).
 - `code/`: the game's C++ (`rt_add_game(coin_rush ...)`), built with the engine; tests run in
   ctest (`-L game:coin_rush`).
-- `code/core/coins.hpp`: the platform buttons (once coins, names kept) along the rails, lighting them, levels and score (`docs/coins.md`, `docs/platforms.md`).
-- `code/core/coin_rush.cpp`: the `Run` system: run flow (menu with the follow camera behind a hidden menu bot, play, pause, results), the `run` UI model and requests (`docs/run-flow.md`).
-- `code/core/hunters.hpp`: the hunters' brains: targets, exit choice, release, scatter / chase,
-  speed per level, catches (`docs/hunters.md`).
-- `schemas/coin_rush.schema`: the game's components (`MazeSpot`: hunter homes, player spawns).
-- `code/core/markers.hpp`: the hunter markers' maths: rail distances, walls hiding hunters, directions, danger (`docs/markers.md`); badges in `content/ui/markers.tsx`.
+- `code/core/coins.hpp`: the coins along the rails, which are still out, who wins (`docs/coins.md`).
+- `code/core/coin_rush.cpp`: the `Run` system: run flow (menu with the follow camera behind a hidden menu bot, the race, pause, results), you and the bot taking coins, wins in a row (engine save data), the `run` UI model and requests (`docs/run-flow.md`).
+- `code/core/bot.hpp`: the bot opponent's brain: coins per rail, look-ahead over the next legs,
+  exit choice, its speed share (`docs/gameplay.md` "The bot").
+- `schemas/coin_rush.schema`: the game's components (`MazeSpot`: corner homes (the bot waits at one on the menu), player spawns).
+- `code/core/markers.hpp`: the bot marker's maths (names from the hunters): rail distances, walls hiding it, directions (`docs/markers.md`); the badge in `content/ui/markers.tsx`.
 - `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.
 - `tools/maze_layout.py`: the maze layout as ASCII -> rt commands (`docs/maze.md`).
 - `tools/environment.py`: the level look (a dark spaceship interior from basic shapes; ceiling strips in the round colour) -> `content/models/env/*.glb`, materials, the scenery + lights layers (`docs/environment.md`).
 - `tools/textures.py`: the wall panel, floor plate and hazard textures + normal maps -> `content/textures/env/*.png`.
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
-- `tools/platform.py`: the platform buttons that replace the coins (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
-- `tools/platform_layout.py`: places the platforms in the scene (layer `platforms`, prefab instances); the game only recolours them (`docs/platforms.md`).
+- `tools/platform.py`: the platform buttons that replaced the coins Dec 1-8 2026 (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
+- `tools/coin_layout.py`: places the coins in the scene (layer `coins`, prefab instances, 119, odd = no draw); the game hides taken ones (`docs/coins.md`).
 - `tools/robot_sounds.py`, `tools/music.py`, `tools/ui_sounds.py`, `tools/ambience.py`: robot sounds, music + stingers, the UI tick, the ship hum (`docs/feel.md`).
 - `tools/moment_fx.py`: the catch, round-clear and win effects (`docs/feel.md`); `content/ui/audio.tsx` plays music and stingers from the run model.
 - `tools/menu_bot_model.py`: the no-shadow robot model for hidden robots (a triangle 3 m under the floor) -> `content/robots/menu_bot.gltf` (`docs/run-flow.md`).
@@ -59,6 +59,11 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 | 6d | Level look: dark near-future spaceship interior (Vlad's concept C, Dec 1 2026): panels, steel frames, ceiling lamp strips in the round colour | built: `docs/environment.md`; the cast light follows the round once engine request #18 lands |
 | 7 | Playtest and tune on a phone | |
 | 8 | Sandbox feel and the spaceship look (engine M27-M35): robot sounds and effects, moments, camera shots, music, UI polish, glow materials; no gameplay change | built Dec 3 2026: `docs/polish-plan.md` (S0-S10), `docs/feel.md`; phone check (S9) with Vlad |
+
+**Coin race (Dec 8 2026, Vlad):** coins back, hunters removed, you vs one bot; all coins taken
+-> more coins wins. R1 gameplay in today's look (built: `docs/gameplay.md`), R2 the Park circuit
+environment from the engine's `style/` (concept A, chosen Dec 8), R3 feel and tuning. Milestones
+3, 4 and 6 above describe the earlier chase game.
 
 Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws); P0 zones and P1 badges done, phone numbers pending.
 

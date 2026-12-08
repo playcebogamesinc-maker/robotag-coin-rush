@@ -1,14 +1,11 @@
 #pragma once
 
-// Platforms and levels (docs/gameplay.md "Coins, levels and scoring", docs/platforms.md): the
-// coins became platform buttons (Vlad, Dec 1 2026). Platforms line every rail of the maze at
-// even spacing, the player lights them up by driving over them, and once all are lit they go
-// dark and the next level (round) starts, where they light up in a new colour and are worth
-// twice as much. Clearing level 5 wins the run. The code keeps the coin names ("coin" = one
-// platform spot). No scene or graphics here: the run (coin_rush.cpp) puts the platforms in the
-// scene and feeds the player's position in.
+// The coins of a race (docs/gameplay.md "Coins", docs/coins.md): coins line every rail of the
+// maze at even spacing; you and the bot drive through them, whoever reaches a coin first takes
+// it and it is gone. When the last coin is taken the race is over: more coins wins (Vlad,
+// Dec 8 2026). No scene or graphics here: the run (coin_rush.cpp) puts the coins in the scene
+// and feeds the robots' positions in.
 
-#include <array>
 #include <string>
 #include <vector>
 
@@ -18,48 +15,20 @@
 
 namespace coin_rush {
 
-// Metres between platforms along a rail in coin_spots (each rail gets a whole number of them, as
-// close to this as fits). The game uses the platforms placed in the editor
-// (tools/platform_layout.py lays them out with the same rule and spacing; Vlad, Dec 1 2026).
+// Metres between coins along a rail in coin_spots (each rail gets a whole number of them, as
+// close to this as fits). The game uses the coins placed in the editor (tools/coin_layout.py
+// lays them out with the same rule and spacing).
 inline constexpr float kCoinSpacing = 2.5f;
-// Platforms sit on the track where the wheel rides (rails::ride_height): their origin is the
-// groove floor (tools/platform.py).
-inline constexpr float kCoinHeight = 0.0f;
-// Platforms stay this far past the end of a junction's curves (the node's junction_radius: a
+// Coins hover this far above the track where the wheel rides (rails::ride_height).
+inline constexpr float kCoinHeight = 0.5f;
+// Coins stay this far past the end of a junction's curves (the node's junction_radius: a
 // 90 degree turn leaves each arm that far from the node), so none sits on a junction or its
-// entrance (Vlad, Dec 1 2026): half a platform (0.3 m) + a small gap.
+// entrance.
 inline constexpr float kJunctionGap = 0.5f;
-// A platform lights up when the player robot is this close to its middle (on the ground plane).
+// A robot takes a coin when it is this close to the coin's middle (on the ground plane).
 inline constexpr float kPickupRadius = 1.0f;
-// The platforms' glow while off (content/materials/, tools/platform.py).
-inline constexpr const char* kPlatformOff = "materials/platform_off.material.json";
 
-struct Level {
-    int points;            // Per coin.
-    const char* colour;    // As the design names it.
-    const char* material;  // The lit platforms' glow material (content/).
-    const char* effect;    // Played where a platform lights up (content/fx/<effect>.fx.json).
-    float light[3];        // Linear RGB of the light the lit platforms and the ceiling cast.
-};
-
-// The five levels of a run, in order.
-inline constexpr std::array<Level, 5> kLevels = {{
-    {1, "yellow", "materials/platform_yellow.material.json", "platform_yellow", {1.0f, 0.78f, 0.22f}},
-    {2, "green", "materials/platform_green.material.json", "platform_green", {0.3f, 1.0f, 0.45f}},
-    {4, "blue", "materials/platform_blue.material.json", "platform_blue", {0.3f, 0.55f, 1.0f}},
-    {8, "red", "materials/platform_red.material.json", "platform_red", {1.0f, 0.32f, 0.16f}},
-    {16, "violet", "materials/platform_violet.material.json", "platform_violet", {0.78f, 0.4f, 1.0f}},
-}};
-
-// The ceiling lamp strips (tools/environment.py, docs/environment.md): the entities whose mesh
-// is in this folder glow in the round's colour, like the platforms (Vlad, Dec 1 2026).
-inline constexpr const char* kCeilingLightsFolder = "models/env/ceiling_lights/";
-// The strips' material for a level: materials/env/ceiling_light_<colour>.material.json.
-inline std::string ceiling_material(const Level& level) {
-    return std::string("materials/env/ceiling_light_") + level.colour + ".material.json";
-}
-
-// Where a platform sits: `s` metres along rail `rail`, at `position` (world, on the rail),
+// Where a coin sits: `s` metres along rail `rail`, at `position` (world, over the rail),
 // facing along the rail (`forward`, the direction of travel).
 struct CoinSpot {
     std::string rail;
@@ -74,35 +43,32 @@ float end_clearance(const rails::RailGraph& graph, const std::string& node_id);
 std::vector<CoinSpot> coin_spots(const rails::RailGraph& graph, float ride_height = 0.0f,
                                  float spacing = kCoinSpacing);
 
-// The coins of one run: which are still out, the level and the score.
+// The coins of one race: which are still out.
 class CoinBoard {
 public:
     explicit CoinBoard(std::vector<CoinSpot> spots);
 
-    struct Pickup {
-        std::vector<int> taken;  // Coins picked up by this move (indices into spots()).
-        int points = 0;          // What they were worth.
-        bool level_cleared = false;  // The last coin of a level went: the next level started
-                                     // (all coins back) or, after level 5, the run is won.
-    };
-    // The player robot is at `position`: picks up every coin in reach. Does nothing once won.
-    Pickup collect(const glm::vec3& position);
+    // A robot is at `position`: takes every coin still out within reach; returns them
+    // (indices into spots()).
+    std::vector<int> collect(const glm::vec3& position);
 
     const std::vector<CoinSpot>& spots() const { return spots_; }
+    const std::vector<bool>& out_flags() const { return out_; }
     bool out(int coin) const { return out_[static_cast<size_t>(coin)]; }
+    int total() const { return static_cast<int>(spots_.size()); }
     int left() const { return left_; }
-    int level() const { return level_; }  // 1..5.
-    const Level& level_info() const { return kLevels[static_cast<size_t>(level_ - 1)]; }
-    int score() const { return score_; }
-    bool won() const { return won_; }
+    bool done() const { return !spots_.empty() && left_ == 0; }  // The race is over.
 
 private:
     std::vector<CoinSpot> spots_;
     std::vector<bool> out_;
     int left_ = 0;
-    int level_ = 1;
-    int score_ = 0;
-    bool won_ = false;
 };
+
+// Who won a finished race: you, with more coins than the bot (an odd number of coins can't
+// tie; a tie counts as a loss).
+inline bool you_win(int your_coins, int bot_coins) {
+    return your_coins > bot_coins;
+}
 
 }  // namespace coin_rush

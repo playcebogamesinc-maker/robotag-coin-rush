@@ -1,11 +1,11 @@
 // Coin Rush's game UI, from the game code's "run" model (code/core/coin_rush.cpp) and back to
 // it with requests ("play", "pause", "resume", "menu"). The run flow (docs/run-flow.md): the menu
-// (the follow camera roams the deck behind your invisible robot; best score, "Tap to play") ->
-// play at once (HUD: round per cent, next turn, pause) <-> pause -> results (Caught! / Cleared!, score, best, Play again, Menu). Hunter badges
-// show where the four hunters are: on the screen edges when off screen, over the robots when on
-// screen (markers.tsx, docs/markers.md). The look is style.tsx (Dec 3 2026: smoked glass, white,
-// the round's colour). Built by `rt ui build games/coin-rush` (the editor rebuilds it on save).
-// Skill: add-ui-screen.
+// (the follow camera roams the maze behind a hidden robot; wins in a row, "Tap to play") ->
+// the race at once (HUD: you vs the bot, next turn, pause) <-> pause -> results (You win / You
+// lose, the coins, wins in a row, Play again, Menu). The bot's badge shows where it is: on the
+// screen edge when off screen, over the robot when on screen (markers.tsx, docs/markers.md).
+// The look is style.tsx (smoked glass, white, your blue and the bot's orange). Built by
+// `rt ui build games/coin-rush` (the editor rebuilds it on save). Skill: add-ui-screen.
 import { mount, setCameraFrame, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
 import { GameAudio } from "./audio";
 import { Hud } from "./hud";
@@ -15,24 +15,24 @@ import { PauseMenu, Results, StartScreen } from "./screens";
 declare module "@robotag/ui" {
     interface Models {
         run: {
-            score: number;
-            level: number;
-            coins_left: number; // Platforms still dark this round (code names kept).
-            won: boolean; // The last platform of round 5 is lit: Cleared!
-            caught: boolean; // A hunter touched the player: Caught!
-            caught_by: string;
-            hunters: number;
             phase: "menu" | "playing" | "paused" | "over";
-            best: number; // Best score so far.
-            new_best: boolean; // This run beat it (results).
+            you: number; // Coins you have taken this race.
+            bot: number; // Coins the bot has taken.
+            coins: number; // Coins in the race (odd: no draw).
+            coins_left: number; // Coins still out.
+            won: boolean; // The race is over and you have more (results).
+            has_bot: boolean; // The scene has a bot.
+            streak: number; // Races won in a row (saved on the device).
+            best_streak: number; // The most ever.
+            new_best: boolean; // This win set a new most (results).
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.
-            spawn: string; // The node this run started on.
-            platforms: number; // Platforms in the maze (every round lights all of them).
+            spawn: string; // The node you started this race on.
+            bot_spawn: string; // ...and the bot.
         };
     }
 }
 
-// Badges over the hunters on screen (WorldUI view "hunter_tag" on content/prefabs/hunter), in play.
+// The badge over the bot on screen (WorldUI view "hunter_tag" on content/prefabs/bot), in play.
 function HunterTags() {
     const run = useModel("run");
     return (
@@ -41,7 +41,7 @@ function HunterTags() {
         </Show>
     );
 }
-// The HUD covers a thin strip at the top (round per cent, next turn, pause): the follow camera
+// The HUD covers a thin strip at the top (the race, next turn, pause): the follow camera
 // keeps the robot in the rest of the screen (engine M34 framing box).
 setCameraFrame({ top: 0.1 });
 
