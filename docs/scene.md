@@ -16,7 +16,7 @@ file next to it:
 | `maze` | `main.maze.layer.json` | Floor (the valley floor), Railway, homes and spawns (`tools/track_layout.py`) |
 | `scenery` | `main.scenery.layer.json` | the retro arcade valley: neon track deck, pillars, merged prop models (`tools/environment.py`, [environment.md](environment.md)) |
 | `robots` | `main.robots.layer.json` | Player, Bot, Menu Bot |
-| `coins` | `main.coins.layer.json` | the 169 coins (`tools/coin_layout.py`) |
+| `coins` | `main.coins.layer.json` | the 147 coins (`tools/coin_layout.py`) |
 
 In the editor, **Window > Layers**: the eye hides a layer in the Scene view (e.g. hide
 `scenery` to see the maze and rails), the lock stops clicks picking

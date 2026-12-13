@@ -8,7 +8,7 @@ and where to change them.
 
 ## How it plays
 
-- **Coins line every rail.** 169 coins, about 2.5 m apart along each rail, the end ones past the
+- **Coins line every rail.** 147 coins, about 2.5 m apart along each rail, the end ones past the
   junction curves (junction radius + 0.5 m), 0.5 m over the track (along the rail's up on
   slopes; the tool follows the curves as the engine bakes them, `tools/rail_curves.py`). They are placed in the
   editor: layer `coins` (`content/scenes/main.coins.layer.json`, instances of
@@ -16,7 +16,7 @@ and where to change them.
   (rerun to start the layout over; move, add or delete coins in the editor as you like, keeping
   the count odd so there is no draw).
 - **Pickup.** A robot within 1 m of a coin (on the ground plane) and within 1.5 m of its height
-  (`kPickupHeight`: the skyway's coins are right over a lower rail's) takes it: you or the bot,
+  (`kPickupHeight`: for a rail passing over another) takes it: you or the bot,
   whoever is first (you on the same tick). The coin's mesh goes, `platform_yellow` (a burst)
   and the blip play where it was (yours `coin_pickup_<step>`, the bot's `coin_pickup_bot`).
 - **The end.** When the last coin is taken the race is over: more coins wins (`you_win`).

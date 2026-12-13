@@ -6,32 +6,35 @@ and how to change it.
 
 ## Layout
 
-The retro arcade valley (Vlad, Dec 8 2026: "rails not in a square or other geometrical shape,
-more free, play with the height, a little bit bigger"). About 84 x 84 m (the grid was 54 x 54),
-north (-z) at the top. 9 junctions, 14 rails, 549 m of rail, every rail a smooth curve.
+The retro arcade valley, second layout (Vlad, Dec 13 2026: "more intersections, some rails are
+too long and the player doesn't need to make a decision; don't make them too short"; and "the
+robot leans left right left right on a straight rail"). About 80 x 80 m, north (-z) at the top.
+19 junctions, 32 rails, 656 m of rail; rails 12-25 m long, so a decision every 1.5-2.5 s at
+full speed (the first layout: 9 junctions, rails 25-83 m).
 
 ```
-            B (4 m up) ------------ C (4 m up)
-          /    \  skyway            /    \
-        A        \  (7 m over H-I)  /      D
-        | \       \               /      / |
-        |  H -------\---------- I -------  |
-        | /           \       / | \        |
-        G               \   /   |   \      |
-          \               F --- E ------- /
+          N1 ------- N2 (3.5 m) ------- N3 (3 m)
+        /    \          |              /       \
+     N10 ---- M1 ------ M2 (2.5) ----- M3 (1) ---- N4
+      |        |          |             |          |
+      |       W0 ------- C0 (2.5) ---- E0          |
+      |        |          |             |          |
+     N9 ----- M4 ------- M5 ---------- M6 ------- N5
+        \    /           |              \      /
+          N8 (2.5 m) ---- N7 ------------- N6
 ```
 
 | Rule | How |
 |---|---|
 | Loops, no dead ends | Every port has a rail; every way into a junction has a way out (`check_maze`). |
-| Free-flowing | Rails leave each junction along its ports (the node is turned to fit) and bend on the way (`bend`). No grid, no mirror. Tightest bend 6.4 m (engine limit 2 m). |
-| Heights | B and C sit 4 m up (ramps up to 18%); the skyway B-F climbs to 9 m and crosses 7 m over H-I (25% at its steepest); the B-C and D-E rails have small humps. Robots keep their speed on slopes. |
-| Junctions | Turn radius 4 m (the engine default; the grid used 2). T junctions = a straight pair + a branch at 90 degrees, I is an X. |
-| Bigger level | 549 m of rail (414 before), rails 25-83 m long. Driving every rail without a premove takes under 150 s in the test. |
-| Places | Four homes (MazeSpot roles from the old hunters: the bot waits at `blinky` = C on the menu) and four spawns H, I, G, D (`spawn`); the bot starts on the spawn farthest from you. |
+| Smooth rails | Every rail leaves its ports straight for 4 m (the junction curves), then is a biarc: at most two steady arcs (radius 15 m or more), a dead straight line where the ports face each other. Knots every 2 m carry the exact direction (rotated knots), so the engine's curve follows it with no wobble between knots; before, knots every 6 m with guessed directions made the curve's bend jump at every knot and the robot leaned left-right on the straights (sideways pull up to 14 m/s², now 5 at most and steady). |
+| Junctions | Ten T junctions on a round outer ring (their branch leaves toward its rail, 50-130 degrees from the through line), six X junctions round the inner square, three on its middle lines (C0 is an X). Turn radius 4 m. Node positions were fitted so the rails need as little S-bending as possible. |
+| Heights | The north (N2 3.5 m, N3 3 m), the middle (M2, C0 2.5 m, M3 1 m) and a hill in the south-west (N8 2.5 m); ramps up to 24% at their steepest. Pillars every 7 m under raised decks. No rail crosses over another. |
+| Places | Four homes (MazeSpot roles from the old hunters: the bot waits at `blinky` = N3 on the menu) and five spawns C0, W0, E0, M1, M6 (`spawn`); the bot starts on the spawn farthest from you. |
+| Coins | 147 (every 2.5 m, odd). |
 
 Rails crossing over each other: coins are only taken within 1.5 m of height (`kPickupHeight`),
-so driving under the skyway takes nothing up there, and the bot's coin routes match coins to
+so a rail passing under another (none in this layout) takes nothing up there, and the bot's coin routes match coins to
 rails in 3D.
 
 Places are `MazeSpot` components (`schemas/coin_rush.schema`) on entities named `Home Blinky`
@@ -41,8 +44,8 @@ rule at start.
 
 ## Change it
 
-Edit `NODES` (x, z, height), `RAILS` (from, to, bend, hump), `HOMES`, `SPAWNS`, `START` in
-`tools/track_layout.py`, then:
+Edit `NODES` (x, z, height), `RAILS` (from, to, waypoints (unused), hump), `HOMES`, `SPAWNS`,
+`START` in `tools/track_layout.py` (`PLAN=plan.png` draws a top view, needs matplotlib), then:
 
 ```
 python3 games/coin-rush/tools/track_layout.py games/coin-rush     # rails, spots, robots, camera
@@ -52,8 +55,8 @@ build/linux/bin/Debug/rt validate games/coin-rush
 ctest --test-dir build/linux -C Debug -L game:coin_rush --output-on-failure
 ```
 
-`track_layout.py` writes `main.rails.json` itself (knots every ~6 m along each curve; the
-engine's auto-smooth curve runs through them) and prints each rail's length, tightest bend and
+`track_layout.py` writes `main.rails.json` itself (rotated knots every ~2 m along each path,
+so the engine's curve is the path) and prints each rail's length, tightest bend and
 steepest slope. The Python tools read the rails through `tools/rail_curves.py`, a copy of the
 engine's rail bake (`modules/rails/core/rail_bake.cpp`), so coins, the deck and the pillars sit
 exactly on the rails the engine draws. Moving a node in the editor is fine too: rerun

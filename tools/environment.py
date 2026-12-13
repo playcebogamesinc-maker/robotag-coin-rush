@@ -56,7 +56,10 @@ PAD = 4.3            # Junction pad radius (the junction curves with radius 4 st
 PILLAR_EVERY = 7.0   # Metres between pillars where the deck is up.
 CAMERA_CLEAR = 3.0   # Nothing tall closer to a rail than this.
 TEXELS = 4.0         # Lightmap detail.
-STEP = 0.75          # Deck mesh: metres per segment along a rail.
+STEP = 0.75          # Deck mesh: metres per segment along a rail...
+PIECE = 3            # ...and segments per separate piece (see deck_for).
+NEAR = 8.0           # Props whose middle is this close to a rail go in small models that can fade.
+CELL = 8.0           # Their models: one per CELL x CELL metres (the engine fades models up to 16 m).
 
 rnd = random.Random(SEED)
 C = {k: srgb(v) for k, v in {
@@ -117,6 +120,17 @@ def clear(x, z, r):
 chunks = {}  # name -> Mesh
 
 
+def near(kind, x, z, far_chunk):
+    """The model a prop goes in: near a rail, a small one per CELL (the engine fades a model
+    standing between the follow camera and the robot, but only one up to 16 m across); further
+    out, `far_chunk` (big merged models, fewer draws)."""
+    if rail_distance(x, z) >= NEAR:
+        return far_chunk
+    ix, iz = int(math.floor(x / CELL)), int(math.floor(z / CELL))
+    tag = lambda v: ("p" if v >= 0 else "m") + str(abs(v))
+    return f"{kind}_c{tag(ix)}{tag(iz)}"
+
+
 def add(chunk, mesh, offset=(0, 0, 0), rot=0.0, scale=1.0):
     s = scale if isinstance(scale, (list, tuple)) else (scale, scale, scale)
     chunks.setdefault(chunk, Mesh()).add(mesh, offset=offset, rot=rot_y(rot), scale=s)
@@ -138,21 +152,32 @@ def deck_for(curve, rows):
     for s, p, t, up in inside:
         side = side_of(t)
         frames.append((s, p - up * DECK_DROP, side, up))
-    for (s0, a, sa, ua), (s1, b, sb, ub) in zip(frames, frames[1:]):
-        top = lambda q, sd, o: q + sd * o
+    # The deck and its edges come in short pieces (PIECE segments each), every other one a few
+    # millimetres lower and narrower: no corner is shared, so the engine's camera sees a row of
+    # small boxes along the rail, not one box over a whole ramp (which it takes for a roof and
+    # pulls the follow camera in under it).
+    def piece(j):
+        return 0.004 if (j // PIECE) % 2 else 0.0
+    for j, ((s0, a, sa, ua), (s1, b, sb, ub)) in enumerate(zip(frames, frames[1:])):
+        o = piece(j)
+        a, b = a - ua * o, b - ub * o
+        half = DECK_HALF - o
+        top = lambda q, sd, w: q + sd * w
         # Top, both sides, bottom.
-        deck.quad(top(a, sa, -DECK_HALF), top(b, sb, -DECK_HALF), top(b, sb, DECK_HALF), top(a, sa, DECK_HALF),
+        deck.quad(top(a, sa, -half), top(b, sb, -half), top(b, sb, half), top(a, sa, half),
                   C["deck"], out=tuple(ua))
         for k in (-1, 1):
-            a0, b0 = a + sa * k * DECK_HALF, b + sb * k * DECK_HALF
+            a0, b0 = a + sa * k * half, b + sb * k * half
             deck.quad(a0, b0, b0 - ub * DECK_DEPTH, a0 - ua * DECK_DEPTH, C["deck_side"], out=tuple(sa * k))
-        deck.quad(a - sa * DECK_HALF - ua * DECK_DEPTH, a + sa * DECK_HALF - ua * DECK_DEPTH,
-                  b + sb * DECK_HALF - ub * DECK_DEPTH, b - sb * DECK_HALF - ub * DECK_DEPTH,
+        deck.quad(a - sa * half - ua * DECK_DEPTH, a + sa * half - ua * DECK_DEPTH,
+                  b + sb * half - ub * DECK_DEPTH, b - sb * half - ub * DECK_DEPTH,
                   C["deck_bottom"], out=tuple(-ua))
     edge = [f for f in frames if neon_rows and neon_rows[0][0] - 1e-6 <= f[0] <= neon_rows[-1][0] + 1e-6]
-    for (s0, a, sa, ua), (s1, b, sb, ub) in zip(edge, edge[1:]):
+    for j, ((s0, a, sa, ua), (s1, b, sb, ub)) in enumerate(zip(edge, edge[1:])):
+        o = piece(j)
+        a, b = a - ua * o, b - ub * o
         for k in (-1, 1):
-            o0, o1 = k * DECK_HALF, k * (DECK_HALF - EDGE)
+            o0, o1 = k * (DECK_HALF - o), k * (DECK_HALF - EDGE - o)
             h = EDGE_HEIGHT
             neon.quad(a + sa * o0 + ua * h, b + sb * o0 + ub * h, b + sb * o1 + ub * h, a + sa * o1 + ua * h,
                       C["neon"], out=tuple(ua))
@@ -356,12 +381,12 @@ def free(x, z, r):
 
 for k in range(520):
     x, z = rnd.uniform(-78, 78), rnd.uniform(-78, 78)
-    near = abs(x) < 52 and abs(z) < 52
-    w = rnd.uniform(1.5, 3.5) if near else rnd.uniform(2.5, 7.0)
+    near_middle = abs(x) < 52 and abs(z) < 52
+    w = rnd.uniform(1.5, 3.5) if near_middle else rnd.uniform(2.5, 7.0)
     if not free(x, z, w):
         continue
-    h = rnd.uniform(0.8, 3.0) if near else rnd.uniform(3.0, 12.0)
-    chunk = "rocks_" + quadrant(x, z) if near else f"far_{sector(x, z)}"
+    h = rnd.uniform(0.8, 3.0) if near_middle else rnd.uniform(3.0, 12.0)
+    chunk = near("rocks", x, z, "rocks_" + quadrant(x, z)) if near_middle else f"far_{sector(x, z)}"
     add(chunk, rock(w, h, top=rnd.random() < 0.7), (x, 0, z), rnd.uniform(0, 360))
     placed.append((x, z, w))
     if rnd.random() < 0.35 and w > 2.5:
@@ -370,7 +395,7 @@ n = 0
 while n < 45:
     x, z = rnd.uniform(-56, 56), rnd.uniform(-56, 56)
     if free(x, z, 1.0):
-        add("palms_" + quadrant(x, z), palm(rnd.uniform(4.5, 7)), (x, 0, z), rnd.uniform(0, 360))
+        add(near("palms", x, z, "palms_" + quadrant(x, z)), palm(rnd.uniform(4.5, 7)), (x, 0, z), rnd.uniform(0, 360))
         placed.append((x, z, 1.0))
         n += 1
 # Glowing cubes (pink / magenta / yellow), lit on top.
@@ -383,8 +408,8 @@ while n < 22:
         cube, lit = Mesh(), Mesh()
         cube.box((0, s / 2, 0), (s, s, s), shade(col, 0.55), top=shade(col, 0.8))
         lit.box((0, s + 0.01, 0), (s * 0.6, 0.02, s * 0.6), C["white"])
-        add("rocks_" + quadrant(x, z), cube, (x, 0, z), yaw)
-        add("glow_" + quadrant(x, z), lit, (x, 0, z), yaw)
+        add(near("rocks", x, z, "rocks_" + quadrant(x, z)), cube, (x, 0, z), yaw)
+        add(near("glow", x, z, "glow_" + quadrant(x, z)), lit, (x, 0, z), yaw)
         placed.append((x, z, s))
         n += 1
 # Arcade cabinets in little rows, screens facing the track.
@@ -395,8 +420,8 @@ for gx, gz in ((-28, 14), (30, -8), (2, 24), (-30, -10), (26, 26)):
             continue
         body, screen = arcade_cabinet(rnd.choice([C["pink"], C["cyan"], C["neon"]]))
         yaw = 180.0 if rail_distance(x, z + 3) < rail_distance(x, z - 3) else 0.0
-        add("rocks_" + quadrant(x, z), body, (x, 0, z), yaw)
-        add("glow_" + quadrant(x, z), screen, (x, 0, z), yaw)
+        add(near("rocks", x, z, "rocks_" + quadrant(x, z)), body, (x, 0, z), yaw)
+        add(near("glow", x, z, "glow_" + quadrant(x, z)), screen, (x, 0, z), yaw)
         placed.append((x, z, 0.7))
 # Pixel-art signs round the valley, facing the middle.
 for x, z, art, col in ((-56, -22, INVADER, C["cyan"]), (54, -38, PAD_ART, C["white"]), (-44, 50, PAD_ART, C["white"]),
@@ -407,7 +432,7 @@ for x, z, art, col in ((-56, -22, INVADER, C["cyan"]), (54, -38, PAD_ART, C["whi
     yaw = math.degrees(math.atan2(x, z))  # -Z face towards the middle.
     add(f"far_{sector(x, z)}", board, (x, 0, z), yaw)
     add("glow_" + quadrant(x, z), lit, (x, 0, z), yaw)
-# Chevrons on the outside of some bends, 3.6 m out; the checkered arch over the EF straight.
+# Chevrons on the outside of some bends, 3.6 m out; the checkered arch over the eastern straight.
 rail_ids = list(curves)
 for idx, frac in ((0, 0.5), (2, 0.55), (3, 0.5), (5, 0.45), (6, 0.5)):
     c = curves[rail_ids[idx]]
@@ -422,14 +447,14 @@ for idx, frac in ((0, 0.5), (2, 0.55), (3, 0.5), (5, 0.45), (6, 0.5)):
         continue
     board, lit = chevron_sign()
     yaw = math.degrees(math.atan2(-t[0], -t[2])) + 180  # Facing robots coming along the rail.
-    add("rocks_" + quadrant(q[0], q[2]), board, (q[0], 0, q[2]), yaw)
-    add("glow_" + quadrant(q[0], q[2]), lit, (q[0], 0, q[2]), yaw)
-c = curves[rail_ids[4]]  # E -> F, the long southern bend.
+    add(near("rocks", q[0], q[2], "rocks_" + quadrant(q[0], q[2])), board, (q[0], 0, q[2]), yaw)
+    add(near("glow", q[0], q[2], "glow_" + quadrant(q[0], q[2])), lit, (q[0], 0, q[2]), yaw)
+c = curves[rail_ids[3]]  # N4 -> N5, the eastern straight.
 p, t, _ = c.at(c.length * 0.5)
 arch, lit = flag_arch()
 yaw = math.degrees(math.atan2(-t[0], -t[2]))
-add("track_" + quadrant(p[0], p[2]), arch, (p[0], p[1] - DECK_DROP, p[2]), yaw)
-add("neon_" + quadrant(p[0], p[2]), lit, (p[0], p[1] - DECK_DROP, p[2]), yaw)
+add("rocks_arch", arch, (p[0], p[1] - DECK_DROP, p[2]), yaw)  # Their own models: they fade.
+add("glow_arch", lit, (p[0], p[1] - DECK_DROP, p[2]), yaw)
 # Waterfalls: glowing cyan sheets down two tall plateaus out west and east.
 for x, z, h in ((-64, -6, 11.0), (62, 6, 10.0)):
     add(f"far_{sector(x, z)}", rock(7.0, h), (x, 0, z))
@@ -469,6 +494,9 @@ for chunk in sorted(chunks):
     lo, hi = chunks[chunk].bounds()
     size = max(hi[i] - lo[i] for i in range(3))
     assert tris <= 5000 and size <= 200, f"{chunk}: {tris} triangles, {size:.0f} m (engine art checks)"
+    if "_c" in chunk or chunk.endswith("_arch"):
+        across = math.dist(lo, hi)
+        assert across <= 16.0, f"{chunk} is {across:.1f} m across: the engine won't fade it"
     total += tris
     material = "materials/retro/%s.material.json" % MATERIAL_OF.get(kind, "props")
     with open(path + ".import.json", "w") as f:

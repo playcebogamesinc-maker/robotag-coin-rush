@@ -25,27 +25,45 @@ from rail_curves import load_rails  # noqa: E402
 
 RAIL_Y = 0.12            # Rail centre line (the groove floor) over the ground / deck.
 JUNCTION_RADIUS = 4.0    # Engine default: smooth turns at the free-angled junctions.
-KNOT_STEP = 6.0          # Metres between knots along a rail.
-# Junctions: name -> (x, z, height of the track there). About 84 x 84 m (the old maze: 58 x 58).
+KNOT_STEP = 2.0          # Metres between knots along a rail (each with its exact direction).
+LEAD = 8.0               # Lead point out of every port (the rail bends from there)...
+STRAIGHT = 4.0           # ...but runs straight this far first (the junction curves).
+MAX_RADIUS = 16.0        # Bends: arcs of this radius where they fit...
+MIN_RADIUS = 7.0         # ...and never tighter than this.
+# Junctions (Vlad, Dec 13 2026: more decisions, rails not too long, not too short): ten on an
+# outer ring, six round a turned inner square, three on its middle lines. name -> (x, z, height).
+# The north (N2, N3) and the middle (M2, C0) are up, the south-west N8 sits on a hill.
 NODES = {
-    "A": (-32, -32, 0.0), "B": (0, -42, 4.0), "C": (34, -26, 4.0), "D": (40, 8, 0.0),
-    "E": (18, 40, 0.0), "F": (-18, 38, 0.0), "G": (-42, 4, 0.0), "H": (-16, -4, 0.0),
-    "I": (16, 4, 0.0),
+    "N1": (-19, -33, 0.0), "N2": (4, -40, 3.5), "N3": (27, -32, 3.0), "N4": (39, -10, 0.0),
+    "N5": (35, 15, 0.0), "N6": (19, 34, 0.0), "N7": (-4, 40, 0.0), "N8": (-26, 31, 2.5),
+    "N9": (-39, 10, 0.0), "N10": (-36, -15, 0.0),
+    "M1": (-17, -17, 0.0), "M2": (4, -17, 2.5), "M3": (22, -13, 1.0),
+    "M4": (-21, 13, 0.0), "M5": (-3, 17, 0.0), "M6": (17, 18, 0.0),
+    "W0": (-17, -4, 0.0), "C0": (1, 0, 2.5), "E0": (18, 4, 0.0),
 }
-# Rails: (from, to, bend, hump). bend pushes the middle sideways (m), hump lifts it (m).
+# Rails: (from, to, waypoints the rail bends round (x, z), hump in metres). Straight between
+# waypoints, arcs at them: a straight rail runs dead straight, a bend is one steady curve.
 RAILS = [
-    ("A", "B", 5.0, 0.0), ("B", "C", 4.0, 1.0), ("C", "D", 5.0, 0.0), ("D", "E", 6.0, 1.0),
-    ("E", "F", -5.0, 0.0), ("F", "G", 6.0, 0.0), ("G", "A", 5.0, 0.0),
-    ("A", "H", -3.0, 0.0), ("G", "H", 3.0, 0.0), ("H", "I", -3.0, 0.0),
-    ("C", "I", 3.0, 0.0), ("D", "I", -2.0, 0.0), ("E", "I", 3.0, 0.0),
-    ("B", "F", 4.0, 5.0),  # The skyway: over the middle on pillars, 7 m above H-I.
+    # The outer ring (corners swept round without a junction).
+    ("N1", "N2", [], 0.0), ("N2", "N3", [], 0.0), ("N3", "N4", [], 0.0),
+    ("N4", "N5", [], 0.0), ("N5", "N6", [], 0.0), ("N6", "N7", [], 0.0),
+    ("N7", "N8", [], 0.0), ("N8", "N9", [], 0.0), ("N9", "N10", [], 0.0),
+    ("N10", "N1", [], 0.0),
+    # Spokes from the ring in.
+    ("N1", "M1", [], 0.0), ("N10", "M1", [], 0.0), ("N2", "M2", [], 0.0), ("N3", "M3", [], 0.0),
+    ("N4", "M3", [], 0.0), ("N5", "M6", [], 0.0), ("N6", "M6", [], 0.0), ("N7", "M5", [], 0.0),
+    ("N8", "M4", [], 0.0), ("N9", "M4", [], 0.0),
+    # The inner square and its middle lines.
+    ("M1", "M2", [], 0.0), ("M2", "M3", [], 0.0), ("M4", "M5", [], 0.0), ("M5", "M6", [], 0.0),
+    ("M1", "W0", [], 0.0), ("W0", "M4", [], 0.0), ("M3", "E0", [], 0.0), ("E0", "M6", [], 0.0),
+    ("M2", "C0", [], 0.0), ("C0", "M5", [], 0.0), ("W0", "C0", [], 0.0), ("C0", "E0", [], 0.0),
 ]
 # The run's places (MazeSpot roles; the names come from the old chase game's hunters).
-HOMES = {"blinky": "C", "pinky": "A", "inky": "E", "clyde": "F"}  # The bot waits at blinky's.
-SPAWNS = ["H", "I", "G", "D"]   # Player spawns (the bot starts on the one farthest from you).
-START = "H"                     # The player's start in the editor.
-NODE_ID = "n_8e70{:04x}"
-EDGE_ID = "r_8e70{:04x}"
+HOMES = {"blinky": "N3", "pinky": "N10", "inky": "N6", "clyde": "N8"}  # The bot waits at blinky's.
+SPAWNS = ["C0", "W0", "E0", "M1", "M6"]  # Player spawns (the bot starts on the one farthest from you).
+START = "C0"                    # The player's start in the editor.
+NODE_ID = "n_8e71{:04x}"
+EDGE_ID = "r_8e71{:04x}"
 SPOT_ID = "e_3a2e{:04x}"
 
 
@@ -62,18 +80,127 @@ def angdiff(a, b):
     return (a - b + 180) % 360 - 180
 
 
+PROBLEMS = []
+
+
+def fillet_path(pts, keep_first, keep_last):
+    """A polyline turned into straights and arcs: (kind, data) pieces and the 2D samples every
+    0.05 m (position, unit direction). The first / last `keep` metres stay straight."""
+    pts = [np.array(p, float) for p in pts]
+    n = len(pts)
+    seg = [np.linalg.norm(pts[i + 1] - pts[i]) for i in range(n - 1)]
+    avail = []  # Metres each corner may cut from each side.
+    corners = []
+    for i in range(1, n - 1):
+        a, b = pts[i] - pts[i - 1], pts[i + 1] - pts[i]
+        a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+        turn = math.atan2(a[0] * b[1] - a[1] * b[0], float(np.dot(a, b)))
+        before = seg[i - 1] - (keep_first if i == 1 else seg[i - 1] / 2)
+        after = seg[i] - (keep_last if i == n - 2 else seg[i] / 2)
+        if abs(turn) < 1e-4:
+            corners.append(None)
+            continue
+        cut = min(before, after if i == n - 2 else seg[i] / 2)
+        cut = min(before, after)
+        r = min(MAX_RADIUS, cut / math.tan(abs(turn) / 2))
+        if r < MIN_RADIUS - 1e-6:
+            PROBLEMS.append(f"bend at ({pts[i][0]:.0f}, {pts[i][1]:.0f}): only room for radius {r:.1f} m")
+            r = max(r, 0.5)
+        d = r * math.tan(abs(turn) / 2)
+        corners.append((pts[i] - a * d, pts[i] + b * d, a, b, r, turn))
+    out = []
+    pos = pts[0]
+    for i in range(1, n):
+        c = corners[i - 1] if i < n - 1 else None
+        end = c[0] if c else pts[i]
+        L = np.linalg.norm(end - pos)
+        if L > 1e-6:
+            d = (end - pos) / L
+            for t in np.arange(0, L, 0.05):
+                out.append((pos + d * t, d))
+        if c:
+            p0, p1, a, b, r, turn = c
+            left = np.array([-a[1], a[0]])  # 90 degrees from a toward the turn's sign.
+            centre = p0 + left * r * math.copysign(1, turn)
+            arc = r * abs(turn)
+            for t in np.arange(0, arc, 0.05):
+                ang = turn * t / arc
+                ca, sa = math.cos(ang), math.sin(ang)
+                dirn = np.array([a[0] * ca - a[1] * sa, a[0] * sa + a[1] * ca])
+                rel = p0 - centre
+                q = centre + np.array([rel[0] * ca - rel[1] * sa, rel[0] * sa + rel[1] * ca])
+                out.append((q, dirn))
+            pos = p1
+        else:
+            pos = end
+    out.append((pts[-1], (pts[-1] - pts[-2]) / np.linalg.norm(pts[-1] - pts[-2])))
+    return out
+
+
+def arc_samples(p0, t0, p1):
+    """Samples (point, direction) every 0.05 m of the circle arc leaving p0 along t0 that ends
+    at p1 (a straight line when p1 is dead ahead); and its radius (inf = straight)."""
+    c = p1 - p0
+    cross = t0[0] * c[1] - t0[1] * c[0]
+    L = float(np.linalg.norm(c))
+    if abs(cross) < 1e-6 * L:
+        d = c / L
+        return [(p0 + d * t, d) for t in np.arange(0, L, 0.05)], math.inf
+    r = L * L / (2 * cross)                       # Signed: > 0 turns toward +90 degrees.
+    centre = p0 + np.array([-t0[1], t0[0]]) * r
+    a0 = p0 - centre
+    a1 = p1 - centre
+    ang = math.atan2(a0[0] * a1[1] - a0[1] * a1[0], float(np.dot(a0, a1)))
+    if ang * r < 0:  # The long way round.
+        ang += math.copysign(2 * math.pi, r)
+    out, arc = [], abs(ang * r)
+    for t in np.arange(0, arc, 0.05):
+        a = ang * t / arc
+        ca, sa = math.cos(a), math.sin(a)
+        q = centre + np.array([a0[0] * ca - a0[1] * sa, a0[0] * sa + a0[1] * ca])
+        d = np.array([t0[0] * ca - t0[1] * sa, t0[0] * sa + t0[1] * ca])
+        out.append((q, d))
+    return out, abs(r)
+
+
+def port_path(pa, ta, pb, tb):
+    """From node a leaving along ta to node b arriving along tb: STRAIGHT metres straight out
+    of each port, a biarc between (two steady bends, or one, or a straight)."""
+    p0, p1 = pa + ta * STRAIGHT, pb - tb * STRAIGHT
+    v = p1 - p0
+    t = ta + tb
+    a = 2 * (1 - float(np.dot(ta, tb)))
+    if a < 1e-9:
+        d = float(np.dot(v, v)) / (4 * float(np.dot(v, tb)))
+    else:
+        bq = float(np.dot(v, t))
+        d = (-bq + math.sqrt(bq * bq + a * float(np.dot(v, v)))) / a
+    joint = (p0 + ta * d + p1 - tb * d) / 2
+    first, r0 = arc_samples(p0, ta, joint)
+    tj = first[-1][1] if first else ta
+    back, r1 = arc_samples(p1, -tb, joint)  # The second arc, walked backwards from b.
+    second = [(q, -dd) for q, dd in reversed(back)]
+    for r in (r0, r1):
+        if r < MIN_RADIUS:
+            PROBLEMS.append(f"bend near ({joint[0]:.0f}, {joint[1]:.0f}): radius {r:.1f} m")
+    del tj
+    out = [(pa + ta * s, ta) for s in np.arange(0, STRAIGHT, 0.05)] + first + second
+    out += [(p1 + tb * s, tb) for s in np.arange(0, STRAIGHT, 0.05)] + [(pb, tb)]
+    return out
+
+
 def layout():
-    """Nodes (yaw, ports) and each rail's ports + a smooth 2D/height curve (200 samples)."""
-    near = {n: [] for n in NODES}
-    for i, (a, b, *_) in enumerate(RAILS):
-        near[a].append((i, b, "from"))
-        near[b].append((i, a, "to"))
+    """Nodes (yaw, ports) and each rail's ports + its path (3D samples with directions)."""
     p2 = {n: np.array(v[:2], float) for n, v in NODES.items()}
+    near = {n: [] for n in NODES}
+    for i, (a, b, way, _) in enumerate(RAILS):
+        near[a].append((i, p2[b] if not way else np.array(way[0], float), "from"))
+        near[b].append((i, p2[a] if not way else np.array(way[-1], float), "to"))
     nodes, port_of = {}, {}
     for n, lst in near.items():
-        dirs = [yaw_of(p2[o] - p2[n]) for _, o, _ in lst]
+        dirs = [yaw_of(o - p2[n]) for _, o, _ in lst]
         if len(lst) == 4:  # X: the yaw that best fits all four ways out.
-            best = min(range(0, 360, 2), key=lambda y: sum(
+            best = min(range(0, 360, 1), key=lambda y: sum(
                 min(abs(angdiff(d, y + k)) for k in (0, 90, 180, 270)) ** 2 for d in dirs))
             ports, assign, free = [0, 180, 90, 270], {}, [0, 180, 90, 270]
             for j in sorted(range(4), key=lambda j: min(abs(angdiff(dirs[j], best + k)) for k in free)):
@@ -86,7 +213,9 @@ def layout():
             i, j = min(pairs, key=lambda p: abs(abs(angdiff(dirs[p[0]], dirs[p[1]])) - 180))
             k = 3 - i - j
             yaw = dirs[i] + angdiff(dirs[j] + 180, dirs[i]) / 2
-            ports = [0, 180, 90 if angdiff(dirs[k], yaw) > 0 else 270]
+            side = angdiff(dirs[k], yaw)  # The branch leaves toward its rail (50-130 degrees).
+            side = math.copysign(min(max(abs(side), 50.0), 130.0), side)
+            ports = [0, 180, round(side % 360)]
             assign = {i: 0, j: 1, k: 2}
         nodes[n] = {"yaw": round(yaw % 360, 1), "ports": ports}
         for j, (ei, _, end) in enumerate(lst):
@@ -96,34 +225,58 @@ def layout():
         return dirv(nodes[n]["yaw"] + nodes[n]["ports"][p])
 
     rails = []
-    s = np.linspace(0, 1, 200)
-    for i, (a, b, bend, hump) in enumerate(RAILS):
+    for i, (a, b, way, hump) in enumerate(RAILS):
         pa, pb = port_of[(i, "from")], port_of[(i, "to")]
-        p0, p1 = p2[a], p2[b]
-        length = np.linalg.norm(p1 - p0)
-        t0, t1 = port_dir(a, pa) * length * 1.1, -port_dir(b, pb) * length * 1.1
-        s2, s3 = s * s, s * s * s
-        xy = ((2 * s3 - 3 * s2 + 1)[:, None] * p0 + (s3 - 2 * s2 + s)[:, None] * t0 +
-              (-2 * s3 + 3 * s2)[:, None] * p1 + (s3 - s2)[:, None] * t1)
-        chord = (p1 - p0) / length
-        xy = xy + np.array([-chord[1], chord[0]])[None] * (bend * np.sin(np.pi * s) ** 2)[:, None]
+        da, db = port_dir(a, pa), port_dir(b, pb)
+        flat = port_path(p2[a], da, p2[b], -db)
+        keep = [0] + [k for k in range(1, len(flat)) if np.linalg.norm(flat[k][0] - flat[k - 1][0]) > 1e-4]
+        xz = np.array([flat[k][0] for k in keep])
+        d2 = np.array([flat[k][1] for k in keep])
+        seg = np.linalg.norm(np.diff(xz, axis=0), axis=1)
+        cum = np.concatenate([[0.0], np.cumsum(seg)])
+        f = cum / cum[-1]
         y0, y1 = NODES[a][2], NODES[b][2]
-        y = y0 + (y1 - y0) * s * s * (3 - 2 * s) + hump * np.sin(np.pi * s) ** 2 + RAIL_Y
-        rails.append({"from": (a, pa), "to": (b, pb), "points": np.stack([xy[:, 0], y, xy[:, 1]], 1)})
+        y = y0 + (y1 - y0) * f * f * (3 - 2 * f) + hump * np.sin(np.pi * f) ** 2 + RAIL_Y
+        dy = np.gradient(y, cum)
+        rails.append({"from": (a, pa), "to": (b, pb), "s": cum, "xz": xz, "dir": d2, "y": y, "dy": dy})
     return nodes, rails
 
 
-def knots_of(points):
-    """Interior points every ~KNOT_STEP m along a polyline (rounded to mm)."""
-    seg = np.linalg.norm(np.diff(points, axis=0), axis=1)
-    cum = np.concatenate([[0.0], np.cumsum(seg)])
+def plan(nodes, rails, path):
+    """A top view of the layout (only with PLAN=out.png; needs matplotlib)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(10, 10))
+    for (a, b, *_), r in zip(RAILS, rails):
+        sc = ax.scatter(r["xz"][:, 0], r["xz"][:, 1], c=r["y"], s=3, cmap="plasma", vmin=0, vmax=5)
+        mid = r["xz"][len(r["xz"]) // 2]
+        ax.text(mid[0], mid[1], f"{r['s'][-1]:.0f}", fontsize=8, color="blue")
+    for n, (x, z, h) in NODES.items():
+        ax.text(x + 1, z - 1, f"{n} {h:g}", fontsize=9)
+        ax.plot([x], [z], "ko")
+    for p in PROBLEMS:
+        print("PROBLEM", p)
+    ax.set_aspect("equal")
+    ax.invert_yaxis()
+    ax.grid(alpha=0.3)
+    fig.colorbar(sc, ax=ax, shrink=0.6, label="height (m)")
+    fig.savefig(path, dpi=80)
+
+
+def knots_of(r):
+    """Knots every ~KNOT_STEP m with their exact direction (pitch, yaw), rounded."""
+    cum = r["s"]
     count = max(1, round(cum[-1] / KNOT_STEP))
     out = []
     for k in range(1, count):
-        d = cum[-1] * k / count
-        i = int(np.clip(np.searchsorted(cum, d) - 1, 0, len(seg) - 1))
-        f = (d - cum[i]) / seg[i]
-        out.append([round(float(v), 3) for v in points[i] + (points[i + 1] - points[i]) * f])
+        i = int(np.searchsorted(cum, cum[-1] * k / count))
+        d = r["dir"][i]
+        yaw = yaw_of(d)
+        pitch = math.degrees(math.atan(r["dy"][i]))
+        out.append({"position": [round(float(r["xz"][i][0]), 3), round(float(r["y"][i]), 3),
+                                 round(float(r["xz"][i][1]), 3)],
+                    "rotation": [round(pitch, 2), round(yaw % 360, 2), 0.0]})
     return out
 
 
@@ -141,6 +294,9 @@ def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..")
     scenes = os.path.join(root, "content", "scenes")
     nodes, rails = layout()
+    if os.environ.get("PLAN"):
+        plan(nodes, rails, os.environ["PLAN"])
+    assert not PROBLEMS, "\n".join(PROBLEMS)
     ids = {n: NODE_ID.format(i + 1) for i, n in enumerate(NODES)}
     doc = {"type": "rails", "version": 1, "nodes": [], "edges": []}
     for n, (x, z, h) in NODES.items():
@@ -153,7 +309,7 @@ def main():
         doc["nodes"].append(node)
     for i, r in enumerate(rails):
         doc["edges"].append({"id": EDGE_ID.format(i + 1), "from": [ids[r["from"][0]], r["from"][1]],
-                             "to": [ids[r["to"][0]], r["to"][1]], "knots": knots_of(r["points"])})
+                             "to": [ids[r["to"][0]], r["to"][1]], "knots": knots_of(r)})
     rails_path = os.path.join(scenes, "main.rails.json")
     dump(doc, rails_path)
 
