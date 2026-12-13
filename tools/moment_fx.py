@@ -54,7 +54,7 @@ def files():
         radius=0.3, speed=1.2, speed_variation=0.4, lifetime=0.5, lifetime_variation=0.3,
         gravity=-0.2, drag=3.0, size_start=0.25, size_end=0.6, color_start=[0.85, 0.85, 0.9],
         color_end=[0.7, 0.7, 0.8], alpha_end=0.0, curve="ease_out", intensity=0.6,
-        sprite="smoke", world_space=True)
+        sprite="glow", world_space=True)
     out["tag_hit.fx"] = effect(
         priority=2, cooldown=0.3,
         emitters=[{"emitter": "fx/moment_bump_sparks.emitter.json", "offset": [0.0, 0.1, 0.0]},

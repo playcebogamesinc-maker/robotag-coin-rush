@@ -29,6 +29,6 @@
   "alpha_end": 0.0,
   "curve": "ease_out",
   "intensity": 0.6,
-  "sprite": "smoke",
+  "sprite": "glow",
   "world_space": true
 }
