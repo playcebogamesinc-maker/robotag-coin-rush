@@ -8,6 +8,7 @@
 // `rt ui build games/coin-rush` (the editor rebuilds it on save). Skill: add-ui-screen.
 import { mount, setCameraFrame, FpsCounter, WorldViews, useModel, Show } from "@robotag/ui";
 import { GameAudio } from "./audio";
+import { Hints } from "./hints";
 import { Hud } from "./hud";
 import { HunterTag } from "./markers";
 import { PauseMenu, Results, StartScreen } from "./screens";
@@ -32,6 +33,7 @@ declare module "@robotag/ui" {
             lead: "" | "you" | "bot"; // Who leads ("" = nobody yet; a tie keeps the last).
             lead_cues: number; // Lead changes cued this session (a stinger per new one).
             callout: string; // A short HUD line under the arrow for a moment ("" = none).
+            hint: "" | "swipe" | "early"; // A first-race hint (hints.tsx), "" = none.
         };
     }
 }
@@ -51,6 +53,7 @@ setCameraFrame({ top: 0.1 });
 
 mount("hud", () => <HunterTags />);
 mount("hud", () => <Hud />);
+mount("hud", () => <Hints />);
 mount("menu", () => <StartScreen />);
 mount("menu", () => <PauseMenu />);
 mount("menu", () => <Results />);

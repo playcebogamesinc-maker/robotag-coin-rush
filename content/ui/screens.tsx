@@ -21,7 +21,11 @@ import {
     type ControlsModel,
     type ElementProps,
 } from "@robotag/ui";
-import { ActionButton, CheckGlyph, Display, IconTile, Kicker, Panel, PauseGlyph, RaceBar, kBotColor, kFont, kUi, kYouColor, pressFeedback } from "./style";
+import { ActionButton, CheckGlyph, Display, IconTile, Kicker, Panel, PauseGlyph, RaceBar, SegmentBar, kBotColor, kFont, kUi, kYouColor, pressFeedback } from "./style";
+import { Title, type TitleLook } from "./title";
+
+// The menu title's look (M2 preview: "clean" or "neon").
+export const kTitleLook: TitleLook = "clean";
 
 declare module "@robotag/ui" {
     interface Models {
@@ -173,7 +177,9 @@ export function StartScreen() {
                                 <Display text={String(streak())} size={30} color={kYouColor} style={{ lineHeight: 32 }} />
                             </Panel>
                         </Show>
-                        <view style={{ flex: 1 }} />
+                        <view style={{ flex: 1, alignItems: "center", paddingTop: 56 }}>
+                            <Title look={kTitleLook} />
+                        </view>
                         <view style={{ alignSelf: "center", marginBottom: 64, paddingHorizontal: 24, paddingVertical: 12, animation: kBreathe }} onPress={start}>
                             <text
                                 style={{
@@ -258,32 +264,93 @@ export function PauseMenu() {
     );
 }
 
+// The next goal on the results card: what to win next and how far you are, as a line and a
+// segmented bar (wins in a row toward your best run; rival bots join in M3).
+export function nextGoal(won: boolean, streak: number, best: number, newBest: boolean): { title: string; line: string; value: number; target: number } {
+    if (won && newBest) return { title: "New best run", line: `Keep it going: win ${streak + 1} in a row`, value: streak, target: streak + 1 };
+    if (won) {
+        const left = best + 1 - streak;
+        return { title: `${streak} in a row`, line: `Win ${left} more to beat your best run of ${best}`, value: streak, target: best + 1 };
+    }
+    if (best > 0) return { title: "Start a new run", line: `Beat the bot next race. Your best run: ${best}`, value: 0, target: best + 1 };
+    return { title: "Your first win", line: "Take more than half the coins to win", value: 0, target: 1 };
+}
+
+function GoalBox() {
+    const run = useModel("run");
+    const goal = () => nextGoal(run()?.won ?? false, run()?.streak ?? 0, run()?.best_streak ?? 0, run()?.new_best ?? false);
+    return (
+        <view style={{ gap: 8, padding: 12, borderRadius: 14, backgroundColor: kUi.tile, borderColor: kUi.line, borderWidth: 1 }}>
+            <view style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <TargetGlyph />
+                <view style={{ flex: 1, gap: 0 }}>
+                    <Kicker text={`Next goal · ${goal().title}`} size={12} />
+                    <text style={{ color: kUi.text, fontFamily: kFont, fontSize: 17, fontWeight: 700 }}>{goal().line}</text>
+                </view>
+            </view>
+            <Show when={goal().target > 1}>
+                <SegmentBar value={goal().value / goal().target} segments={Math.min(goal().target, 10)} color={kUi.white} height={5} />
+            </Show>
+        </view>
+    );
+}
+
+// Two rings and a dot.
+function TargetGlyph() {
+    return (
+        <view style={{ width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: kUi.white, alignItems: "center", justifyContent: "center" }}>
+            <view style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: kUi.white, alignItems: "center", justifyContent: "center" }}>
+                <view style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: kUi.white }} />
+            </view>
+        </view>
+    );
+}
+
+// The results (M2): the outcome as the title in the winner's colour, the final coins with
+// labels and the margin, the race bar, then the next goal and Play again / Menu.
 export function Results() {
     const run = useModel("run");
     const won = () => run()?.won ?? false;
     const color = () => (won() ? kYouColor : kBotColor);
+    const you = () => run()?.you ?? 0;
+    const bot = () => run()?.bot ?? 0;
+    const margin = () => Math.abs(you() - bot());
     return (
         <Show when={run()?.phase === "over"}>
             <Scrim color={kUi.scrimLight}>
                 <Card>
-                    <CardHeader
-                        color={color()}
-                        kicker={won() ? "You win" : "You lose"}
-                        kickerColor={color()}
-                        icon={
+                    <view style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                        <IconTile color={color()} size={52}>
                             <Show when={!won()} fallback={<CheckGlyph size={24} />}>
                                 <image src="ui/icons/hunter_head.png" style={{ width: 30, height: 30, tintColor: kUi.ink }} />
                             </Show>
-                        }
-                        badge={
-                            <Show when={run()?.new_best}>
-                                <view style={{ alignSelf: "flex-start", paddingHorizontal: 8, height: 22, borderRadius: 6, justifyContent: "center", backgroundColor: kUi.white }}>
-                                    <text style={{ color: kUi.ink, fontFamily: kFont, fontSize: 13, fontWeight: 700 }}>BEST RUN</text>
-                                </view>
-                            </Show>
-                        }
-                    />
-                    <RaceStats streak />
+                        </IconTile>
+                        <view style={{ flex: 1, gap: 0 }}>
+                            <Display text={won() ? "YOU WIN" : "YOU LOSE"} size={40} color={color()} glow style={{ lineHeight: 40 }} />
+                            <view style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                                <Kicker text={won() ? `by ${margin()} coin${margin() === 1 ? "" : "s"}` : `${margin()} coin${margin() === 1 ? "" : "s"} short`} size={13} />
+                                <Show when={run()?.new_best}>
+                                    <view style={{ paddingHorizontal: 6, height: 18, borderRadius: 5, justifyContent: "center", backgroundColor: kUi.white }}>
+                                        <text style={{ color: kUi.ink, fontFamily: kFont, fontSize: 12, fontWeight: 700 }}>BEST RUN</text>
+                                    </view>
+                                </Show>
+                            </view>
+                        </view>
+                    </view>
+                    <view style={{ gap: 8 }}>
+                        <view style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" }}>
+                            <view style={{ gap: 0 }}>
+                                <Kicker text="You" size={12} color={kYouColor} />
+                                <Display text={String(you())} size={34} color={kYouColor} style={{ lineHeight: 34 }} />
+                            </view>
+                            <view style={{ alignItems: "flex-end", gap: 0 }}>
+                                <Kicker text="Bot" size={12} color={kBotColor} />
+                                <Display text={String(bot())} size={34} color={kBotColor} style={{ lineHeight: 34 }} />
+                            </view>
+                        </view>
+                        <RaceBar you={you()} bot={bot()} total={run()?.coins ?? 0} height={6} />
+                    </view>
+                    <GoalBox />
                     <view style={{ gap: 10 }}>
                         <ActionButton title="Play again" primary onPress={() => request("play")} />
                         <ActionButton title="Menu" onPress={() => request("menu")} />
