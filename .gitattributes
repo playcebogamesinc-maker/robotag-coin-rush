@@ -37,3 +37,10 @@ content/**/*.ttf filter=lfs diff=lfs merge=lfs -text
 content/**/*.TTF filter=lfs diff=lfs merge=lfs -text
 content/**/*.otf filter=lfs diff=lfs merge=lfs -text
 content/**/*.OTF filter=lfs diff=lfs merge=lfs -text
+
+# Robotag: scene-aware merging (M38): content documents merge by entity / node and field (rt merge).
+content/**/*.json merge=robotag
+*.rtproject merge=robotag
+
+# Robotag: shared bakes (M38): final lighting bakes, shared so nobody bakes the same scene again.
+bakes/** filter=lfs diff=lfs merge=lfs -text
