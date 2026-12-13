@@ -8,7 +8,7 @@ hunters are gone). Design: `gameplay.md` ("Core loop", "Rules", "HUD"). Code: th
 
 | Phase | What you see | Robots | Leaves by |
 |---|---|---|---|
-| `menu` | The follow camera roams the maze behind a hidden menu bot; your wins in a row top left (when you have some) and "TAP TO PLAY" at the bottom. A tap anywhere plays | all invisible and held (the menu bot drives; the bot waits at its home corner) | Tap -> `playing` at once |
+| `menu` | The follow camera roams the maze behind a hidden menu bot; your wins in a row top left (when you have some), the COIN RUSH title (the O a gold coin, "Grab more coins than the bot" under it; `content/ui/title.tsx`, M2) and "TAP TO PLAY" at the bottom. A tap anywhere plays | all invisible and held (the menu bot drives; the bot waits at its home corner) | Tap -> `playing` at once |
 | `playing` | HUD: the race (YOU n · m BOT, race bar, coins left; top left), next-turn arrow (top centre), pause (top right); the bot's badge | you steer, the bot races | Pause, the last coin taken |
 | `paused` | Pause card: you : bot, race bar, coins left, best run, **Resume**, **Restart**, **Menu**, Settings | all held | Resume, Restart (= Play), Menu |
 | `over` | Results card: **You win** (blue, a tick) or **You lose** (orange, the bot's head), the final coins, wins in a row, best run or **Best run**, **Play again**, **Menu** | all held; the winner plays its victory pose under an orbiting camera | Play again, Menu |

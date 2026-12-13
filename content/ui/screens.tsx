@@ -1,6 +1,7 @@
 // The run flow's screens (docs/run-flow.md), minimal and modern (Vlad, Dec 3 2026; style.tsx):
-//   - Menu: the follow camera roams the maze (a hidden robot drives by itself); only your wins
-//     in a row top left (when you have some) and "Tap to play" in white text at the bottom.
+//   - Menu: the follow camera roams the maze (a hidden robot drives by itself); your wins in a
+//     row top left (when you have some), the COIN RUSH title (title.tsx) and "Tap to play" in
+//     white text at the bottom.
 //     A tap anywhere starts the race at once.
 //   - Paused: a compact dark card: "PAUSED" over the race (you : bot), the coins of each side
 //     and the race bar, Resume, then key chips Restart / Menu / Settings.
@@ -22,6 +23,7 @@ import {
     type ElementProps,
 } from "@robotag/ui";
 import { ActionButton, CheckGlyph, Display, IconTile, Kicker, Panel, PauseGlyph, RaceBar, kBotColor, kFont, kUi, kYouColor, pressFeedback } from "./style";
+import { Title } from "./title";
 
 declare module "@robotag/ui" {
     interface Models {
@@ -152,8 +154,9 @@ function RaceStats(props: { streak?: boolean }) {
 // "Tap to play" breathes slowly so the eye finds it.
 const kBreathe = keyframes({ 0: { opacity: 1 }, 0.5: { opacity: 0.55 }, 1: { opacity: 1 } }, { duration: 2.4, repeat: "infinite" });
 
-// The menu (Vlad, Dec 3 2026): only your wins in a row top left (where the race sits in play)
-// and "TAP TO PLAY" in plain white at the bottom; a soft dark fade under the words.
+// The menu (Vlad, Dec 3 2026): only your wins in a row top left (where the race sits in play),
+// the title in the upper part (M2, title.tsx) and "TAP TO PLAY" in plain white at the bottom;
+// a soft dark fade under the words.
 export function StartScreen() {
     const run = useModel("run");
     const streak = () => run()?.streak ?? 0;
@@ -173,7 +176,9 @@ export function StartScreen() {
                                 <Display text={String(streak())} size={30} color={kYouColor} style={{ lineHeight: 32 }} />
                             </Panel>
                         </Show>
-                        <view style={{ flex: 1 }} />
+                        <view style={{ flex: 1, alignItems: "center", paddingTop: 56 }}>
+                            <Title />
+                        </view>
                         <view style={{ alignSelf: "center", marginBottom: 64, paddingHorizontal: 24, paddingVertical: 12, animation: kBreathe }} onPress={start}>
                             <text
                                 style={{
