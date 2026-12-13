@@ -44,13 +44,13 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: Engine version
         id: pin
-        shell: pwsh
+        shell: powershell  # the dev PC has no PowerShell 7 (pwsh)
         run: |
           $file = Get-ChildItem .robotag-pin -Filter *.rtproject | Select-Object -First 1
           $engine = if ($file) { (Get-Content $file.FullName -Raw | ConvertFrom-Json).engine }
           if (-not $engine) { $engine = 'main' }
           "Engine version: $engine"
-          "ref=$engine" >> $env:GITHUB_OUTPUT
+          Add-Content -Path $env:GITHUB_OUTPUT -Value "ref=$engine" -Encoding ascii
 
       - name: Check out the engine
         uses: actions/checkout@v4
@@ -98,13 +98,29 @@ jobs:
           )
           exit /b 0
 
+      # Build from a short path, like build.yml: the dev PC's work folder is so deep that the
+      # dependencies' build folders pass Windows' 260-character limit (engine request #9).
+      - name: Short path for the build
+        if: steps.key.outputs.skip != 'true'
+        shell: cmd
+        run: |
+          if "%RUNNER_ENVIRONMENT%"=="github-hosted" (
+            echo BUILD_ROOT=%GITHUB_WORKSPACE%>> "%GITHUB_ENV%"
+            exit /b 0
+          )
+          subst R: /d >nul 2>&1
+          subst R: "%GITHUB_WORKSPACE%" || exit /b 1
+          echo BUILD_ROOT=R:\>> "%GITHUB_ENV%"
+
       - name: Build the tools (optimized)
         if: steps.key.outputs.skip != 'true'
+        working-directory: ${{ env.BUILD_ROOT }}
         shell: cmd
         run: build.cmd tools
 
       - name: Pack
         if: steps.key.outputs.skip != 'true'
+        working-directory: ${{ env.BUILD_ROOT }}
         shell: cmd
         run: |
           for /f "tokens=1,* delims==" %%a in ('findstr /b "CMAKE_COMMAND:" build\windows\CMakeCache.txt') do set "CMAKE=%%b"
@@ -115,7 +131,8 @@ jobs:
       # (tools/package/robotag_setup.iss, Inno Setup 6; installed for this user the first time).
       - name: Installer
         if: steps.key.outputs.skip != 'true'
-        shell: pwsh
+        working-directory: ${{ env.BUILD_ROOT }}
+        shell: powershell  # the dev PC has no PowerShell 7 (pwsh)
         run: |
           $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
                     "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
