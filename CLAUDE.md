@@ -64,6 +64,13 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 `style/` (concept A, chosen Dec 8), then the retro arcade valley on a free-flowing track with heights (Vlad's refs, Dec 8; `docs/environment.md`, `docs/maze.md`), R3 feel and tuning. Milestones
 3, 4 and 6 above describe the earlier chase game.
 
+**Roadmap to a professional demo (Dec 13 2026, Vlad picked M1 first):** M1 playtest and race
+feel, M2 onboarding and title, M3 more rival bots and difficulty, M4 music and art, M5 phone
+performance, M6 release. M1 built Dec 13 (PRs #76-#79): CI short path back, the bot drives
+round a parked player, bot at 88 % of your speed, quick races (~45 s, Vlad), scuffle bumps,
+coin combo pitch, final stretch at 20 coins left, lead-change cues, win and lose moments
+(`docs/feel.md` "Moments"); waiting for Vlad's playtest (bake, 5 races on PC and phone, fps).
+
 Performance milestone (Dec 1 2026): analysis and steps P0-P6 in `docs/perf-plan.md` (the drop with 4 hunters: badges in the UI script, hunter draws); P0 zones and P1 badges done, phone numbers pending.
 
 The expedition prototype (Nov 30 - Dec 1 2026: labyrinth with dead ends, artifacts, escape, collection) lives on the branch `expedition`; main is the classic coin game (Vlad, Dec 1 2026: publish this first).
