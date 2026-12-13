@@ -437,6 +437,180 @@ void test_bot_clears_maze(const coin_rush::Maze& maze, const std::vector<coin_ru
     CHECK(done_at >= 0 && done_at < 180 * 60, "the bot didn't take every coin in 3 minutes");
 }
 
+// A race between two brains on the rails (no contacts): "you" are the bot's brain at your own
+// top speed (a player who routes as well as the bot), the bot at its speed share. Returns the
+// seconds until the last coin went and the score. Prints the race length the tuning aims at
+// (60-90 s, docs/gameplay.md "Race length").
+struct SimRace {
+    float seconds = -1.0f;
+    int you = 0;
+    int bot = 0;
+    int lead_changes = 0;
+};
+SimRace simulate_race(const robots::RailMap& map, const coin_rush::CoinRoutes& routes,
+                      const std::vector<coin_rush::CoinSpot>& coins, int you_start, int bot_start,
+                      float you_speed, float bot_speed, int you_depth) {
+    coin_rush::CoinBoard board(coins);
+    robots::Rider riders[2] = {robots::park_rider(map, you_start, 0, you_speed),
+                               robots::park_rider(map, bot_start, 0, bot_speed)};
+    coin_rush::BotRules rules[2];
+    rules[0].depth = you_depth;
+    SimRace race;
+    int score[2] = {0, 0};
+    int leader = 0;
+    for (int t = 0; t < 300 * 60; ++t) {
+        glm::vec3 at[2];
+        for (int k = 0; k < 2; ++k) at[k] = robots::pose(map, riders[k]).position;
+        for (int k = 0; k < 2; ++k) {
+            robots::Rider& rider = riders[k];
+            const bool deciding =
+                rider.parked || (!rider.plan && rider.brake == robots::Rider::Brake::None &&
+                                 !map.tracks()[static_cast<size_t>(rider.track)].junction);
+            if (deciding) {
+                const coin_rush::Stop stop = coin_rush::decision_point(map, rider);
+                if (stop.node >= 0) {
+                    if (const std::optional<robots::Swipe> s = coin_rush::choose_bot_swipe(
+                            map, routes, stop.node, stop.entry, board.out_flags(), at[1 - k], rules[k])) {
+                        robots::swipe(map, rider, *s);
+                    }
+                }
+            }
+            robots::step(map, rider);
+            score[k] += static_cast<int>(board.collect(robots::pose(map, rider).position).size());
+        }
+        const int now = score[0] > score[1] ? 1 : score[1] > score[0] ? 2 : leader;
+        if (now != leader && leader != 0) ++race.lead_changes;
+        leader = now;
+        if (board.done()) {
+            race.seconds = static_cast<float>(t) / 60.0f;
+            break;
+        }
+    }
+    race.you = score[0];
+    race.bot = score[1];
+    return race;
+}
+
+// Race lengths for the tuning (no checks beyond "it ends"): from every spawn against the bot on
+// the spawn farthest away, a player as good as the bot and a weaker one (looks one leg ahead,
+// drives 90 % as fast as the top speed on average), with all coins and with every other one.
+void test_race_length(const coin_rush::Maze& maze, const std::vector<coin_rush::CoinSpot>& placed) {
+    robots::RailMap map;
+    map.build(maze.graph);
+    std::vector<coin_rush::CoinSpot> half;
+    for (size_t i = 0; i < placed.size(); i += 2) half.push_back(placed[i]);
+    const float top = 9.8f;
+    struct Kind {
+        const char* name;
+        float speed;
+        int depth;
+    };
+    const Kind kinds[] = {{"good player", top, 4}, {"weaker player", 0.9f * top, 1}};
+    const std::vector<coin_rush::CoinSpot>* sets[] = {&placed, &half};
+    for (const std::vector<coin_rush::CoinSpot>* coins : sets) {
+        const coin_rush::CoinRoutes routes(map, *coins);
+        for (const Kind& kind : kinds) {
+            for (const float share : {0.85f, coin_rush::kBotSpeedShare, 1.0f}) {
+                float sum = 0.0f, shortest = 1e9f, longest = 0.0f;
+                int wins = 0, races = 0, changes = 0;
+                for (const std::string& you : maze.spawns) {
+                    const rails::Node* yn = maze.graph.find_node(you);
+                    std::string far;
+                    float far_d = -1.0f;
+                    for (const std::string& other : maze.spawns) {
+                        const rails::Node* on = maze.graph.find_node(other);
+                        if (other == you || !yn || !on) continue;
+                        const float d = glm::distance(yn->data.position, on->data.position);
+                        if (d > far_d) {
+                            far_d = d;
+                            far = other;
+                        }
+                    }
+                    const SimRace r = simulate_race(map, routes, *coins, map.find_node(you),
+                                                    map.find_node(far), kind.speed, top * share,
+                                                    kind.depth);
+                    CHECK(r.seconds > 0.0f, "a simulated race from %s didn't end", you.c_str());
+                    if (r.seconds <= 0.0f) continue;
+                    ++races;
+                    sum += r.seconds;
+                    shortest = std::min(shortest, r.seconds);
+                    longest = std::max(longest, r.seconds);
+                    wins += r.you > r.bot ? 1 : 0;
+                    changes += r.lead_changes;
+                }
+                if (races == 0) continue;
+                std::printf(
+                    "coin_rush_test: race sim, %zu coins, %s vs bot at %.0f %%: %.0f s on average "
+                    "(%.0f-%.0f s), you won %d of %d, %.1f lead changes a race\n",
+                    coins->size(), kind.name, static_cast<double>(share * 100.0f),
+                    static_cast<double>(sum / static_cast<float>(races)),
+                    static_cast<double>(shortest), static_cast<double>(longest), wins, races,
+                    static_cast<double>(changes) / races);
+            }
+        }
+    }
+}
+
+// The bot and a player parked in its way: at every intersection, when the way into the node you
+// are parked on has no coins left before you and another way is open, the bot takes another (it
+// would only bounce off you, again and again, for the coins beyond you); the same for a player
+// stopped on a rail.
+void test_bot_avoids_parked_player(const coin_rush::Maze& maze,
+                                   const std::vector<coin_rush::CoinSpot>& placed) {
+    robots::RailMap map;
+    map.build(maze.graph);
+    const coin_rush::CoinRoutes routes(map, placed);
+    int checked = 0;
+    for (size_t n = 0; n < map.nodes().size(); ++n) {
+        const robots::RailMap::NodeInfo& info = map.nodes()[n];
+        if (!info.intersection()) continue;
+        const int node = static_cast<int>(n);
+        for (int entry = 0; entry < static_cast<int>(info.node->ports.size()); ++entry) {
+            std::vector<coin_rush::Leg> legs;
+            for (int exit : info.turns[static_cast<size_t>(entry)]) {
+                if (exit != entry) legs.push_back(coin_rush::walk_leg(map, node, exit));
+            }
+            if (legs.size() < 2) continue;
+            for (const coin_rush::Leg& into : legs) {
+                for (int as_rail = 0; as_rail < 2; ++as_rail) {
+                    coin_rush::Blocked blocked;
+                    if (as_rail) {
+                        if (into.rails.empty()) continue;
+                        blocked.rail = into.rails.front();
+                    } else {
+                        if (into.to.node < 0 || into.to.node == node) continue;
+                        blocked.node = into.to.node;
+                    }
+                    bool open = false;  // Another way that doesn't run into you.
+                    for (const coin_rush::Leg& l : legs) open |= !coin_rush::leg_blocked(l, blocked);
+                    if (!open) continue;
+                    // Every coin out but those on the way into you.
+                    std::vector<bool> out(placed.size(), true);
+                    for (const coin_rush::Leg& l : legs) {
+                        if (!coin_rush::leg_blocked(l, blocked)) continue;
+                        for (const std::string& rail : l.rails) {
+                            for (int c : routes.coins_on(rail)) out[static_cast<size_t>(c)] = false;
+                        }
+                    }
+                    const glm::vec3 you = blocked.node >= 0
+                                              ? map.nodes()[static_cast<size_t>(blocked.node)].node->data.position
+                                              : glm::vec3(1000.0f);
+                    const std::optional<robots::Swipe> s = coin_rush::choose_bot_swipe(
+                        map, routes, node, entry, out, you, {}, blocked);
+                    CHECK(s.has_value(), "node %d entry %d: no way", node, entry);
+                    if (!s) continue;
+                    const coin_rush::Leg went = coin_rush::walk_leg(map, node, map.resolve(node, entry, *s));
+                    CHECK(!coin_rush::leg_blocked(went, blocked),
+                          "node %d entry %d: drove into you parked on %s", node, entry,
+                          as_rail ? blocked.rail.c_str() : "a node");
+                    ++checked;
+                }
+            }
+        }
+    }
+    CHECK(checked > 10, "only %d blocked choices checked", checked);
+}
+
 // A whole race where you never swipe: the bot takes the coins, the last one ends the race and
 // you lose; everything stands still, Play Again starts 0 : 0. (Your robot here passes through
 // the bot, so the race tests the bot's brain, not who blocks whom.)
@@ -499,6 +673,30 @@ void test_race(scene::Scene scene, const std::string& content) {
               field(model, "bot") == "0" && field(model, "coins_left") == field(model, "coins"),
           "Play Again: %s", model.c_str());
     session.stop();
+}
+
+// A race where you stay parked on your spawn and the bot bumps into you (real contacts): it
+// goes round you and still takes every coin, so the race ends.
+void test_race_parked_player(const scene::Scene& scene, const std::string& content) {
+    runtime::Session session;
+    session.start(scene, content);
+    session.ui_request("play", "{}");
+    session.tick();
+    session.ui_request("pause", "{}");  // Play Again from the pause: parked on a spawn.
+    session.tick();
+    std::string model = start_playing(session);
+    int over_at = -1;
+    for (int i = 0; i < 240 * 60 && over_at < 0; ++i) {
+        session.tick();
+        model = run_model(session, model);
+        if (field(model, "phase") == "over") over_at = i;
+    }
+    session.stop();
+    CHECK(over_at >= 0, "with you parked the race didn't end in 4 minutes: %s", model.c_str());
+    if (over_at >= 0) {
+        std::printf("coin_rush_test: you parked, the bot cleared the track in %.0f s\n",
+                    static_cast<double>(over_at) / 60.0);
+    }
 }
 
 // Driving takes coins: you swipe away from the spawn and your count goes up.
@@ -891,8 +1089,11 @@ int main() {
         test_coin_routes(*maze, placed);
         test_bot_brain(*maze, placed);
         test_bot_clears_maze(*maze, placed);
+        test_bot_avoids_parked_player(*maze, placed);
+        test_race_length(*maze, placed);
         test_drive_takes_coins(*scene, project->content);
         test_race(*scene, project->content);
+        test_race_parked_player(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
         test_marker_math();
         test_marks_model(*scene, project->content, *maze);
