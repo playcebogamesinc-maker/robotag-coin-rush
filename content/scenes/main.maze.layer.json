@@ -37,7 +37,7 @@
       "name": "Home Blinky",
       "components": {
         "Transform": {
-          "position": [27.0, 3.02, -32.0]
+          "position": [24.12, 3.02, -32.55]
         },
         "MazeSpot": {
           "role": "blinky",
@@ -50,7 +50,7 @@
       "name": "Home Pinky",
       "components": {
         "Transform": {
-          "position": [-36.0, 0.02, -15.0]
+          "position": [-36.15, 0.02, -18.37]
         },
         "MazeSpot": {
           "role": "pinky",
@@ -63,7 +63,7 @@
       "name": "Home Inky",
       "components": {
         "Transform": {
-          "position": [19.0, 0.02, 34.0]
+          "position": [17.22, 0.02, 34.86]
         },
         "MazeSpot": {
           "role": "inky",
@@ -76,7 +76,7 @@
       "name": "Home Clyde",
       "components": {
         "Transform": {
-          "position": [-26.0, 2.52, 31.0]
+          "position": [-23.62, 2.52, 32.18]
         },
         "MazeSpot": {
           "role": "clyde",
@@ -89,7 +89,7 @@
       "name": "Spawn 1",
       "components": {
         "Transform": {
-          "position": [1.0, 2.52, 0.0]
+          "position": [0.44, 2.02, -0.02]
         },
         "MazeSpot": {
           "node": "n_8e710012"
@@ -101,7 +101,7 @@
       "name": "Spawn 2",
       "components": {
         "Transform": {
-          "position": [-17.0, 0.02, -4.0]
+          "position": [-19.91, 0.02, -3.83]
         },
         "MazeSpot": {
           "node": "n_8e710011"
@@ -113,7 +113,7 @@
       "name": "Spawn 3",
       "components": {
         "Transform": {
-          "position": [18.0, 0.02, 4.0]
+          "position": [20.38, 0.02, 3.86]
         },
         "MazeSpot": {
           "node": "n_8e710013"
@@ -125,7 +125,7 @@
       "name": "Spawn 4",
       "components": {
         "Transform": {
-          "position": [-17.0, 0.02, -17.0]
+          "position": [-18.58, 0.02, -16.54]
         },
         "MazeSpot": {
           "node": "n_8e71000b"
@@ -137,7 +137,7 @@
       "name": "Spawn 5",
       "components": {
         "Transform": {
-          "position": [17.0, 0.02, 18.0]
+          "position": [19.09, 0.02, 16.55]
         },
         "MazeSpot": {
           "node": "n_8e710010"

@@ -28,7 +28,7 @@ environment, R3 feel and tuning).
 
 ## Rules
 
-- **Coins.** 147 coins, every ~2.5 m along every rail, clear of the junctions (placed in the
+- **Coins.** 149 coins, every ~2.5 m along every rail, clear of the junctions (placed in the
   editor: layer `coins`, `tools/coin_layout.py`). An odd number, so a race can't end in a draw
   (a draw would count as a loss). A coin is taken by the first robot within 1 m of it (and
   within 1.5 m of its height, for tracks where a rail crosses over another); on the same tick, you get it.
@@ -78,7 +78,7 @@ Vlad, Dec 13 2026: keep the quick races (no timer, no rounds).
 R1 raced on the old 54 x 54 m grid maze, R2 dressed it as the Park circuit (engine `style/`).
 Since Dec 8 2026 (Vlad's retro arcade refs) the track is free-flowing in a synthwave valley
 ([environment.md](environment.md)); since Dec 13 (Vlad's playtest: more decisions) it has 19
-junctions and 32 rails of 12-25 m, 656 m, about 80 x 80 m, with raised parts in the north, the
+junctions and 32 rails of 13-30 m, 661 m, about 80 x 80 m, with raised parts in the north, the
 middle and the south-west ([maze.md](maze.md)). The bot waits at a home
 junction while the menu runs; you and the bot start on spawns far apart.
 
