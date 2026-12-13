@@ -14,6 +14,12 @@ fade. Deterministic (fixed noise seed): rerunning gives the same file.
   blip     a soft round pop whose pitch sweeps up (600 -> 1500 Hz)
   sparkle  quick rising arpeggio (C7, E7, G7), soft sine bells
 
+The combo (Dec 13 2026, docs/coins.md "Pickup"): your coins taken in quick succession climb a
+major scale, one step each, up to an octave. The same clip at 8 pitches = 8 sound documents
+(content/sounds/coin_<n>.sound.json) and 8 effects (content/fx/coin_pickup_<n>.fx.json); the
+game plays coin_pickup_<step>. The bot's coins: coin_bot.sound.json (lower, softer, heard from
+where it is, 3D) in fx/coin_pickup_bot.fx.json. This script writes those documents too.
+
 The wav is committed (content); rerun to change it:
   python3 games/coin-rush/tools/coin_sound.py games/coin-rush            # CHOSEN -> coin.wav
   python3 games/coin-rush/tools/coin_sound.py games/coin-rush --all DIR  # every recipe -> DIR
@@ -137,6 +143,36 @@ def main():
             render(name, os.path.join(out, f"{i + 1}_{name}.wav"))
         return
     render(CHOSEN, os.path.join(root, "content", "sounds", "coin.wav"))
+    write_documents(root)
+
+
+COMBO = [0, 2, 4, 5, 7, 9, 11, 12]  # Semitones: a major scale up to the octave.
+
+
+def write_documents(root):
+    import json
+
+    def put(rel, doc):
+        path = os.path.join(root, "content", rel)
+        with open(path, "w") as f:
+            f.write(json.dumps(doc, indent=2) + "\n")
+        print(f"wrote {path}")
+
+    for i, semis in enumerate(COMBO):
+        put(f"sounds/coin_{i + 1}.sound.json", {
+            "type": "sound", "version": 1, "clip": "sounds/coin.wav", "volume": 0.8,
+            "pitch": round(2 ** (semis / 12), 4), "pitch_variation": 0.01, "spatial": False,
+            "max_instances": 3})
+        put(f"fx/coin_pickup_{i + 1}.fx.json", {
+            "type": "effect", "version": 1, "priority": 1,
+            "sounds": [{"sound": f"sounds/coin_{i + 1}.sound.json"}]})
+    put("sounds/coin_bot.sound.json", {
+        "type": "sound", "version": 1, "clip": "sounds/coin.wav", "volume": 0.45,
+        "pitch": 0.75, "pitch_variation": 0.03, "min_distance": 3.0, "max_distance": 35.0,
+        "max_instances": 2})
+    put("fx/coin_pickup_bot.fx.json", {
+        "type": "effect", "version": 1, "priority": 0,
+        "sounds": [{"sound": "sounds/coin_bot.sound.json"}]})
 
 
 if __name__ == "__main__":

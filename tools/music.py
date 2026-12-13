@@ -8,7 +8,15 @@ licences): a dark synth track for the spaceship deck, placeholders until real mu
                                  (A minor: Am - F - C - E)
   content/music/round_clear.wav  stinger: a bright rising arpeggio (a round cleared)
   content/music/caught.wav       stinger: a falling, detuned hit (a hunter got you)
-  content/music/win.wav          stinger: a short major fanfare (all five rounds)
+  content/music/win.wav          stinger: a short major fanfare (you won the race)
+  content/music/final_loop.wav   the final stretch (20 coins left): the same chords at 124 BPM,
+                                 driving sixteenth hats, claps on 2 and 4, a brighter arpeggio
+                                 (8 bars, 15.5 s, loops without a seam)
+  content/music/final_stretch.wav  stinger: a noise riser under a fast rising arpeggio
+  content/music/lead_you.wav     stinger: two bright notes up (you took the lead)
+  content/music/lead_bot.wav     stinger: two duller notes down (the bot took the lead)
+  content/music/lose.wav         stinger: a slow falling minor line (the bot won the race)
+  (caught.wav and round_clear.wav are the chase game's, unused since the race.)
 
 44.1 kHz, 16-bit mono, peak -3 dBFS. Deterministic (fixed noise seed).
   python3 games/coin-rush/tools/music.py games/coin-rush
@@ -112,7 +120,18 @@ def pad(chord, length, n_total=None):
     return x
 
 
-def track(bars, intro=False):
+def clap():
+    n = int(0.12 * RATE)
+    x = rng.uniform(-1, 1, n)
+    x = lowpass(x, 0.5) - lowpass(x, 0.08)  # A band of noise.
+    t = np.arange(n) / RATE
+    return x * (np.exp(-t * 35) + 0.5 * np.exp(-np.abs(t - 0.012) * 300)) * 0.5
+
+
+def track(bars, intro=False, bpm=BPM, drive=False):
+    """`drive`: the final stretch's layer (sixteenth hats, claps, a brighter arpeggio)."""
+    BEAT = 60.0 / bpm
+    BAR = 4 * BEAT
     n = int(round(bars * BAR * RATE))
     drums = np.zeros(n)
     bass = np.zeros(n)
@@ -133,7 +152,14 @@ def track(bars, intro=False):
                 place(drums, kick(), int((start + beat * BEAT) * RATE), True)
             for six in range(16):  # Sixteenths, up and down the chord.
                 at = int((start + six * BEAT / 4) * RATE)
-                place(arp, pluck(note(notes[six % 4]), BEAT * 0.6), at, True)
+                f = note(notes[six % 4]) * (2 if drive and six % 8 == 7 else 1)
+                place(arp, pluck(f, BEAT * 0.6) * (1.3 if drive else 1.0), at, True)
+            if drive:
+                for six in range(16):
+                    if six % 2:
+                        place(drums, hat() * 0.6, int((start + six * BEAT / 4) * RATE), True)
+                for beat in (1, 3):
+                    place(drums, clap(), int((start + beat * BEAT) * RATE), True)
     # The pad: slow and dark (filtered twice round, so the loop has no seam).
     if intro:
         pads = lowpass(pads, 0.02)
@@ -143,6 +169,19 @@ def track(bars, intro=False):
     if intro:  # Fade the pad and bass in over the two bars.
         mix *= np.linspace(0.0, 1.0, n) ** 1.5
     return mix
+
+
+def riser(length):
+    """Noise that swells and brightens towards the end."""
+    n = int(length * RATE)
+    x = rng.uniform(-1, 1, n)
+    ramp = np.linspace(0.0, 1.0, n)
+    out = np.empty(n)
+    acc = 0.0
+    for i in range(n):  # A low-pass that opens as it rises.
+        acc += (0.02 + 0.4 * ramp[i] ** 2) * (x[i] - acc)
+        out[i] = acc
+    return out * ramp ** 2 * 0.6
 
 
 def stinger(notes, step, length, falling=False):
@@ -174,7 +213,22 @@ def files():
         "round_clear": stinger(["E5", "A5", "C6", "E6"], 0.07, 1.1),
         "caught": stinger(["A3", "D#3"], 0.0, 1.4, falling=True),
         "win": stinger(["C5", "E5", "G5", "C6", "G5", "C6", "E6"], 0.11, 2.4),
+        # The race (Dec 13 2026). After the earlier ones: they share the noise seed.
+        "final_loop": track(8, bpm=124, drive=True),
+        "final_stretch": final_stretch(),
+        "lead_you": stinger(["E5", "B5"], 0.09, 0.55),
+        "lead_bot": stinger(["C5", "G4"], 0.11, 0.6),
+        "lose": stinger(["E4", "C4", "A3"], 0.22, 1.8),
     }
+
+
+def final_stretch():
+    rise = riser(0.9)
+    arp = stinger(["A4", "C5", "E5", "A5", "C6", "E6"], 0.06, 1.3)
+    out = np.zeros(len(arp) + len(rise))
+    out[:len(rise)] += rise
+    out[int(0.55 * RATE):int(0.55 * RATE) + len(arp)] += arp
+    return out[:int(1.7 * RATE)]
 
 
 def save(path, x, peak_of=None):

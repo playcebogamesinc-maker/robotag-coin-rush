@@ -8,6 +8,8 @@ near-future electric set for the spaceship deck, in place of the engine sandbox'
   content/sounds/robot/brake.wav         brakes: servo winding down + a short air hiss
   content/sounds/robot/clack.wav         rolls onto a junction: two metal knocks in the groove
   content/sounds/robot/turn.wav          turns around: a quick servo swivel up and down
+  content/sounds/robot/bump.wav          two robots bump (the race's scuffle, in fx/tag_hit): a
+                                         hollow body knock, a bright clank and a short scrape
 
 44.1 kHz, 16-bit mono, peak -3 dBFS (loudness lives in the .sound.json). The loops are exactly
 1 s with whole cycles of every partial, so they repeat without a click. Deterministic (fixed
@@ -123,8 +125,24 @@ def turn():
     return (tone + air) * fade(n, 0.005, 0.05)
 
 
+def bump():
+    n = int(0.32 * RATE)
+    t = np.arange(n) / RATE
+    # A hollow body knock: a low tone that drops a little as it rings out.
+    f = 150 * (1 + 0.35 * np.exp(-t * 40))
+    knock = np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-t * 22)
+    # The shells clank: a few inharmonic metal partials, dying fast.
+    clank = sum(a * np.sin(2 * np.pi * fr * t) * np.exp(-t * d)
+                for fr, a, d in ((830, 0.5, 35), (1470, 0.35, 50), (2390, 0.2, 80)))
+    # A short scrape as they slide apart.
+    scrape = lowpass(rng.uniform(-1, 1, n), 0.25) * np.exp(-((t - 0.07) / 0.05) ** 2) * 0.35
+    click = rng.uniform(-1, 1, n) * np.exp(-t * 500) * 0.5
+    return (knock + clank + scrape + click) * fade(n, 0.001, 0.08)
+
+
+# New sounds go at the end: the noise seed is shared, so the earlier files stay the same.
 SOUNDS = {"motor": motor, "hunter_motor": hunter_motor, "launch": launch, "brake": brake,
-          "clack": clack, "turn": turn}
+          "clack": clack, "turn": turn, "bump": bump}
 
 
 def save(path, x):

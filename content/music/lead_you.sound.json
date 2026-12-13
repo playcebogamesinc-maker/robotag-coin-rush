@@ -1,0 +1,10 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "music/lead_you.wav",
+  "bus": "music",
+  "volume": 0.55,
+  "spatial": false,
+  "priority": 250,
+  "cooldown": 1.0
+}

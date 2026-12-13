@@ -1,0 +1,10 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 1,
+  "sounds": [
+    {
+      "sound": "sounds/coin_6.sound.json"
+    }
+  ]
+}

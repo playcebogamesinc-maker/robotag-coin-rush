@@ -18,7 +18,7 @@ and where to change them.
 - **Pickup.** A robot within 1 m of a coin (on the ground plane) and within 1.5 m of its height
   (`kPickupHeight`: the skyway's coins are right over a lower rail's) takes it: you or the bot,
   whoever is first (you on the same tick). The coin's mesh goes, `platform_yellow` (a burst)
-  and `coin_pickup` (the blip) play where it was.
+  and the blip play where it was (yours `coin_pickup_<step>`, the bot's `coin_pickup_bot`).
 - **The end.** When the last coin is taken the race is over: more coins wins (`you_win`).
 - Only coins within 32 m of the robot the camera follows are drawn (the fog hides the rest).
 
@@ -51,17 +51,18 @@ and where to change them.
 
 ## Pickup (Nov 30 2026)
 
-Taking a coin hides it at once and plays the effect `coin_pickup` where it was: the sound
-only. Vlad tried a pop with sparkles, then a rise-and-fade, and chose no animation at all
+Taking a coin hides it at once and plays a pickup effect where it was: the sound only. Vlad tried a pop with sparkles, then a rise-and-fade, and chose no animation at all
 (Nov 30 2026).
 
 - **The sound** `content/sounds/coin.wav` (0.2 s), made by `tools/coin_sound.py` (numpy,
   deterministic). The tool has six recipes (chime, ping, arcade, clink, blip, sparkle);
   `CHOSEN` is the game's: "blip", a soft round pop sliding up from 600 to 1500 Hz (Vlad's pick).
   `--all DIR` writes every recipe to compare. Rerun to change it:
-  `python3 games/coin-rush/tools/coin_sound.py games/coin-rush`. The sound document plays it
-  on the `sfx` bus at 0.8, +-3% pitch so a run of coins doesn't sound mechanical, not 3D (it's
-  always the player's own coin, and the listener is the scene camera).
-
-Later: a rising pitch for coins taken in quick succession (needs effect parameters from game
-code, or one effect per step).
+  `python3 games/coin-rush/tools/coin_sound.py games/coin-rush` (it writes the documents below
+  too).
+- **The combo** (Dec 13 2026): your coins taken within 0.6 s of each other climb a major scale,
+  one step a coin, up to the octave; a pause starts it again (`kComboTicks`, `kComboSteps` in
+  `coin_rush.cpp`). One sound document per step, the same clip at another `pitch`
+  (`sounds/coin_<1-8>.sound.json`, not 3D, 0.8), each in its effect `fx/coin_pickup_<1-8>`.
+- **The bot's coins**: `fx/coin_pickup_bot` (`sounds/coin_bot.sound.json`: pitch 0.75, 0.45,
+  3D from the coin, heard up to 35 m), so you hear the bot taking coins near you.

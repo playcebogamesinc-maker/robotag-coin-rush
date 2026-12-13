@@ -14,15 +14,24 @@ Dec 3 2026). All of it is presentation: none of it changes the rules, speeds or 
 
 ## Moments
 
-| Moment | Effect (`tools/moment_fx.py`) | Camera | Music (`content/ui/audio.tsx`) |
-|---|---|---|---|
-| Platform lit | `platform_<colour>` + blip (as before) | | |
-| Round cleared | `round_<next colour>` on the player: 7 m floor ring, sparks, light, tinted flash, nudge | | `round_clear` stinger |
-| Caught | `tag_hit` (the engine plays it on every robot contact; in Coin Rush that's only a catch): red ring, sparks, red light, red flash, shake | `robots::show_tag_punch(0.6)` | `caught` stinger |
-| Cleared all five | `win_burst`: three violet / gold bursts with trails | A tight orbit (1.6 m: our corridors are 4 m wide; the engine's `show_win` uses 4 m) | `win` stinger |
+The race's moments (M1 "Playtest and race feel", Dec 13 2026). Sound preview page:
+https://claude.ai/artifact/EqyKfeZnSZ4Bs3Q3i1Mv5v
 
-The results card shows at once (Vlad, Dec 3 2026), over a lighter backdrop so the shot stays
-visible. A new run or the menu goes back to the follow camera (`robots::show_follow`).
+| Moment | Effect | Sound / music (`content/ui/audio.tsx`) | HUD |
+|---|---|---|---|
+| You take a coin | `platform_yellow` burst | `coin_pickup_<1-8>`: coins within 0.6 s of each other climb a major scale up to an octave, a pause starts again (`tools/coin_sound.py`) | |
+| The bot takes a coin | the same burst tinted orange | `coin_pickup_bot`: lower, softer, 3D from where it is | |
+| You and the bot bump | `tag_hit` (the engine plays it on every contact): warm sparks, a dust puff, a small shake; no red, no flash (`tools/moment_fx.py`) | `sounds/robot/bump` (knock, clank, scrape; `tools/robot_sounds.py`) | |
+| Final stretch (20 coins left) | | `final_stretch` stinger (riser + arpeggio), then the music crossfades to `final` (124 BPM, sixteenth hats, claps); the next race goes back to `run` | callout "FINAL 20 COINS", the coins-left count turns white and pulses |
+| The lead changes hands | | `lead_you` (two notes up) / `lead_bot` (two notes down); not in the first 3 s, at most one every 2.5 s | callout "YOU TAKE THE LEAD" in blue / "BOT TAKES THE LEAD" in orange, 1.7 s |
+| You win | `win_burst` over you, the winner's victory spin under a 1.6 m orbit | `win` stinger | results |
+| You lose | `race_lost`: the picture drains of colour and darkens at the edges for 1.6 s while the camera circles the bot | `lose` stinger (a slow falling line) | results |
+
+The game sends `final`, `lead`, `lead_cues` (a counter: the UI plays one stinger per new cue)
+and `callout` in the `run` model (`race_moments()` in `coin_rush.cpp`). The results card shows
+at once (Vlad, Dec 3 2026), over a lighter backdrop so the shot stays visible. A new race or
+the menu goes back to the follow camera (`robots::show_follow`). The chase game's `caught` and
+`round_clear` stingers and the `round_*` effects are no longer played.
 
 ## Camera
 
@@ -40,9 +49,10 @@ visible. A new run or the menu goes back to the follow camera (`robots::show_fol
 
 ## Music and mix
 
-`tools/music.py` (placeholders until real music): `music/run.sound.json` = `run_intro` +
-`run_loop` (dark synth, A minor, 100 BPM, 19.2 s), stingers `round_clear`, `caught`, `win` with
-`duck_music`. `content/ui/audio.tsx` starts the music and plays the stingers from the `run`
+`tools/music.py` (placeholders until real music, M4): `music/run.sound.json` = `run_intro` +
+`run_loop` (dark synth, A minor, 100 BPM, 19.2 s), `music/final.sound.json` = `final_loop` (the
+same chords at 124 BPM for the final stretch), stingers `final_stretch`, `win`, `lose` (with
+`duck_music`) and `lead_you`, `lead_bot`. `content/ui/audio.tsx` starts the music and plays the stingers from the `run`
 model; while paused the mix is muffled (`settings/audio.mixer.json` snapshot `pause`). The ship's
 hum is gone with the spaceship (Dec 8 2026); brighter music for the park waits for R3.
 

@@ -28,6 +28,10 @@ declare module "@robotag/ui" {
             plan: "" | "up" | "left" | "right" | "down"; // The queued premove.
             spawn: string; // The node you started this race on.
             bot_spawn: string; // ...and the bot.
+            final: boolean; // The final stretch: 20 coins or fewer left.
+            lead: "" | "you" | "bot"; // Who leads ("" = nobody yet; a tie keeps the last).
+            lead_cues: number; // Lead changes cued this session (a stinger per new one).
+            callout: string; // A short HUD line under the arrow for a moment ("" = none).
         };
     }
 }

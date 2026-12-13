@@ -61,7 +61,8 @@ One AI robot in orange (`content/prefabs/bot.prefab.json`; brain `code/core/bot.
 - **Doesn't drive into you when you stand still.** Parked at an intersection or stopped on a
   rail, you would only make it bounce, again and again: it counts the ways that run into you as
   worse than any other (`Blocked` in `bot.hpp`) and goes round. Moving, you are fair game.
-- **A little slower than you** (92 % of your top speed) but it never makes a routing mistake:
+- **A little slower than you** (88 % of your top speed since Dec 13 2026, was 92 %: in the CI
+  sims a player who routes as well as the bot won 1 race in 4 at 92 %, every one at 85 %) but it never makes a routing mistake:
   good routing and premoves beat it, sloppy driving loses.
 - One badge in its colour shows where it is: on the screen edge when off screen, over the robot
   when on screen, hollow behind a wall ([markers.md](markers.md)).
@@ -69,7 +70,8 @@ One AI robot in orange (`content/prefabs/bot.prefab.json`; brain `code/core/bot.
 Tuning (speed share, look-ahead, how much it avoids your coins) is milestone R3, after playtests.
 CI prints simulated race lengths (`test_race_length`: from every spawn, a player as good as the
 bot and a weaker one, at bot speed shares 85 / 92 / 100 %, with all coins and every other one);
-the aim is a 60-90 s race.
+races take about 40-50 s (the time to drive the track; halving the coins adds only ~5 s).
+Vlad, Dec 13 2026: keep the quick races (no timer, no rounds).
 
 ## The arena
 
@@ -89,5 +91,5 @@ junction while the menu runs; you and the bot start on spawns far apart.
 ## Open questions
 
 - [ ] Bot speed share and how greedy it is, after the first playtest.
-- [ ] Coin count and spacing for the bigger retro track (169 at 2.5 m; a race takes longer).
+- [x] Race length: about 45 s, kept (Vlad, Dec 13 2026).
 - [ ] Difficulty levels or several bots later?

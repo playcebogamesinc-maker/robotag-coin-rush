@@ -1,0 +1,12 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "music/final_loop.wav",
+  "bus": "music",
+  "volume": 0.38,
+  "loop": true,
+  "spatial": false,
+  "priority": 255,
+  "fade_in": 0.3,
+  "fade_out": 0.6
+}
