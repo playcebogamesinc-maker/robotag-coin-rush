@@ -48,6 +48,9 @@ constexpr const char* kBotName = "Bot";
 // The pickup: a burst and the coin sound (content/fx/platform_yellow.fx.json, coin_pickup.fx.json).
 constexpr const char* kPickupBurst = "platform_yellow";
 constexpr const char* kPickupSound = "coin_pickup";
+// You count as standing in the bot's way below this speed (m/s): parked at an intersection or
+// stopped after a bounce. The bot then avoids the legs that lead into you (bot.hpp Blocked).
+constexpr float kParkedSpeed = 0.5f;
 // Wins in a row, kept on the device (engine save data, M38): {"streak": n, "best": m}.
 constexpr const char* kStreakSave = "race";
 
@@ -151,6 +154,7 @@ int json_int(const std::string& json, const std::string& key) {
 struct Sight {
     std::vector<bool> out;
     glm::vec3 you{0.0f};
+    Blocked blocked;  // Where you stand still in its way.
 };
 
 // Coin Rush (docs/gameplay.md): you and the bot race round the maze for its coins; whoever
@@ -233,6 +237,7 @@ public:
         if (bot) changed |= take_coins(scene, board_->collect(bot->transform.position), bot_coins_);
         sight_->out = board_->out_flags();
         sight_->you = player->transform.position;
+        sight_->blocked = rider ? blocked_by(*rider) : Blocked{};
         if (board_->done()) {
             end_race(you_win(your_coins_, bot_coins_));
             return;
@@ -280,7 +285,8 @@ private:
         const std::shared_ptr<const Sight> sight = sight_;
         const std::shared_ptr<const CoinRoutes> routes = routes_;
         robots::set_driver(bot_, [sight, routes](const robots::DriveRequest& r) {
-            return choose_bot_swipe(*r.map, *routes, r.node, r.entry, sight->out, sight->you);
+            return choose_bot_swipe(*r.map, *routes, r.node, r.entry, sight->out, sight->you, {},
+                                    sight->blocked);
         });
         robots::set_top_speed(bot_, player_speed_ * kBotSpeedShare);
     }
@@ -320,6 +326,18 @@ private:
         }
         count += static_cast<int>(taken.size());
         return !taken.empty();
+    }
+
+    // Where you stand in the bot's way: parked on a node, or stopped on a rail (a bounce).
+    Blocked blocked_by(const robots::RailRider& rider) const {
+        Blocked b;
+        if (std::abs(rider.speed) >= kParkedSpeed) return b;
+        if (!rider.node.empty()) {
+            b.node = map_.find_node(rider.node);
+        } else {
+            b.rail = rider.rail;
+        }
+        return b;
     }
 
     // The coins still out near the robot the camera follows (on the menu: the menu bot) get
@@ -512,6 +530,7 @@ private:
         draw_near_coins(scene);
         ticks_ = 0;
         appear_ = 0;
+        if (sight_) sight_->blocked = {};
         won_ = false;
         new_best_ = false;
         plan_.clear();

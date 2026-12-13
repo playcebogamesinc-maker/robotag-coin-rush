@@ -26,11 +26,16 @@ struct Search {
     const std::vector<bool>& out;
     glm::vec2 you;
     const BotRules& rules;
+    const Blocked& blocked;
     std::vector<char> counted;  // Coins already valued on this path (loops count them once).
+
+    // Below any real value: a way into a robot parked on the rails is worse than an empty one.
+    static constexpr float kBlocked = -1.0f;
 
     float leg(int node, int exit, float travelled, int depth) {
         const Leg l = walk_leg(map, node, exit);
         if (l.to.node < 0) return 0.0f;
+        if (leg_blocked(l, blocked)) return travelled > 0.0f ? 0.0f : kBlocked;
         const glm::vec2 start = flat(node_position(map, node));
         float value = 0.0f;
         std::vector<int> marked;
@@ -90,11 +95,23 @@ Leg walk_leg(const robots::RailMap& map, int node, int port) {
             leg.to = {far.node, far.port};
             return leg;
         }
+        leg.corners.push_back(far.node);
         const robots::RailMap::NodeInfo& f = map.nodes()[static_cast<size_t>(far.node)];
         at = far.node;
         exit = f.turns[static_cast<size_t>(far.port)].front();
     }
     return {};  // A ring without intersections.
+}
+
+bool leg_blocked(const Leg& leg, const Blocked& blocked) {
+    if (!blocked.any()) return false;
+    if (blocked.node >= 0 && (leg.to.node == blocked.node ||
+                              std::find(leg.corners.begin(), leg.corners.end(), blocked.node) !=
+                                  leg.corners.end())) {
+        return true;
+    }
+    return !blocked.rail.empty() &&
+           std::find(leg.rails.begin(), leg.rails.end(), blocked.rail) != leg.rails.end();
 }
 
 Stop next_stop(const robots::RailMap& map, int node, int port) {
@@ -151,9 +168,10 @@ const std::vector<int>& CoinRoutes::coins_on(const std::string& rail) const {
 
 std::optional<robots::Swipe> choose_bot_swipe(const robots::RailMap& map, const CoinRoutes& routes,
                                               int node, int entry, const std::vector<bool>& out,
-                                              const glm::vec3& you, const BotRules& rules) {
+                                              const glm::vec3& you, const BotRules& rules,
+                                              const Blocked& blocked) {
     if (node < 0) return std::nullopt;
-    Search search{map, routes, out, flat(you), rules, std::vector<char>(out.size(), 0)};
+    Search search{map, routes, out, flat(you), rules, blocked, std::vector<char>(out.size(), 0)};
     std::optional<robots::Swipe> best;
     float best_value = 0.0f;
     int tried[3] = {-1, -1, -1};
@@ -161,13 +179,14 @@ std::optional<robots::Swipe> choose_bot_swipe(const robots::RailMap& map, const 
     struct Option {
         robots::Swipe way;
         int exit;
+        bool blocked;
     };
     std::vector<Option> options;
     for (robots::Swipe way : kWays) {
         const int exit = map.resolve(node, entry, way);
         if (exit < 0 || exit == entry || std::find(tried, tried + n, exit) != tried + n) continue;
         tried[n++] = exit;
-        options.push_back({way, exit});
+        options.push_back({way, exit, leg_blocked(walk_leg(map, node, exit), blocked)});
         const float value = search.leg(node, exit, 0.0f, std::max(1, rules.depth));
         if (!best || value > best_value + 1e-4f) {
             best = way;
@@ -192,6 +211,7 @@ std::optional<robots::Swipe> choose_bot_swipe(const robots::RailMap& map, const 
     const glm::vec2 goal = flat(routes.spots()[static_cast<size_t>(target)].position);
     float closest = 1e9f;
     for (const Option& o : options) {
+        if (o.blocked) continue;
         const Stop stop = next_stop(map, node, o.exit);
         if (stop.node < 0) continue;
         const float d = glm::distance(flat(node_position(map, stop.node)), goal);

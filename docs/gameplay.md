@@ -58,12 +58,18 @@ One AI robot in orange (`content/prefabs/bot.prefab.json`; brain `code/core/bot.
   along the next 4 legs: nearer coins count more (e^-d/30 m), and coins you are clearly closer to
   count a third (you will likely get them first). It takes the best exit. With nothing in sight
   it heads for the nearest coin still out.
+- **Doesn't drive into you when you stand still.** Parked at an intersection or stopped on a
+  rail, you would only make it bounce, again and again: it counts the ways that run into you as
+  worse than any other (`Blocked` in `bot.hpp`) and goes round. Moving, you are fair game.
 - **A little slower than you** (92 % of your top speed) but it never makes a routing mistake:
   good routing and premoves beat it, sloppy driving loses.
 - One badge in its colour shows where it is: on the screen edge when off screen, over the robot
   when on screen, hollow behind a wall ([markers.md](markers.md)).
 
 Tuning (speed share, look-ahead, how much it avoids your coins) is milestone R3, after playtests.
+CI prints simulated race lengths (`test_race_length`: from every spawn, a player as good as the
+bot and a weaker one, at bot speed shares 85 / 92 / 100 %, with all coins and every other one);
+the aim is a 60-90 s race.
 
 ## The arena
 

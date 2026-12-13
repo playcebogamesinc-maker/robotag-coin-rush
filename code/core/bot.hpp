@@ -38,6 +38,7 @@ struct Leg {
     Stop to;
     float length = 0.0f;
     std::vector<std::string> rails;  // Track ids (RailMap::Track::id = the rail edge's id).
+    std::vector<int> corners;        // The two-port nodes (corners) driven through on the way.
 };
 Leg walk_leg(const robots::RailMap& map, int node, int port);
 
@@ -61,12 +62,24 @@ struct BotRules {
     float your_edge = 0.8f;   // ...when your straight-line distance < this x the bot's route.
 };
 
+// Where you stand still (parked at an intersection, or stopped on a rail): the bot would only
+// bounce off you there, again and again, so it treats legs through that place as closed.
+struct Blocked {
+    int node = -1;     // The node you are parked on (-1 = none).
+    std::string rail;  // The rail you stopped on ("" = none).
+    bool any() const { return node >= 0 || !rail.empty(); }
+};
+// True when driving `leg` would run into the blocked place.
+bool leg_blocked(const Leg& leg, const Blocked& blocked);
+
 // The bot's swipe arriving at intersection `node` by `entry`: among the exits up / left / right
 // (never back) the one whose look-ahead holds the most coin value; ties go up, then left, then
-// right. `out[i]` = coin i still out. nullopt = no exit at all.
+// right. `out[i]` = coin i still out. Exits into `blocked` count as worse than any other.
+// nullopt = no exit at all.
 std::optional<robots::Swipe> choose_bot_swipe(const robots::RailMap& map, const CoinRoutes& routes,
                                               int node, int entry, const std::vector<bool>& out,
-                                              const glm::vec3& you, const BotRules& rules = {});
+                                              const glm::vec3& you, const BotRules& rules = {},
+                                              const Blocked& blocked = {});
 
 // Its speed: a share of your top speed (docs/gameplay.md "The bot": a little slower than you,
 // but it never makes a routing mistake).
