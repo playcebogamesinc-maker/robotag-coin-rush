@@ -171,11 +171,15 @@ public:
             if (robot->player && player_.empty()) {
                 player_ = e.id;
                 player_speed_ = robot->top_speed;
+                player_group_ = robot->contact_group;
             } else if (!robot->player && e.name == kBotName && bot_.empty()) {
                 bot_ = e.id;
                 bot_port_ = robot->start_port;
+                bot_group_ = robot->contact_group;
             }
         }
+        // In one contact group the bot drives through you: nothing to go round.
+        bot_passes_you_ = !player_group_.empty() && player_group_ == bot_group_;
         load_streak();
         if (maze_) {
             map_.build(maze_->graph);
@@ -331,7 +335,7 @@ private:
     // Where you stand in the bot's way: parked on a node, or stopped on a rail (a bounce).
     Blocked blocked_by(const robots::RailRider& rider) const {
         Blocked b;
-        if (std::abs(rider.speed) >= kParkedSpeed) return b;
+        if (bot_passes_you_ || std::abs(rider.speed) >= kParkedSpeed) return b;
         if (!rider.node.empty()) {
             b.node = map_.find_node(rider.node);
         } else {
@@ -732,6 +736,8 @@ private:
     std::string bot_;             // The bot's entity ("" = none in the scene).
     int bot_port_ = 0;            // Its Robot.start_port (parked at home on the menu).
     std::string bot_spawn_;       // Where it started this race.
+    std::string player_group_, bot_group_;  // Their Robot.contact_group...
+    bool bot_passes_you_ = false;           // ...the same one: no contacts between you.
     std::shared_ptr<Sight> sight_;                 // What its driver sees...
     std::shared_ptr<const CoinRoutes> routes_;     // ...and the coins on each rail.
     int your_coins_ = 0;

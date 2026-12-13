@@ -63,7 +63,9 @@ struct BotRules {
 };
 
 // Where you stand still (parked at an intersection, or stopped on a rail): the bot would only
-// bounce off you there, again and again, so it treats legs through that place as closed.
+// bounce off you there, again and again. A leg into that place is worth only the coins on the
+// way to you (it takes them and bounces back), never what lies beyond you; with nothing on it,
+// any other way wins.
 struct Blocked {
     int node = -1;     // The node you are parked on (-1 = none).
     std::string rail;  // The rail you stopped on ("" = none).
@@ -74,7 +76,7 @@ bool leg_blocked(const Leg& leg, const Blocked& blocked);
 
 // The bot's swipe arriving at intersection `node` by `entry`: among the exits up / left / right
 // (never back) the one whose look-ahead holds the most coin value; ties go up, then left, then
-// right. `out[i]` = coin i still out. Exits into `blocked` count as worse than any other.
+// right. `out[i]` = coin i still out. Exits into `blocked` count only up to you.
 // nullopt = no exit at all.
 std::optional<robots::Swipe> choose_bot_swipe(const robots::RailMap& map, const CoinRoutes& routes,
                                               int node, int entry, const std::vector<bool>& out,

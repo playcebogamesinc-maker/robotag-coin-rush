@@ -551,15 +551,15 @@ void test_race_length(const coin_rush::Maze& maze, const std::vector<coin_rush::
     }
 }
 
-// The bot and a player parked in its way: at every intersection, when one exit leads into the
-// node you are parked on and another doesn't, the bot takes another (it would only bounce off
-// you, again and again); the same for a player stopped on a rail.
+// The bot and a player parked in its way: at every intersection, when the way into the node you
+// are parked on has no coins left before you and another way is open, the bot takes another (it
+// would only bounce off you, again and again, for the coins beyond you); the same for a player
+// stopped on a rail.
 void test_bot_avoids_parked_player(const coin_rush::Maze& maze,
                                    const std::vector<coin_rush::CoinSpot>& placed) {
     robots::RailMap map;
     map.build(maze.graph);
     const coin_rush::CoinRoutes routes(map, placed);
-    const std::vector<bool> out(placed.size(), true);
     int checked = 0;
     for (size_t n = 0; n < map.nodes().size(); ++n) {
         const robots::RailMap::NodeInfo& info = map.nodes()[n];
@@ -584,6 +584,14 @@ void test_bot_avoids_parked_player(const coin_rush::Maze& maze,
                     bool open = false;  // Another way that doesn't run into you.
                     for (const coin_rush::Leg& l : legs) open |= !coin_rush::leg_blocked(l, blocked);
                     if (!open) continue;
+                    // Every coin out but those on the way into you.
+                    std::vector<bool> out(placed.size(), true);
+                    for (const coin_rush::Leg& l : legs) {
+                        if (!coin_rush::leg_blocked(l, blocked)) continue;
+                        for (const std::string& rail : l.rails) {
+                            for (int c : routes.coins_on(rail)) out[static_cast<size_t>(c)] = false;
+                        }
+                    }
                     const glm::vec3 you = blocked.node >= 0
                                               ? map.nodes()[static_cast<size_t>(blocked.node)].node->data.position
                                               : glm::vec3(1000.0f);
@@ -665,6 +673,30 @@ void test_race(scene::Scene scene, const std::string& content) {
               field(model, "bot") == "0" && field(model, "coins_left") == field(model, "coins"),
           "Play Again: %s", model.c_str());
     session.stop();
+}
+
+// A race where you stay parked on your spawn and the bot bumps into you (real contacts): it
+// goes round you and still takes every coin, so the race ends.
+void test_race_parked_player(const scene::Scene& scene, const std::string& content) {
+    runtime::Session session;
+    session.start(scene, content);
+    session.ui_request("play", "{}");
+    session.tick();
+    session.ui_request("pause", "{}");  // Play Again from the pause: parked on a spawn.
+    session.tick();
+    std::string model = start_playing(session);
+    int over_at = -1;
+    for (int i = 0; i < 240 * 60 && over_at < 0; ++i) {
+        session.tick();
+        model = run_model(session, model);
+        if (field(model, "phase") == "over") over_at = i;
+    }
+    session.stop();
+    CHECK(over_at >= 0, "with you parked the race didn't end in 4 minutes: %s", model.c_str());
+    if (over_at >= 0) {
+        std::printf("coin_rush_test: you parked, the bot cleared the track in %.0f s\n",
+                    static_cast<double>(over_at) / 60.0);
+    }
 }
 
 // Driving takes coins: you swipe away from the spawn and your count goes up.
@@ -1061,6 +1093,7 @@ int main() {
         test_race_length(*maze, placed);
         test_drive_takes_coins(*scene, project->content);
         test_race(*scene, project->content);
+        test_race_parked_player(*scene, project->content);
         test_run_flow(*scene, project->content, *maze);
         test_marker_math();
         test_marks_model(*scene, project->content, *maze);

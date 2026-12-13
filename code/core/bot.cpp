@@ -29,13 +29,12 @@ struct Search {
     const Blocked& blocked;
     std::vector<char> counted;  // Coins already valued on this path (loops count them once).
 
-    // Below any real value: a way into a robot parked on the rails is worse than an empty one.
-    static constexpr float kBlocked = -1.0f;
-
     float leg(int node, int exit, float travelled, int depth) {
         const Leg l = walk_leg(map, node, exit);
         if (l.to.node < 0) return 0.0f;
-        if (leg_blocked(l, blocked)) return travelled > 0.0f ? 0.0f : kBlocked;
+        // Into you standing still: only the coins on the way to you count (it takes them and
+        // bounces back), nothing beyond you.
+        const bool stop_here = leg_blocked(l, blocked);
         const glm::vec2 start = flat(node_position(map, node));
         float value = 0.0f;
         std::vector<int> marked;
@@ -52,7 +51,7 @@ struct Search {
                 value += w;
             }
         }
-        if (depth > 1) {
+        if (depth > 1 && !stop_here) {
             float best = 0.0f;
             int tried[3] = {-1, -1, -1};
             int n = 0;
