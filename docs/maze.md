@@ -9,11 +9,11 @@ and how to change it.
 The retro arcade valley, second layout (Vlad, Dec 13 2026: "more intersections, some rails are
 too long and the player doesn't need to make a decision; don't make them too short"; and "the
 robot leans left right left right on a straight rail"). About 80 x 80 m, north (-z) at the top.
-19 junctions, 32 rails, 661 m of rail; rails 13-30 m long, so a decision every 1.5-2.5 s at
+19 junctions, 32 rails, 679 m of rail; rails 13-33 m long, so a decision every 1.5-2.5 s at
 full speed (the first layout: 9 junctions, rails 25-83 m).
 
 ```
-          N1 ------- N2 (3.5 m) ------- N3 (3 m)
+          N1 -------- N2 (3 m) -------- N3 (3 m)
         /    \          |              /       \
      N10 ---- M1 ------ M2 (2.5) ----- M3 (1) ---- N4
       |        |          |             |          |
@@ -29,10 +29,10 @@ full speed (the first layout: 9 junctions, rails 25-83 m).
 | Loops, no dead ends | Every port has a rail; every way into a junction has a way out (`check_maze`). |
 | Straight rails are straight | Vlad, Dec 13 2026 (second look): no slight turning on a straight. The inner rails (`STRAIGHT_RAILS`: the three columns and the two outer rows of the inner square, and the spokes) run dead straight from node to node: their junctions are lined up (positions fitted) and turned exactly to them, so the robot's heading never changes there. The outer ring and the middle row W0-C0-E0 are the curves. |
 | Smooth rails | Every other rail leaves its ports straight for 4 m (the junction curves), then is a biarc: at most two steady arcs (radius 15 m or more), a dead straight line where the ports face each other. Knots every 2 m carry the exact direction (rotated knots), so the engine's curve follows it with no wobble between knots; before, knots every 6 m with guessed directions made the curve's bend jump at every knot and the robot leaned left-right on the straights (sideways pull up to 14 m/s², now 5 at most and steady). |
-| Junctions | Ten T junctions on a round outer ring (their branch leaves toward its rail, 50-130 degrees from the through line), six X junctions round the inner square, three on its middle lines (C0 is an X). Turn radius 4 m. Node positions were fitted so the rails need as little S-bending as possible. |
-| Heights | The north (N2 3.5 m, N3 3 m), the middle (M2 2.5 m, C0 2 m, M3 1 m) and a hill in the south-west (N8 2.5 m); ramps up to 23% at their steepest. Pillars every 7 m under raised decks. No rail crosses over another. |
+| Junctions | Ten T junctions on the outer ring, their branch at a right angle to the through line (the engine joins a branch to both sides only when each turn is within 100 degrees, `rails::kMaxTurnDegrees`; slanted branches lost one turn and the other turn's curve ran along the branch, Vlad Dec 13 2026), six X junctions round the inner square, three on its middle lines (C0 is an X). Turn radius 4 m. Node positions were fitted so the rails need as little S-bending as possible. |
+| Heights | The north (N2, N3 3 m), the middle (M2 2.5 m, C0 2 m, M3 1 m) and a hill in the south-west (N8 2.5 m); ramps up to 21% at their steepest. Pillars every 7 m under raised decks. No rail crosses over another. |
 | Places | Four homes (MazeSpot roles from the old hunters: the bot waits at `blinky` = N3 on the menu) and five spawns C0, W0, E0, M1, M6 (`spawn`); the bot starts on the spawn farthest from you. |
-| Coins | 149 (every 2.5 m, odd). |
+| Coins | 159 (every 2.5 m, odd). |
 
 Rails crossing over each other: coins are only taken within 1.5 m of height (`kPickupHeight`),
 so a rail passing under another (none in this layout) takes nothing up there, and the bot's coin routes match coins to

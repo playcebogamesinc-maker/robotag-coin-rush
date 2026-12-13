@@ -37,7 +37,7 @@
       "name": "Home Blinky",
       "components": {
         "Transform": {
-          "position": [24.12, 3.02, -32.55]
+          "position": [24.48, 3.02, -34.17]
         },
         "MazeSpot": {
           "role": "blinky",
@@ -50,7 +50,7 @@
       "name": "Home Pinky",
       "components": {
         "Transform": {
-          "position": [-36.15, 0.02, -18.37]
+          "position": [-36.42, 0.02, -18.18]
         },
         "MazeSpot": {
           "role": "pinky",
@@ -63,7 +63,7 @@
       "name": "Home Inky",
       "components": {
         "Transform": {
-          "position": [17.22, 0.02, 34.86]
+          "position": [17.08, 0.02, 37.12]
         },
         "MazeSpot": {
           "role": "inky",
@@ -76,7 +76,7 @@
       "name": "Home Clyde",
       "components": {
         "Transform": {
-          "position": [-23.62, 2.52, 32.18]
+          "position": [-24.04, 2.52, 33.81]
         },
         "MazeSpot": {
           "role": "clyde",
@@ -89,7 +89,7 @@
       "name": "Spawn 1",
       "components": {
         "Transform": {
-          "position": [0.44, 2.02, -0.02]
+          "position": [0.53, 2.02, 0.07]
         },
         "MazeSpot": {
           "node": "n_8e710012"
@@ -101,7 +101,7 @@
       "name": "Spawn 2",
       "components": {
         "Transform": {
-          "position": [-19.91, 0.02, -3.83]
+          "position": [-20.25, 0.02, -3.07]
         },
         "MazeSpot": {
           "node": "n_8e710011"
@@ -113,7 +113,7 @@
       "name": "Spawn 3",
       "components": {
         "Transform": {
-          "position": [20.38, 0.02, 3.86]
+          "position": [20.63, 0.02, 3.01]
         },
         "MazeSpot": {
           "node": "n_8e710013"
@@ -125,7 +125,7 @@
       "name": "Spawn 4",
       "components": {
         "Transform": {
-          "position": [-18.58, 0.02, -16.54]
+          "position": [-18.92, 0.02, -16.44]
         },
         "MazeSpot": {
           "node": "n_8e71000b"
@@ -137,7 +137,7 @@
       "name": "Spawn 5",
       "components": {
         "Transform": {
-          "position": [19.09, 0.02, 16.55]
+          "position": [19.22, 0.02, 16.54]
         },
         "MazeSpot": {
           "node": "n_8e710010"

@@ -34,12 +34,12 @@ MIN_RADIUS = 5.5         # ...and never tighter than this.
 # outer ring, six round a turned inner square, three on its middle lines. name -> (x, z, height).
 # The north (N2, N3) and the middle (M2, C0) are up, the south-west N8 sits on a hill.
 NODES = {
-    "N1": (-16.84, -33.38, 0.0), "N2": (4.52, -39.94, 3.5), "N3": (24.12, -32.55, 3.0), "N4": (39.36, -10.55, 0.0),
-    "N5": (35.32, 18.20, 0.0), "N6": (17.22, 34.86, 0.0), "N7": (-3.54, 39.71, 0.0), "N8": (-23.62, 32.18, 2.5),
-    "N9": (-39.16, 10.62, 0.0), "N10": (-36.15, -18.37, 0.0),
-    "M1": (-18.58, -16.54, 0.0), "M2": (1.91, -14.40, 2.5), "M3": (22.05, -12.35, 1.0),
-    "M4": (-21.59, 12.42, 0.0), "M5": (-1.02, 14.51, 0.0), "M6": (19.09, 16.55, 0.0),
-    "W0": (-19.91, -3.83, 0.0), "C0": (0.44, -0.02, 2.0), "E0": (20.38, 3.86, 0.0),
+    "N1": (-16.98, -36.22, 0.0), "N2": (4.13, -35.63, 3.0), "N3": (24.48, -34.17, 3.0), "N4": (39.69, -10.47, 0.0),
+    "N5": (36.10, 18.31, 0.0), "N6": (17.08, 37.12, 0.0), "N7": (-3.12, 35.67, 0.0), "N8": (-24.04, 33.81, 2.5),
+    "N9": (-39.58, 10.50, 0.0), "N10": (-36.42, -18.18, 0.0),
+    "M1": (-18.92, -16.44, 0.0), "M2": (2.00, -14.35, 2.5), "M3": (22.21, -12.28, 1.0),
+    "M4": (-21.82, 12.31, 0.0), "M5": (-0.94, 14.45, 0.0), "M6": (19.22, 16.54, 0.0),
+    "W0": (-20.25, -3.07, 0.0), "C0": (0.53, 0.07, 2.0), "E0": (20.63, 3.01, 0.0),
 }
 # Rails: (from, to, waypoints the rail bends round (x, z), hump in metres). Straight between
 # waypoints, arcs at them: a straight rail runs dead straight, a bend is one steady curve.
@@ -225,14 +225,18 @@ def layout():
             pairs = [(0, 1), (0, 2), (1, 2)]
             i, j = min(pairs, key=lambda p: abs(abs(angdiff(dirs[p[0]], dirs[p[1]])) - 180))
             k = 3 - i - j
+            # The branch leaves at a right angle: the engine joins it to both sides only when
+            # each turn is within 100 degrees (rails::kMaxTurnDegrees); a slanted branch loses
+            # one turn and its other turn curve runs along the branch (Vlad, Dec 13 2026).
             yaw = dirs[i] + angdiff(dirs[j] + 180, dirs[i]) / 2
-            if RAILS[lst[i][0]][:2] in STRAIGHT_RAILS:
+            side = 90.0 if angdiff(dirs[k], yaw) > 0 else -90.0
+            if RAILS[lst[k][0]][:2] in STRAIGHT_RAILS:  # Turned so the branch is exact.
+                yaw = dirs[k] - side
+            elif RAILS[lst[i][0]][:2] in STRAIGHT_RAILS:
                 yaw = dirs[i]
             elif RAILS[lst[j][0]][:2] in STRAIGHT_RAILS:
                 yaw = dirs[j] + 180
-            side = angdiff(dirs[k], yaw)  # The branch leaves toward its rail (50-130 degrees).
-            side = math.copysign(min(max(abs(side), 50.0), 130.0), side)
-            ports = [0, 180, round(side % 360, 2)]
+            ports = [0, 180, 90 if side > 0 else 270]
             assign = {i: 0, j: 1, k: 2}
         nodes[n] = {"yaw": round(yaw % 360, 2), "ports": ports}
         for j, (ei, _, end) in enumerate(lst):
