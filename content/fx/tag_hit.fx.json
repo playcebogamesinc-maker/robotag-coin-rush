@@ -1,11 +1,11 @@
 {
   "type": "effect",
   "version": 1,
-  "priority": 3,
-  "cooldown": 0.5,
+  "priority": 2,
+  "cooldown": 0.3,
   "emitters": [
     {
-      "emitter": "fx/moment_catch_ring.emitter.json",
+      "emitter": "fx/moment_bump_sparks.emitter.json",
       "offset": [
         0.0,
         0.1,
@@ -13,51 +13,24 @@
       ]
     },
     {
-      "emitter": "fx/moment_catch_sparks.emitter.json",
-      "at": 0.03,
+      "emitter": "fx/moment_bump_dust.emitter.json",
       "offset": [
         0.0,
-        0.1,
+        -0.4,
         0.0
       ]
     }
   ],
-  "lights": [
+  "sounds": [
     {
-      "duration": 0.5,
-      "color": [
-        1.0,
-        0.2,
-        0.12
-      ],
-      "intensity": 4.0,
-      "range": 4.0,
-      "offset": [
-        0.0,
-        0.4,
-        0.0
-      ]
+      "sound": "sounds/robot/bump.sound.json"
     }
   ],
   "shakes": [
     {
-      "strength": 0.2,
-      "duration": 0.35,
-      "range": 12.0
-    }
-  ],
-  "screens": [
-    {
-      "duration": 0.45,
-      "flash": 0.4,
-      "flash_color": [
-        1.0,
-        0.15,
-        0.1
-      ],
-      "vignette": 0.45,
-      "saturation": -0.3,
-      "range": 12.0
+      "strength": 0.07,
+      "duration": 0.18,
+      "range": 10.0
     }
   ]
 }

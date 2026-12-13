@@ -45,9 +45,24 @@ const T* find_component(const scene::Entity& e) {
 constexpr const char* kCoinPrefab = "prefabs/coin.prefab.json";
 // The opponent: the robot of this name in the scene (layer "robots", prefab bot.prefab.json).
 constexpr const char* kBotName = "Bot";
-// The pickup: a burst and the coin sound (content/fx/platform_yellow.fx.json, coin_pickup.fx.json).
+// The pickup: a burst and the coin sound (content/fx/platform_yellow.fx.json, coin_pickup_<n>.fx.json
+// from tools/coin_sound.py). Your coins taken in quick succession climb a scale (a combo): the
+// next one within kComboTicks plays one step higher, up to kComboSteps; a pause starts it again.
+// The bot's coins: its own softer, lower sound, heard from where it is, and an orange burst.
 constexpr const char* kPickupBurst = "platform_yellow";
-constexpr const char* kPickupSound = "coin_pickup";
+constexpr const char* kPickupSound = "coin_pickup_";  // + 1 .. kComboSteps.
+constexpr const char* kBotPickupSound = "coin_pickup_bot";
+constexpr int64_t kComboTicks = 36;  // 0.6 s: coins are 2.5 m apart, 0.26 s at full speed.
+constexpr int kComboSteps = 8;
+// The race's last stretch (docs/feel.md "Moments"): when this many coins are left the HUD says so,
+// the music changes to the faster track and the coins-left count pulses.
+constexpr int kFinalStretch = 20;
+// A lead change ("You take the lead" / "Bot takes the lead"): a callout under the next-turn
+// arrow for kCalloutTicks and a stinger; at most one every kLeadCueGap ticks (a close race
+// flips back and forth), and none in the first kLeadCueStart ticks (the first coins).
+constexpr int64_t kCalloutTicks = 100;
+constexpr int64_t kLeadCueGap = 150;
+constexpr int64_t kLeadCueStart = 180;
 // You count as standing in the bot's way below this speed (m/s): parked at an intersection or
 // stopped after a bounce. The bot then avoids the legs that lead into you (bot.hpp Blocked).
 constexpr float kParkedSpeed = 0.5f;
@@ -237,14 +252,20 @@ public:
         bool changed = plan != plan_;
         plan_ = std::move(plan);
         // You first: a coin both reach on the same tick is yours.
-        changed |= take_coins(scene, board_->collect(player->transform.position), your_coins_);
-        if (bot) changed |= take_coins(scene, board_->collect(bot->transform.position), bot_coins_);
+        const bool took = take_coins(scene, board_->collect(player->transform.position), true);
+        const bool bot_took = bot && take_coins(scene, board_->collect(bot->transform.position), false);
+        changed |= took || bot_took;
         sight_->out = board_->out_flags();
         sight_->you = player->transform.position;
         sight_->blocked = rider ? blocked_by(*rider) : Blocked{};
         if (board_->done()) {
             end_race(you_win(your_coins_, bot_coins_));
             return;
+        }
+        if (took || bot_took) changed |= race_moments();
+        if (!callout_.empty() && ticks_ >= callout_until_) {
+            callout_.clear();
+            changed = true;
         }
         if (changed) publish();
     }
@@ -319,16 +340,29 @@ private:
     }
 
     // Coins just taken: gone from the scene, a burst and the pickup sound, counted for whoever
-    // took them. True when there were any.
-    bool take_coins(scene::Scene& scene, const std::vector<int>& taken, int& count) {
+    // took them. Yours climb the combo scale; the bot's sound softer, from where it is. True when
+    // there were any.
+    bool take_coins(scene::Scene& scene, const std::vector<int>& taken, bool yours) {
         for (int i : taken) {
-            if (scene::Entity* coin = scene.find(coins_[static_cast<size_t>(i)])) {
-                coin->mesh.reset();
-                runtime::play_effect(kPickupBurst, "", coin->transform.position);
-                runtime::play_effect(kPickupSound, "", coin->transform.position);
+            scene::Entity* coin = scene.find(coins_[static_cast<size_t>(i)]);
+            if (!coin) continue;
+            coin->mesh.reset();
+            const glm::vec3 at = coin->transform.position;
+            if (yours) {
+                combo_ = last_pickup_ >= 0 && ticks_ - last_pickup_ <= kComboTicks
+                             ? std::min(combo_ + 1, kComboSteps - 1)
+                             : 0;
+                last_pickup_ = ticks_;
+                runtime::play_effect(kPickupBurst, "", at);
+                runtime::play_effect(kPickupSound + std::to_string(combo_ + 1), "", at);
+            } else {
+                runtime::EffectParams orange;
+                orange.tint = glm::vec4(1.0f, 0.55f, 0.25f, 1.0f);
+                runtime::play_effect(kPickupBurst, "", at, orange);
+                runtime::play_effect(kBotPickupSound, "", at);
             }
         }
-        count += static_cast<int>(taken.size());
+        (yours ? your_coins_ : bot_coins_) += static_cast<int>(taken.size());
         return !taken.empty();
     }
 
@@ -342,6 +376,35 @@ private:
             b.rail = rider.rail;
         }
         return b;
+    }
+
+    // After coins were taken: the final stretch starts, the lead changes hands. True when the
+    // model changed.
+    bool race_moments() {
+        bool changed = false;
+        bool final_now = false;
+        if (!final_ && board_->left() <= kFinalStretch) {
+            final_ = final_now = changed = true;
+            callout("Final " + std::to_string(board_->left()) + " coins");
+        }
+        const int leader = your_coins_ > bot_coins_ ? 1 : bot_coins_ > your_coins_ ? 2 : leader_;
+        if (leader != leader_) {
+            const bool cue = leader_ != 0 && ticks_ >= kLeadCueStart &&
+                             (last_lead_cue_ < 0 || ticks_ - last_lead_cue_ >= kLeadCueGap);
+            leader_ = leader;
+            changed = true;
+            if (cue) {
+                last_lead_cue_ = ticks_;
+                ++lead_cues_;
+                if (!final_now) callout(leader == 1 ? "You take the lead" : "Bot takes the lead");
+            }
+        }
+        return changed;
+    }
+
+    void callout(const std::string& text) {
+        callout_ = text;
+        callout_until_ = ticks_ + kCalloutTicks;
     }
 
     // The coins still out near the robot the camera follows (on the menu: the menu bot) get
@@ -534,6 +597,12 @@ private:
         draw_near_coins(scene);
         ticks_ = 0;
         appear_ = 0;
+        combo_ = 0;
+        last_pickup_ = -1;
+        leader_ = 0;
+        last_lead_cue_ = -1;
+        final_ = false;
+        callout_.clear();
         if (sight_) sight_->blocked = {};
         won_ = false;
         new_best_ = false;
@@ -654,7 +723,10 @@ private:
         const std::string winner = you_won || bot_.empty() ? player_ : bot_;
         robots::trigger_robot_anim("victory", winner);
         show_win_orbit(winner);
-        if (you_won) runtime::play_effect("win_burst", player_);
+        // Win: bursts over you (and the win stinger, audio.tsx). Lose: the picture drains of
+        // colour for a moment while the camera circles the bot (and the lose stinger).
+        runtime::play_effect(you_won ? "win_burst" : "race_lost", player_);
+        callout_.clear();
         streak_ = you_won ? streak_ + 1 : 0;
         new_best_ = you_won && streak_ > best_streak_;
         best_streak_ = std::max(best_streak_, streak_);
@@ -690,6 +762,10 @@ private:
                        ",\"streak\":" + std::to_string(streak_) +
                        ",\"best_streak\":" + std::to_string(best_streak_) +
                        ",\"new_best\":" + flag(new_best_) + ",\"plan\":\"" + plan_ + "\"" +
+                       ",\"final\":" + flag(final_) +
+                       ",\"lead\":\"" + (leader_ == 1 ? "you" : leader_ == 2 ? "bot" : "") + "\"" +
+                       ",\"lead_cues\":" + std::to_string(lead_cues_) +
+                       ",\"callout\":\"" + callout_ + "\"" +
                        ",\"spawn\":\"" + spawn_ + "\"" + ",\"bot_spawn\":\"" + bot_spawn_ +
                        "\"}");
     }
@@ -806,6 +882,14 @@ private:
     int64_t appear_ = 0;  // Ticks since the race started (the fade-in).
     int64_t ticks_ = 0;   // Race ticks.
     std::string plan_;    // Your queued premove: up / left / right / down.
+    int combo_ = 0;              // Your pickup combo: 0 .. kComboSteps - 1 (the sound's step).
+    int64_t last_pickup_ = -1;   // The race tick of your last coin.
+    int leader_ = 0;             // Who leads: 0 nobody yet, 1 you, 2 the bot (ties keep it).
+    int64_t last_lead_cue_ = -1; // The race tick of the last lead-change cue.
+    int lead_cues_ = 0;          // Lead-change cues in this session (the UI plays one per new).
+    bool final_ = false;         // The final stretch (kFinalStretch coins left) has begun.
+    std::string callout_;        // The HUD's callout under the arrow ("" = none)...
+    int64_t callout_until_ = 0;  // ...until this race tick.
     std::string spawn_;   // The node you started this race on.
 };
 

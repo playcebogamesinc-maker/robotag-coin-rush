@@ -85,6 +85,6 @@ std::optional<robots::Swipe> choose_bot_swipe(const robots::RailMap& map, const 
 
 // Its speed: a share of your top speed (docs/gameplay.md "The bot": a little slower than you,
 // but it never makes a routing mistake).
-inline constexpr float kBotSpeedShare = 0.92f;
+inline constexpr float kBotSpeedShare = 0.88f;
 
 }  // namespace coin_rush

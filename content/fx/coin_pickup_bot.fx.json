@@ -1,0 +1,10 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 0,
+  "sounds": [
+    {
+      "sound": "sounds/coin_bot.sound.json"
+    }
+  ]
+}

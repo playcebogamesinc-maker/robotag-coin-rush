@@ -3,6 +3,8 @@
   "version": 1,
   "clip": "sounds/coin.wav",
   "volume": 0.8,
-  "pitch_variation": 0.03,
-  "spatial": false
+  "pitch": 2.0,
+  "pitch_variation": 0.01,
+  "spatial": false,
+  "max_instances": 3
 }

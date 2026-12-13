@@ -634,6 +634,8 @@ void test_race(scene::Scene scene, const std::string& content) {
     int over_at = -1;
     int last_left = number_field(model, "coins_left");
     bool counts_add_up = true;
+    int final_at = -1;  // Coins left when the final stretch began.
+    bool final_callout = false;
     for (int i = 0; i < 240 * 60 && over_at < 0; ++i) {
         session.tick();
         model = run_model(session, model);
@@ -642,9 +644,15 @@ void test_race(scene::Scene scene, const std::string& content) {
                                              number_field(model, "coins");
         CHECK(left <= last_left, "coins came back: %s", model.c_str());
         last_left = left;
+        if (final_at < 0 && field(model, "final") == "true") final_at = left;
+        final_callout |= field(model, "callout").rfind("Final", 0) == 0;
         if (field(model, "phase") == "over") over_at = i;
     }
     CHECK(counts_add_up, "you + bot + coins left != coins: %s", model.c_str());
+    CHECK(final_at >= 0 && final_at <= 20 && final_at >= 18 && final_callout,
+          "the final stretch began with %d coins left (callout seen: %d)", final_at, final_callout);
+    CHECK(field(model, "lead") == "bot" && field(model, "callout").empty(),
+          "the bot leads at the end, no callout on the results: %s", model.c_str());
     CHECK(over_at >= 0, "the race didn't end in 4 minutes: %s", model.c_str());
     if (over_at < 0) {
         session.stop();

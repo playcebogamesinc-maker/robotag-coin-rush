@@ -1,0 +1,15 @@
+{
+  "type": "effect",
+  "version": 1,
+  "priority": 2,
+  "max_instances": 1,
+  "screens": [
+    {
+      "duration": 1.6,
+      "saturation": -0.55,
+      "vignette": 0.4,
+      "exposure": -0.15,
+      "range": 1000.0
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "sound",
+  "version": 1,
+  "clip": "sounds/robot/bump.wav",
+  "volume": 0.7,
+  "pitch_variation": 0.08,
+  "max_distance": 30.0,
+  "max_instances": 2,
+  "cooldown": 0.15,
+  "priority": 200
+}

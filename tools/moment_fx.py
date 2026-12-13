@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Coin Rush's "moment" effects (docs/polish-plan.md step S4): what plays when the run turns.
 
-  content/fx/tag_hit.fx.json         a catch (the engine plays "tag_hit" by itself on every robot
-                                     contact; in Coin Rush only a hunter touching you is one):
-                                     red ring, sparks, a red screen flash and a shake
+  content/fx/tag_hit.fx.json         a bump (the engine plays "tag_hit" by itself on every robot
+                                     contact; in the race: you and the bot scuffling): warm
+                                     sparks, a dust puff, a knock, a small shake
+  content/fx/race_lost.fx.json       the race lost: the picture drains of colour for a moment
   content/fx/round_<colour>.fx.json  a round cleared, in the NEXT round's colour, around the
                                      player: a wide floor ring, sparks up, a light flash, a nudge
   content/fx/win_burst.fx.json       all five rounds cleared: three violet / gold bursts with
@@ -38,27 +39,35 @@ def effect(**fields):
 
 def files():
     out = {}
-    # A catch: the hunter's hit, red and hard.
-    out["moment_catch_ring.emitter"] = emitter(
-        duration=0.05, rate=0.0, burst=1, max_particles=1, priority=3, speed=0.0, lifetime=0.35,
-        size_start=0.3, size_end=2.0, color_start=[1.0, 0.9, 0.85], color_end=[1.0, 0.15, 0.1],
-        curve="ease_out", intensity=2.5, sprite="ring")
-    out["moment_catch_sparks.emitter"] = emitter(
-        duration=0.2, rate=0.0, burst=28, max_particles=32, priority=3, shape="sphere",
-        radius=0.1, speed=4.5, speed_variation=0.4, lifetime=0.55, lifetime_variation=0.3,
-        gravity=1.0, drag=2.0, floor="bounce", bounce=0.3, size_start=0.08, size_end=0.02,
-        color_start=[1.0, 0.8, 0.6], color_end=[1.0, 0.12, 0.05], curve="ease_in",
-        intensity=2.0, sprite="spark", stretch=0.05, world_space=True)
+    # A bump (Dec 13 2026): the engine plays "tag_hit" on every robot contact; in the race that's
+    # you and the bot scuffling over a coin, not a catch. Warm white sparks thrown sideways, a
+    # puff of dust, a knock (sounds/robot/bump, tools/robot_sounds.py), a small shake; no red,
+    # no screen flash.
+    out["moment_bump_sparks.emitter"] = emitter(
+        duration=0.08, rate=0.0, burst=16, max_particles=20, priority=2, shape="sphere",
+        radius=0.15, speed=3.2, speed_variation=0.5, lifetime=0.35, lifetime_variation=0.3,
+        gravity=1.5, drag=2.5, floor="bounce", bounce=0.3, size_start=0.06, size_end=0.015,
+        color_start=[1.0, 0.95, 0.8], color_end=[1.0, 0.7, 0.3], curve="ease_in",
+        intensity=1.8, sprite="spark", stretch=0.04, world_space=True)
+    out["moment_bump_dust.emitter"] = emitter(
+        duration=0.05, rate=0.0, burst=6, max_particles=8, priority=1, shape="ring",
+        radius=0.3, speed=1.2, speed_variation=0.4, lifetime=0.5, lifetime_variation=0.3,
+        gravity=-0.2, drag=3.0, size_start=0.25, size_end=0.6, color_start=[0.85, 0.85, 0.9],
+        color_end=[0.7, 0.7, 0.8], alpha_end=0.0, curve="ease_out", intensity=0.6,
+        sprite="smoke", world_space=True)
     out["tag_hit.fx"] = effect(
-        priority=3, cooldown=0.5,
-        emitters=[{"emitter": "fx/moment_catch_ring.emitter.json", "offset": [0.0, 0.1, 0.0]},
-                  {"emitter": "fx/moment_catch_sparks.emitter.json", "at": 0.03,
-                   "offset": [0.0, 0.1, 0.0]}],
-        lights=[{"duration": 0.5, "color": [1.0, 0.2, 0.12], "intensity": 4.0, "range": 4.0,
-                 "offset": [0.0, 0.4, 0.0]}],
-        shakes=[{"strength": 0.2, "duration": 0.35, "range": 12.0}],
-        screens=[{"duration": 0.45, "flash": 0.4, "flash_color": [1.0, 0.15, 0.1],
-                  "vignette": 0.45, "saturation": -0.3, "range": 12.0}])
+        priority=2, cooldown=0.3,
+        emitters=[{"emitter": "fx/moment_bump_sparks.emitter.json", "offset": [0.0, 0.1, 0.0]},
+                  {"emitter": "fx/moment_bump_dust.emitter.json", "offset": [0.0, -0.4, 0.0]}],
+        sounds=[{"sound": "sounds/robot/bump.sound.json"}],
+        shakes=[{"strength": 0.07, "duration": 0.18, "range": 10.0}])
+
+    # Lost the race: the picture drains of colour and darkens at the edges for a moment, while
+    # the camera circles the bot (no flash, no red: a loss, not a punishment).
+    out["race_lost.fx"] = effect(
+        priority=2, max_instances=1,
+        screens=[{"duration": 1.6, "saturation": -0.55, "vignette": 0.4, "exposure": -0.15,
+                  "range": 1000.0}])
 
     # A round cleared: the next colour washes out from the player along the floor.
     for name, c in COLOURS.items():

@@ -6,9 +6,12 @@
 //   - Top centre: the next turn (the premove queued for the next intersection) as a bare
 //     arrow, a little see-through; nothing when no turn is queued.
 //   - Top right: pause, a square glass button.
+//   - Under the arrow: a short callout from the game ("Final 20 coins", "You take the lead",
+//     "Bot takes the lead"; the model's `callout`), in the colour of whoever it is about.
+//   - The final stretch (`final`, 20 coins left): the coins-left count turns white and pulses.
 // The bot's badge (markers.tsx, docs/markers.md) rides on the screen edge and over the bot.
 // Touches outside the pause button pass through to the game (swipes).
-import { useModel, request, SafeArea, Show } from "@robotag/ui";
+import { keyframes, useModel, request, SafeArea, Show } from "@robotag/ui";
 import { EdgeMarkers } from "./markers";
 import { Display, Kicker, Panel, PauseGlyph, RaceBar, SquareButton, kBotColor, kUi, kYouColor } from "./style";
 
@@ -24,6 +27,9 @@ function Side(props: { label: string; count: number; color: string; right?: bool
     );
 }
 
+// The final stretch: the coins-left count beats like a pulse.
+const kPulse = keyframes({ 0: { opacity: 1, scale: 1 }, 0.5: { opacity: 0.6, scale: 1.08 }, 1: { opacity: 1, scale: 1 } }, { duration: 0.8, repeat: "infinite" });
+
 // The race: YOU 23 · 19 BOT, the bar, coins left.
 function Score() {
     const run = useModel("run");
@@ -37,7 +43,11 @@ function Score() {
                 <Side label="Bot" count={bot()} color={kBotColor} right />
             </view>
             <RaceBar you={you()} bot={bot()} total={run()?.coins ?? 0} />
-            <Kicker text={`${run()?.coins_left ?? 0} coins left`} size={11} />
+            <Show when={run()?.final} fallback={<Kicker text={`${run()?.coins_left ?? 0} coins left`} size={11} />}>
+                <view style={{ alignSelf: "flex-start", animation: kPulse }}>
+                    <Kicker text={`${run()?.coins_left ?? 0} coins left`} size={11} color={kUi.white} />
+                </view>
+            </Show>
         </Panel>
     );
 }
@@ -59,6 +69,26 @@ function NextTurn() {
                         transitionEasing: "spring",
                         enter: { opacity: 0, scale: 0.7 },
                     }}
+                />
+            </Show>
+        </view>
+    );
+}
+
+// The game's callout under the arrow, for a moment: whose lead it is in their colour.
+function Callout() {
+    const run = useModel("run");
+    const text = () => run()?.callout ?? "";
+    const color = () => (text().startsWith("You") ? kYouColor : text().startsWith("Bot") ? kBotColor : kUi.white);
+    return (
+        <view style={{ position: "absolute", left: 0, right: 0, top: 84, alignItems: "center" }}>
+            <Show when={text() !== ""}>
+                <Display
+                    text={text().toUpperCase()}
+                    size={22}
+                    color={color()}
+                    glow
+                    style={{ transition: "opacity:0.2 transform:0.3", transitionEasing: "spring", enter: { opacity: 0, scale: 0.8 } }}
                 />
             </Show>
         </view>
@@ -101,6 +131,7 @@ export function Hud() {
                             </SquareButton>
                         </view>
                     </view>
+                    <Callout />
                 </SafeArea>
             </view>
         </Show>
