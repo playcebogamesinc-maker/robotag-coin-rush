@@ -141,64 +141,12 @@
       }
     },
     {
-      "id": "e_015d022c",
-      "name": "Glow Cm1m2",
+      "id": "e_19476832",
+      "name": "Glow Cm1m3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cm1m2.glb"
-        },
-        "Static": {
-          "cast_shadows": false
-        }
-      }
-    },
-    {
-      "id": "e_3831e011",
-      "name": "Glow Cm1p2",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/glow_cm1p2.glb"
-        },
-        "Static": {
-          "cast_shadows": false
-        }
-      }
-    },
-    {
-      "id": "e_bdf75e61",
-      "name": "Glow Cm2p2",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/glow_cm2p2.glb"
-        },
-        "Static": {
-          "cast_shadows": false
-        }
-      }
-    },
-    {
-      "id": "e_471b2348",
-      "name": "Glow Cm2p3",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/glow_cm2p3.glb"
-        },
-        "Static": {
-          "cast_shadows": false
-        }
-      }
-    },
-    {
-      "id": "e_ce031609",
-      "name": "Glow Cm3p3",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/glow_cm3p3.glb"
+          "mesh": "models/retro/glow_cm1m3.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -219,6 +167,32 @@
       }
     },
     {
+      "id": "e_98530c55",
+      "name": "Glow Cm4m2",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/glow_cm4m2.glb"
+        },
+        "Static": {
+          "cast_shadows": false
+        }
+      }
+    },
+    {
+      "id": "e_9ab5ab3e",
+      "name": "Glow Cm4m6",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/glow_cm4m6.glb"
+        },
+        "Static": {
+          "cast_shadows": false
+        }
+      }
+    },
+    {
       "id": "e_84292069",
       "name": "Glow Cm4p2",
       "parent": "e_c35ce146",
@@ -232,12 +206,12 @@
       }
     },
     {
-      "id": "e_4daac8b4",
-      "name": "Glow Cm4p4",
+      "id": "e_54f4d440",
+      "name": "Glow Cm6m4",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cm4p4.glb"
+          "mesh": "models/retro/glow_cm6m4.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -245,12 +219,12 @@
       }
     },
     {
-      "id": "e_5eb0949f",
-      "name": "Glow Cm6m3",
+      "id": "e_3b890210",
+      "name": "Glow Cm6p2",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cm6m3.glb"
+          "mesh": "models/retro/glow_cm6p2.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -258,12 +232,12 @@
       }
     },
     {
-      "id": "e_8db24c08",
-      "name": "Glow Cm6p0",
+      "id": "e_d11b8323",
+      "name": "Glow Cp0p4",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cm6p0.glb"
+          "mesh": "models/retro/glow_cp0p4.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -271,12 +245,12 @@
       }
     },
     {
-      "id": "e_dc4239a5",
-      "name": "Glow Cp1m1",
+      "id": "e_d5c48b3f",
+      "name": "Glow Cp1p0",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cp1m1.glb"
+          "mesh": "models/retro/glow_cp1p0.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -284,12 +258,12 @@
       }
     },
     {
-      "id": "e_1d9d5caa",
-      "name": "Glow Cp1m3",
+      "id": "e_bd47b361",
+      "name": "Glow Cp2m3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cp1m3.glb"
+          "mesh": "models/retro/glow_cp2m3.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -297,12 +271,12 @@
       }
     },
     {
-      "id": "e_35d03c59",
-      "name": "Glow Cp1p3",
+      "id": "e_d804db78",
+      "name": "Glow Cp3m3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cp1p3.glb"
+          "mesh": "models/retro/glow_cp3m3.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -310,51 +284,12 @@
       }
     },
     {
-      "id": "e_740c7d9b",
-      "name": "Glow Cp1p5",
+      "id": "e_61611aee",
+      "name": "Glow Cp4p0",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/glow_cp1p5.glb"
-        },
-        "Static": {
-          "cast_shadows": false
-        }
-      }
-    },
-    {
-      "id": "e_77c49ed3",
-      "name": "Glow Cp2m4",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/glow_cp2m4.glb"
-        },
-        "Static": {
-          "cast_shadows": false
-        }
-      }
-    },
-    {
-      "id": "e_4c70360f",
-      "name": "Glow Cp3m1",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/glow_cp3m1.glb"
-        },
-        "Static": {
-          "cast_shadows": false
-        }
-      }
-    },
-    {
-      "id": "e_d4ced6b4",
-      "name": "Glow Cp5p0",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/glow_cp5p0.glb"
+          "mesh": "models/retro/glow_cp4p0.glb"
         },
         "Static": {
           "cast_shadows": false
@@ -544,12 +479,12 @@
       }
     },
     {
-      "id": "e_4c32361f",
-      "name": "Palms Cm1p2",
+      "id": "e_772e224b",
+      "name": "Palms Cm2m2",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cm1p2.glb"
+          "mesh": "models/retro/palms_cm2m2.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -557,12 +492,12 @@
       }
     },
     {
-      "id": "e_772e224b",
-      "name": "Palms Cm2m2",
+      "id": "e_af6f00c5",
+      "name": "Palms Cm2m4",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cm2m2.glb"
+          "mesh": "models/retro/palms_cm2m4.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -583,12 +518,12 @@
       }
     },
     {
-      "id": "e_65cb2b93",
-      "name": "Palms Cm2p5",
+      "id": "e_52da4dc2",
+      "name": "Palms Cm2p3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cm2p5.glb"
+          "mesh": "models/retro/palms_cm2p3.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -596,12 +531,12 @@
       }
     },
     {
-      "id": "e_07be38ae",
-      "name": "Palms Cm4m2",
+      "id": "e_dcf29cee",
+      "name": "Palms Cm3p3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cm4m2.glb"
+          "mesh": "models/retro/palms_cm3p3.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -609,12 +544,12 @@
       }
     },
     {
-      "id": "e_a964d4e2",
-      "name": "Palms Cm5p0",
+      "id": "e_4f6de922",
+      "name": "Palms Cm4m5",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cm5p0.glb"
+          "mesh": "models/retro/palms_cm4m5.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -622,12 +557,12 @@
       }
     },
     {
-      "id": "e_98653eb1",
-      "name": "Palms Cm6m1",
+      "id": "e_48f38316",
+      "name": "Palms Cm5m1",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cm6m1.glb"
+          "mesh": "models/retro/palms_cm5m1.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -635,12 +570,12 @@
       }
     },
     {
-      "id": "e_ecc24bcd",
-      "name": "Palms Cm6p1",
+      "id": "e_d5c72438",
+      "name": "Palms Cm5m2",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cm6p1.glb"
+          "mesh": "models/retro/palms_cm5m2.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -648,12 +583,12 @@
       }
     },
     {
-      "id": "e_f40e4e06",
-      "name": "Palms Cp0m1",
+      "id": "e_453ab172",
+      "name": "Palms Cm6m2",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cp0m1.glb"
+          "mesh": "models/retro/palms_cm6m2.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -661,12 +596,12 @@
       }
     },
     {
-      "id": "e_237fe5ab",
-      "name": "Palms Cp1m2",
+      "id": "e_58f149e1",
+      "name": "Palms Cm6m4",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cp1m2.glb"
+          "mesh": "models/retro/palms_cm6m4.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -674,12 +609,12 @@
       }
     },
     {
-      "id": "e_da3b99db",
-      "name": "Palms Cp1m3",
+      "id": "e_a076b264",
+      "name": "Palms Cm6p0",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cp1m3.glb"
+          "mesh": "models/retro/palms_cm6p0.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -687,12 +622,12 @@
       }
     },
     {
-      "id": "e_80715751",
-      "name": "Palms Cp1p0",
+      "id": "e_a790e777",
+      "name": "Palms Cp2m5",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cp1p0.glb"
+          "mesh": "models/retro/palms_cp2m5.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -713,12 +648,12 @@
       }
     },
     {
-      "id": "e_3d0e0e6c",
-      "name": "Palms Cp3m5",
+      "id": "e_32ac3e20",
+      "name": "Palms Cp3m6",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cp3m5.glb"
+          "mesh": "models/retro/palms_cp3m6.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -726,12 +661,12 @@
       }
     },
     {
-      "id": "e_29708b0a",
-      "name": "Palms Cp4m3",
+      "id": "e_47434d00",
+      "name": "Palms Cp3p0",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cp4m3.glb"
+          "mesh": "models/retro/palms_cp3p0.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -739,38 +674,12 @@
       }
     },
     {
-      "id": "e_6c62fed0",
-      "name": "Palms Cp5m3",
+      "id": "e_0bf9005c",
+      "name": "Palms Cp3p3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/palms_cp5m3.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.5
-        }
-      }
-    },
-    {
-      "id": "e_d47f2f81",
-      "name": "Palms Cp5p0",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/palms_cp5p0.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.5
-        }
-      }
-    },
-    {
-      "id": "e_fedba658",
-      "name": "Palms Cp5p2",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/palms_cp5p2.glb"
+          "mesh": "models/retro/palms_cp3p3.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -856,12 +765,64 @@
       }
     },
     {
-      "id": "e_7242097c",
-      "name": "Rocks Cm1p2",
+      "id": "e_713b6677",
+      "name": "Rocks Cm1m3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm1p2.glb"
+          "mesh": "models/retro/rocks_cm1m3.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_3b7c2377",
+      "name": "Rocks Cm1m6",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm1m6.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_47b46617",
+      "name": "Rocks Cm1p3",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm1p3.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_bc062e0f",
+      "name": "Rocks Cm1p5",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm1p5.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_08607cf1",
+      "name": "Rocks Cm2m1",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm2m1.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -882,64 +843,12 @@
       }
     },
     {
-      "id": "e_8815ba3d",
-      "name": "Rocks Cm2m4",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/rocks_cm2m4.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.5
-        }
-      }
-    },
-    {
       "id": "e_59f21e11",
       "name": "Rocks Cm2p0",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
           "mesh": "models/retro/rocks_cm2p0.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.5
-        }
-      }
-    },
-    {
-      "id": "e_1f2ee3c5",
-      "name": "Rocks Cm2p2",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/rocks_cm2p2.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.5
-        }
-      }
-    },
-    {
-      "id": "e_c9d018fb",
-      "name": "Rocks Cm2p3",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/rocks_cm2p3.glb"
-        },
-        "Static": {
-          "lightmap_scale": 0.5
-        }
-      }
-    },
-    {
-      "id": "e_7fddb2c1",
-      "name": "Rocks Cm2p5",
-      "parent": "e_c35ce146",
-      "components": {
-        "Mesh": {
-          "mesh": "models/retro/rocks_cm2p5.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -960,12 +869,12 @@
       }
     },
     {
-      "id": "e_c2de877d",
-      "name": "Rocks Cm3p3",
+      "id": "e_402e019b",
+      "name": "Rocks Cm3p5",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm3p3.glb"
+          "mesh": "models/retro/rocks_cm3p5.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -986,6 +895,58 @@
       }
     },
     {
+      "id": "e_c2fab36d",
+      "name": "Rocks Cm4m2",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm4m2.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_a57affc3",
+      "name": "Rocks Cm4m4",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm4m4.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_cbc825fe",
+      "name": "Rocks Cm4m6",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm4m6.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_a434a3a4",
+      "name": "Rocks Cm4p0",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm4p0.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
       "id": "e_72b2dc79",
       "name": "Rocks Cm4p2",
       "parent": "e_c35ce146",
@@ -999,12 +960,12 @@
       }
     },
     {
-      "id": "e_0c36c0d0",
-      "name": "Rocks Cm4p4",
+      "id": "e_92b459f1",
+      "name": "Rocks Cm4p3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm4p4.glb"
+          "mesh": "models/retro/rocks_cm4p3.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1012,12 +973,12 @@
       }
     },
     {
-      "id": "e_854e9fbd",
-      "name": "Rocks Cm5m2",
+      "id": "e_6449a51c",
+      "name": "Rocks Cm5m1",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm5m2.glb"
+          "mesh": "models/retro/rocks_cm5m1.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1025,12 +986,12 @@
       }
     },
     {
-      "id": "e_57e2426a",
-      "name": "Rocks Cm5p3",
+      "id": "e_864bc529",
+      "name": "Rocks Cm5p2",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm5p3.glb"
+          "mesh": "models/retro/rocks_cm5p2.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1038,12 +999,12 @@
       }
     },
     {
-      "id": "e_360f1483",
-      "name": "Rocks Cm6m2",
+      "id": "e_648f3762",
+      "name": "Rocks Cm5p4",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm6m2.glb"
+          "mesh": "models/retro/rocks_cm5p4.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1051,12 +1012,12 @@
       }
     },
     {
-      "id": "e_fd148fb3",
-      "name": "Rocks Cm6m3",
+      "id": "e_7f59232a",
+      "name": "Rocks Cm6m1",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm6m3.glb"
+          "mesh": "models/retro/rocks_cm6m1.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1064,12 +1025,12 @@
       }
     },
     {
-      "id": "e_e01fadf6",
-      "name": "Rocks Cm6p0",
+      "id": "e_91e2ca93",
+      "name": "Rocks Cm6m4",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cm6p0.glb"
+          "mesh": "models/retro/rocks_cm6m4.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1083,6 +1044,45 @@
       "components": {
         "Mesh": {
           "mesh": "models/retro/rocks_cm6p2.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_3f7720db",
+      "name": "Rocks Cm6p3",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm6p3.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_c39e7e97",
+      "name": "Rocks Cm6p4",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cm6p4.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_86f4445d",
+      "name": "Rocks Cp0p0",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cp0p0.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1142,6 +1142,19 @@
       }
     },
     {
+      "id": "e_8265588e",
+      "name": "Rocks Cp1m4",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cp1m4.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
       "id": "e_6b0a8769",
       "name": "Rocks Cp1p0",
       "parent": "e_c35ce146",
@@ -1168,12 +1181,12 @@
       }
     },
     {
-      "id": "e_4fdb4d73",
-      "name": "Rocks Cp1p5",
+      "id": "e_8af46414",
+      "name": "Rocks Cp2m3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cp1p5.glb"
+          "mesh": "models/retro/rocks_cp2m3.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1194,12 +1207,12 @@
       }
     },
     {
-      "id": "e_dce05321",
-      "name": "Rocks Cp2m6",
+      "id": "e_6a9cfabf",
+      "name": "Rocks Cp3m1",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cp2m6.glb"
+          "mesh": "models/retro/rocks_cp3m1.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1207,12 +1220,12 @@
       }
     },
     {
-      "id": "e_6a9cfabf",
-      "name": "Rocks Cp3m1",
+      "id": "e_3817ba5b",
+      "name": "Rocks Cp3m3",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cp3m1.glb"
+          "mesh": "models/retro/rocks_cp3m3.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1233,12 +1246,12 @@
       }
     },
     {
-      "id": "e_379f62a1",
-      "name": "Rocks Cp3p4",
+      "id": "e_ce88b9b8",
+      "name": "Rocks Cp3p2",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cp3p4.glb"
+          "mesh": "models/retro/rocks_cp3p2.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1246,12 +1259,12 @@
       }
     },
     {
-      "id": "e_6adbcc82",
-      "name": "Rocks Cp4m4",
+      "id": "e_6b4a0ec0",
+      "name": "Rocks Cp3p5",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cp4m4.glb"
+          "mesh": "models/retro/rocks_cp3p5.glb"
         },
         "Static": {
           "lightmap_scale": 0.5
@@ -1259,12 +1272,64 @@
       }
     },
     {
-      "id": "e_ed7e9beb",
-      "name": "Rocks Cp5p0",
+      "id": "e_bc81826b",
+      "name": "Rocks Cp4p0",
       "parent": "e_c35ce146",
       "components": {
         "Mesh": {
-          "mesh": "models/retro/rocks_cp5p0.glb"
+          "mesh": "models/retro/rocks_cp4p0.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_29400881",
+      "name": "Rocks Cp5m3",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cp5m3.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_208f961d",
+      "name": "Rocks Cp5m5",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cp5m5.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_daec8597",
+      "name": "Rocks Cp5p1",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cp5p1.glb"
+        },
+        "Static": {
+          "lightmap_scale": 0.5
+        }
+      }
+    },
+    {
+      "id": "e_11f04c23",
+      "name": "Rocks Cp5p3",
+      "parent": "e_c35ce146",
+      "components": {
+        "Mesh": {
+          "mesh": "models/retro/rocks_cp5p3.glb"
         },
         "Static": {
           "lightmap_scale": 0.5

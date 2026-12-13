@@ -8,7 +8,7 @@ and where to change them.
 
 ## How it plays
 
-- **Coins line every rail.** 149 coins, about 2.5 m apart along each rail, the end ones past the
+- **Coins line every rail.** 159 coins, about 2.5 m apart along each rail, the end ones past the
   junction curves (junction radius + 0.5 m), 0.5 m over the track (along the rail's up on
   slopes; the tool follows the curves as the engine bakes them, `tools/rail_curves.py`). They are placed in the
   editor: layer `coins` (`content/scenes/main.coins.layer.json`, instances of
