@@ -1,0 +1,153 @@
+# Artist install for a Robotag game repo (M37). Written by the Robotag Hub (Setup page >
+# Artist install) from the engine's tools/hub/templates/game-artist-install.yml.
+#
+# Builds the optimized tools (editor, Hub, rt, player, server) with this game's code inside the
+# engine, packs them with the engine files they need (tools/package/package.cmake) and publishes
+# robotag-tools.zip and the installer Robotag-Setup-<game>.exe (tools/package/robotag_setup.iss)
+# on the release "artist-install". An artist with access to this repo (not to the engine)
+# downloads the setup once from the release page; the Hub keeps it up to date.
+#
+# Runs every night (skipped when neither the engine nor this game's code/ and schemas/ changed),
+# when code/ or schemas/ change on main, and by hand (Actions > artist-install > Run workflow).
+# Reads the private engine with ENGINE_DEPLOY_KEY like build.yml.
+name: artist-install
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  push:
+    branches: [main]
+    paths: ["code/**", "schemas/**", "*.rtproject"]
+  workflow_dispatch:
+
+concurrency:
+  group: artist-install
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ${{ vars.CI_RUNNER == 'github' && 'windows-latest' || fromJSON('["self-hosted", "Windows"]') }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: artist-install
+    steps:
+      # The engine version this game builds with: "engine" in its .rtproject (Hub > Setup >
+      # Engine version; M38), the same as game-build.yml. Empty = the engine's newest (main).
+      - name: Read the engine version
+        uses: actions/checkout@v4
+        with:
+          path: .robotag-pin
+          sparse-checkout: "*.rtproject"
+          sparse-checkout-cone-mode: false
+      - name: Engine version
+        id: pin
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem .robotag-pin -Filter *.rtproject | Select-Object -First 1
+          $engine = if ($file) { (Get-Content $file.FullName -Raw | ConvertFrom-Json).engine }
+          if (-not $engine) { $engine = 'main' }
+          "Engine version: $engine"
+          "ref=$engine" >> $env:GITHUB_OUTPUT
+
+      - name: Check out the engine
+        uses: actions/checkout@v4
+        with:
+          repository: playcebogamesinc-maker/robotag-game-engine
+          ref: ${{ steps.pin.outputs.ref }}
+          ssh-key: ${{ secrets.ENGINE_DEPLOY_KEY }}
+          token: ${{ secrets.ENGINE_TOKEN || github.token }}
+          clean: false
+          lfs: true  # The shared style's art is stored with Git LFS (M38).
+
+      - name: Check out the game
+        uses: actions/checkout@v4
+        with:
+          path: games/coin-rush
+          clean: false
+          lfs: true
+
+      # A kept work folder can keep LFS pointer files checkout didn't rewrite: put the real
+      # art in (a no-op when it is already there).
+      - name: Art files (Git LFS)
+        shell: cmd
+        run: |
+          git lfs pull || exit /b 1
+          git -C games/coin-rush lfs pull || exit /b 1
+
+      # What the package is made of: the engine commit + this game's code and schemas. The
+      # nightly run stops here when the published package has the same.
+      - name: Anything new?
+        id: key
+        shell: cmd
+        run: |
+          for /f %%a in ('git rev-parse HEAD') do set "ENGINE=%%a"
+          set "CODE=none"
+          set "SCHEMAS=none"
+          for /f %%a in ('git -C games/coin-rush rev-parse HEAD:code 2^>nul') do set "CODE=%%a"
+          for /f %%a in ('git -C games/coin-rush rev-parse HEAD:schemas 2^>nul') do set "SCHEMAS=%%a"
+          set "KEY=%ENGINE%-%CODE%-%SCHEMAS%"
+          echo key=%KEY%>> "%GITHUB_OUTPUT%"
+          echo engine=%ENGINE%>> "%GITHUB_OUTPUT%"
+          gh release view %TAG% --repo %GITHUB_REPOSITORY% --json body --jq .body > published.txt 2>nul
+          findstr /c:"key: %KEY%" published.txt >nul && if "${{ github.event_name }}"=="schedule" (
+            echo The published package is up to date.
+            echo skip=true>> "%GITHUB_OUTPUT%"
+          )
+          exit /b 0
+
+      - name: Build the tools (optimized)
+        if: steps.key.outputs.skip != 'true'
+        shell: cmd
+        run: build.cmd tools
+
+      - name: Pack
+        if: steps.key.outputs.skip != 'true'
+        shell: cmd
+        run: |
+          for /f "tokens=1,* delims==" %%a in ('findstr /b "CMAKE_COMMAND:" build\windows\CMakeCache.txt') do set "CMAKE=%%b"
+          for /f "tokens=1,* delims==" %%a in ('findstr /b "RT_NODE:" build\windows\CMakeCache.txt') do set "NODE=%%b"
+          "%CMAKE%" -DBIN=build/windows/bin/RelWithDebInfo -DOUT=.cache/package/robotag -DZIP=.cache/package/robotag-tools.zip -DGAME_REPO=%GITHUB_REPOSITORY% -DGAME_ID=coin_rush -DENGINE_COMMIT=${{ steps.key.outputs.engine }} -DGAME_COMMIT=%GITHUB_SHA% "-DNODE=%NODE%" -P tools/package/package.cmake
+
+      # Robotag Setup <game>.exe: the same files as the zip in a one-click Windows installer
+      # (tools/package/robotag_setup.iss, Inno Setup 6; installed for this user the first time).
+      - name: Installer
+        if: steps.key.outputs.skip != 'true'
+        shell: pwsh
+        run: |
+          $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+                    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
+                  Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            Write-Host "Installing Inno Setup 6 (once, for this user)"
+            Invoke-WebRequest https://jrsoftware.org/download.php/is.exe -OutFile "$env:RUNNER_TEMP\is.exe"
+            Start-Process "$env:RUNNER_TEMP\is.exe" -Wait -ArgumentList '/VERYSILENT', '/CURRENTUSER', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-'
+            $iscc = "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          }
+          $project = Get-ChildItem games/coin-rush -Filter *.rtproject | Select-Object -First 1
+          $name = if ($project) { (Get-Content $project.FullName -Raw | ConvertFrom-Json).name }
+          if (-not $name) { $name = 'coin_rush' }
+          $version = Get-Date -Format 'yyyy.M.d'
+          & $iscc /Q "/DGameId=coin_rush" "/DGameRepo=$env:GITHUB_REPOSITORY" "/DGameName=$name" `
+            "/DVersion=$version" "/DSource=$(Resolve-Path .cache/package/robotag)" `
+            "/DOutputDir=$(Resolve-Path .cache/package)" tools/package/robotag_setup.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Publish
+        if: steps.key.outputs.skip != 'true'
+        shell: cmd
+        run: |
+          echo Robotag tools for this game: the editor, Hub and tools, ready to run. No Visual Studio needed.> notes.txt
+          echo.>> notes.txt
+          echo Install: download Robotag-Setup-coin_rush.exe and open it (Windows may say "Windows protected your PC": click More info, then Run anyway). It installs the Hub for you, Git if it is missing, and opens the Hub with a Get button for this game. The Hub keeps it up to date.>> notes.txt
+          echo.>> notes.txt
+          echo Without the installer: download robotag-tools.zip, unzip it into a folder of your own, open robotag_hub.exe.>> notes.txt
+          echo.>> notes.txt
+          echo key: ${{ steps.key.outputs.key }}>> notes.txt
+          gh release view %TAG% --repo %GITHUB_REPOSITORY% >nul 2>nul || gh release create %TAG% --repo %GITHUB_REPOSITORY% --title "Artist install" --notes-file notes.txt --prerelease --target %GITHUB_SHA%
+          if errorlevel 1 exit /b 1
+          gh release upload %TAG% .cache/package/robotag-tools.zip .cache/package/Robotag-Setup-coin_rush.exe .cache/package/robotag/robotag_package.json --repo %GITHUB_REPOSITORY% --clobber
+          if errorlevel 1 exit /b 1
+          gh release edit %TAG% --repo %GITHUB_REPOSITORY% --notes-file notes.txt
