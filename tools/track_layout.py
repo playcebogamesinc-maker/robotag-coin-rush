@@ -29,17 +29,17 @@ KNOT_STEP = 2.0          # Metres between knots along a rail (each with its exac
 LEAD = 8.0               # Lead point out of every port (the rail bends from there)...
 STRAIGHT = 4.0           # ...but runs straight this far first (the junction curves).
 MAX_RADIUS = 16.0        # Bends: arcs of this radius where they fit...
-MIN_RADIUS = 7.0         # ...and never tighter than this.
+MIN_RADIUS = 5.5         # ...and never tighter than this.
 # Junctions (Vlad, Dec 13 2026: more decisions, rails not too long, not too short): ten on an
 # outer ring, six round a turned inner square, three on its middle lines. name -> (x, z, height).
 # The north (N2, N3) and the middle (M2, C0) are up, the south-west N8 sits on a hill.
 NODES = {
-    "N1": (-19, -33, 0.0), "N2": (4, -40, 3.5), "N3": (27, -32, 3.0), "N4": (39, -10, 0.0),
-    "N5": (35, 15, 0.0), "N6": (19, 34, 0.0), "N7": (-4, 40, 0.0), "N8": (-26, 31, 2.5),
-    "N9": (-39, 10, 0.0), "N10": (-36, -15, 0.0),
-    "M1": (-17, -17, 0.0), "M2": (4, -17, 2.5), "M3": (22, -13, 1.0),
-    "M4": (-21, 13, 0.0), "M5": (-3, 17, 0.0), "M6": (17, 18, 0.0),
-    "W0": (-17, -4, 0.0), "C0": (1, 0, 2.5), "E0": (18, 4, 0.0),
+    "N1": (-16.84, -33.38, 0.0), "N2": (4.52, -39.94, 3.5), "N3": (24.12, -32.55, 3.0), "N4": (39.36, -10.55, 0.0),
+    "N5": (35.32, 18.20, 0.0), "N6": (17.22, 34.86, 0.0), "N7": (-3.54, 39.71, 0.0), "N8": (-23.62, 32.18, 2.5),
+    "N9": (-39.16, 10.62, 0.0), "N10": (-36.15, -18.37, 0.0),
+    "M1": (-18.58, -16.54, 0.0), "M2": (1.91, -14.40, 2.5), "M3": (22.05, -12.35, 1.0),
+    "M4": (-21.59, 12.42, 0.0), "M5": (-1.02, 14.51, 0.0), "M6": (19.09, 16.55, 0.0),
+    "W0": (-19.91, -3.83, 0.0), "C0": (0.44, -0.02, 2.0), "E0": (20.38, 3.86, 0.0),
 }
 # Rails: (from, to, waypoints the rail bends round (x, z), hump in metres). Straight between
 # waypoints, arcs at them: a straight rail runs dead straight, a bend is one steady curve.
@@ -58,6 +58,12 @@ RAILS = [
     ("M1", "W0", [], 0.0), ("W0", "M4", [], 0.0), ("M3", "E0", [], 0.0), ("E0", "M6", [], 0.0),
     ("M2", "C0", [], 0.0), ("C0", "M5", [], 0.0), ("W0", "C0", [], 0.0), ("C0", "E0", [], 0.0),
 ]
+# Rails that run dead straight (Vlad, Dec 13 2026: no slight turning on a straight): their
+# junctions are lined up and turned to them exactly; every other rail is a clear bend.
+STRAIGHT_RAILS = {("N10", "M1"), ("N4", "M3"), ("N9", "M4"), ("M4", "M5"), ("M5", "M6"), ("N7", "M5"),
+            ("N2", "M2"), ("M2", "C0"), ("N5", "M6"), ("N6", "M6"), ("N8", "M4"), ("M1", "W0"),
+            ("W0", "M4"), ("M1", "M2"), ("M2", "M3"), ("N1", "M1"), ("N3", "M3"), ("M3", "E0"),
+            ("E0", "M6"), ("C0", "M5")}
 # The run's places (MazeSpot roles; the names come from the old chase game's hunters).
 HOMES = {"blinky": "N3", "pinky": "N10", "inky": "N6", "clyde": "N8"}  # The bot waits at blinky's.
 SPAWNS = ["C0", "W0", "E0", "M1", "M6"]  # Player spawns (the bot starts on the one farthest from you).
@@ -207,17 +213,28 @@ def layout():
                 k = min(free, key=lambda k: abs(angdiff(dirs[j], best + k)))
                 assign[j] = ports.index(k)
                 free.remove(k)
-            yaw = best
+            yaw = float(best)
+            fixed = [angdiff(dirs[j] - ports[assign[j]], 0) for j, (ei, _, _) in enumerate(lst)
+                     if RAILS[ei][:2] in STRAIGHT_RAILS]
+            if fixed:  # Turned exactly to its straight rails.
+                yaw = fixed[0] + sum(angdiff(f, fixed[0]) for f in fixed) / len(fixed)
+            else:
+                yaw = min(np.arange(best - 1, best + 1, 0.02), key=lambda y: sum(
+                    min(abs(angdiff(d, y + k)) for k in (0, 90, 180, 270)) ** 2 for d in dirs))
         else:  # T: the pair closest to opposite goes straight through, the third branches off.
             pairs = [(0, 1), (0, 2), (1, 2)]
             i, j = min(pairs, key=lambda p: abs(abs(angdiff(dirs[p[0]], dirs[p[1]])) - 180))
             k = 3 - i - j
             yaw = dirs[i] + angdiff(dirs[j] + 180, dirs[i]) / 2
+            if RAILS[lst[i][0]][:2] in STRAIGHT_RAILS:
+                yaw = dirs[i]
+            elif RAILS[lst[j][0]][:2] in STRAIGHT_RAILS:
+                yaw = dirs[j] + 180
             side = angdiff(dirs[k], yaw)  # The branch leaves toward its rail (50-130 degrees).
             side = math.copysign(min(max(abs(side), 50.0), 130.0), side)
-            ports = [0, 180, round(side % 360)]
+            ports = [0, 180, round(side % 360, 2)]
             assign = {i: 0, j: 1, k: 2}
-        nodes[n] = {"yaw": round(yaw % 360, 1), "ports": ports}
+        nodes[n] = {"yaw": round(yaw % 360, 2), "ports": ports}
         for j, (ei, _, end) in enumerate(lst):
             port_of[(ei, end)] = assign[j]
 
@@ -228,7 +245,16 @@ def layout():
     for i, (a, b, way, hump) in enumerate(RAILS):
         pa, pb = port_of[(i, "from")], port_of[(i, "to")]
         da, db = port_dir(a, pa), port_dir(b, pb)
-        flat = port_path(p2[a], da, p2[b], -db)
+        chord = (p2[b] - p2[a]) / np.linalg.norm(p2[b] - p2[a])
+        if (a, b) in STRAIGHT_RAILS:
+            off = max(math.degrees(math.acos(min(1.0, float(np.dot(da, chord))))),
+                      math.degrees(math.acos(min(1.0, float(np.dot(-db, chord))))))
+            if off > 0.3:
+                PROBLEMS.append(f"{a}-{b} should be straight but its ports are {off:.2f} degrees off")
+            L = float(np.linalg.norm(p2[b] - p2[a]))
+            flat = [(p2[a] + chord * t, chord) for t in np.arange(0, L, 0.05)] + [(p2[b], chord)]
+        else:
+            flat = port_path(p2[a], da, p2[b], -db)
         keep = [0] + [k for k in range(1, len(flat)) if np.linalg.norm(flat[k][0] - flat[k - 1][0]) > 1e-4]
         xz = np.array([flat[k][0] for k in keep])
         d2 = np.array([flat[k][1] for k in keep])
@@ -300,7 +326,7 @@ def main():
     ids = {n: NODE_ID.format(i + 1) for i, n in enumerate(NODES)}
     doc = {"type": "rails", "version": 1, "nodes": [], "edges": []}
     for n, (x, z, h) in NODES.items():
-        node = {"id": ids[n], "position": [float(x), round(h + RAIL_Y, 3), float(z)]}
+        node = {"id": ids[n], "position": [round(float(x), 3), round(h + RAIL_Y, 3), round(float(z), 3)]}
         if nodes[n]["yaw"]:
             node["rotation"] = [0.0, nodes[n]["yaw"], 0.0]
         node["ports"] = [float(p) for p in nodes[n]["ports"]]

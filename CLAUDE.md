@@ -37,7 +37,7 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `tools/environment.py`: the level look, the retro arcade valley (Dec 8 2026): neon track deck, pillars, purple rocks, palms, arcade props, the striped sun, props merged per area -> `content/models/retro/*.glb`, the scenery layer, the Retro Sunset lighting (`docs/environment.md`).
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
 - `tools/platform.py`: the platform buttons that replaced the coins Dec 1-8 2026 (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
-- `tools/coin_layout.py`: places the coins in the scene (layer `coins`, prefab instances, 147 along the rails, odd = no draw); the game hides taken ones (`docs/coins.md`).
+- `tools/coin_layout.py`: places the coins in the scene (layer `coins`, prefab instances, 149 along the rails, odd = no draw); the game hides taken ones (`docs/coins.md`).
 - `tools/robot_sounds.py`, `tools/music.py`, `tools/ui_sounds.py`: robot sounds, music + stingers, the UI tick (`docs/feel.md`).
 - `tools/moment_fx.py`: the bump (`tag_hit`), lost-race and win effects (`docs/feel.md` "Moments"); `content/ui/audio.tsx` plays music and stingers (final stretch, lead changes, win, lose) from the run model.
 - `tools/menu_bot_model.py`: the no-shadow robot model for hidden robots (a triangle 3 m under the floor) -> `content/robots/menu_bot.gltf` (`docs/run-flow.md`).
