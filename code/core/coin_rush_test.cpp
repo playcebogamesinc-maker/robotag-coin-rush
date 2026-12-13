@@ -866,7 +866,10 @@ void test_run_flow(const scene::Scene& scene, const std::string& content,
               model_of(name).c_str());
     }
     // The menu bot drives round and the camera follows it; your robot and the bot wait.
-    CHECK(entity("Menu Bot") && flat(bot(), bot_at) > 4.0f, "the menu bot didn't roam");
+    // Judged by its farthest point: 10 s can bring it round a loop back near where it started.
+    float roamed = 0.0f;
+    for (const glm::vec3& at : bot_path) roamed = std::max(roamed, flat(at, bot_at));
+    CHECK(entity("Menu Bot") && roamed > 4.0f, "the menu bot didn't roam");
     CHECK(glm::distance(player(), menu_at) < 0.01f, "your robot moved on the menu");
     CHECK(entity("Bot") && glm::distance(entity("Bot")->transform.position, racer_at) < 0.01f,
           "the bot moved on the menu");
