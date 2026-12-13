@@ -37,11 +37,11 @@
       "name": "Home Blinky",
       "components": {
         "Transform": {
-          "position": [34.0, 4.02, -26.0]
+          "position": [27.0, 3.02, -32.0]
         },
         "MazeSpot": {
           "role": "blinky",
-          "node": "n_8e700003"
+          "node": "n_8e710003"
         }
       }
     },
@@ -50,11 +50,11 @@
       "name": "Home Pinky",
       "components": {
         "Transform": {
-          "position": [-32.0, 0.02, -32.0]
+          "position": [-36.0, 0.02, -15.0]
         },
         "MazeSpot": {
           "role": "pinky",
-          "node": "n_8e700001"
+          "node": "n_8e71000a"
         }
       }
     },
@@ -63,11 +63,11 @@
       "name": "Home Inky",
       "components": {
         "Transform": {
-          "position": [18.0, 0.02, 40.0]
+          "position": [19.0, 0.02, 34.0]
         },
         "MazeSpot": {
           "role": "inky",
-          "node": "n_8e700005"
+          "node": "n_8e710006"
         }
       }
     },
@@ -76,11 +76,11 @@
       "name": "Home Clyde",
       "components": {
         "Transform": {
-          "position": [-18.0, 0.02, 38.0]
+          "position": [-26.0, 2.52, 31.0]
         },
         "MazeSpot": {
           "role": "clyde",
-          "node": "n_8e700006"
+          "node": "n_8e710008"
         }
       }
     },
@@ -89,10 +89,10 @@
       "name": "Spawn 1",
       "components": {
         "Transform": {
-          "position": [-16.0, 0.02, -4.0]
+          "position": [1.0, 2.52, 0.0]
         },
         "MazeSpot": {
-          "node": "n_8e700008"
+          "node": "n_8e710012"
         }
       }
     },
@@ -101,10 +101,10 @@
       "name": "Spawn 2",
       "components": {
         "Transform": {
-          "position": [16.0, 0.02, 4.0]
+          "position": [-17.0, 0.02, -4.0]
         },
         "MazeSpot": {
-          "node": "n_8e700009"
+          "node": "n_8e710011"
         }
       }
     },
@@ -113,10 +113,10 @@
       "name": "Spawn 3",
       "components": {
         "Transform": {
-          "position": [-42.0, 0.02, 4.0]
+          "position": [18.0, 0.02, 4.0]
         },
         "MazeSpot": {
-          "node": "n_8e700007"
+          "node": "n_8e710013"
         }
       }
     },
@@ -125,10 +125,22 @@
       "name": "Spawn 4",
       "components": {
         "Transform": {
-          "position": [40.0, 0.02, 8.0]
+          "position": [-17.0, 0.02, -17.0]
         },
         "MazeSpot": {
-          "node": "n_8e700004"
+          "node": "n_8e71000b"
+        }
+      }
+    },
+    {
+      "id": "e_3a2e2008",
+      "name": "Spawn 5",
+      "components": {
+        "Transform": {
+          "position": [17.0, 0.02, 18.0]
+        },
+        "MazeSpot": {
+          "node": "n_8e710010"
         }
       }
     }

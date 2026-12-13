@@ -42,9 +42,9 @@ the menu goes back to the follow camera (`robots::show_follow`). The chase game'
 - The bot's badge projects through `runtime::game_camera()` and sends its field of view
   (model `hunter_marks`, name kept from the chase game: `fov`), so framing, speed FOV and the
   tall-phone FOV don't shift it (`docs/markers.md`).
-- Under the skyway (7 m over the H-I rail) the engine's automatic tunnel camera keeps the robot
-  in view: CI's `rt validate` camera block (Dec 13 2026) shows 1,112 places checked, 163 with the
-  auto camera, 1 blocked, no warnings.
+- The camera keeps its place behind you: the engine's tunnel camera only moves in under a roof
+  of 5 m or more, and the level has none (the deck is built in short pieces); a prop between the
+  camera and you fades in a dither (`docs/environment.md` "Room for the camera", Dec 13 2026).
 - The menu (Dec 3 2026, `docs/run-flow.md`): the follow camera behind a hidden menu bot
   (`prefabs/menu_bot.prefab.json`, 7 m/s, calm camera `robots/menu.camera.json`, random exits); on tap your robot starts behind the
   camera and drives off, the bot goes, and the view blends back behind you in 0.5 s. The engine's `show_intro` fly-over isn't used: it comes down from above the railway,

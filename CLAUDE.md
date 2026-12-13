@@ -33,11 +33,11 @@ then `build-and-test`, `edit-content`, `rail-layout`, `add-ui-screen`.
 - `schemas/coin_rush.schema`: the game's components (`MazeSpot`: homes (the bot waits at one on the menu), player spawns).
 - `code/core/markers.hpp`: the bot marker's maths (names from the hunters): rail distances, walls hiding it, directions (`docs/markers.md`); the badge in `content/ui/markers.tsx`.
 - `tools/hud_icons.py`: the HUD's next-turn arrows and the hunter badges' pointers, head, dashed rim, glow -> `content/ui/icons/*.png`.
-- `tools/track_layout.py`: the free-flowing track (junctions with heights, curved rails, the skyway) -> `main.rails.json`, homes and spawns (`docs/maze.md`); `tools/rail_curves.py`: the engine's rail bake in Python, so tools put things exactly on the rails.
+- `tools/track_layout.py`: the free-flowing track (19 junctions with heights, rails that are straights and steady arcs with rotated knots every 2 m) -> `main.rails.json`, homes and spawns (`docs/maze.md`); `tools/rail_curves.py`: the engine's rail bake in Python, so tools put things exactly on the rails.
 - `tools/environment.py`: the level look, the retro arcade valley (Dec 8 2026): neon track deck, pillars, purple rocks, palms, arcade props, the striped sun, props merged per area -> `content/models/retro/*.glb`, the scenery layer, the Retro Sunset lighting (`docs/environment.md`).
 - `tools/coin.py`: the coin model + one texture per level -> `content/models/coin/coin.glb`, `content/textures/coin/*.png` (`docs/coins.md`).
 - `tools/platform.py`: the platform buttons that replaced the coins Dec 1-8 2026 (option A: TH9-wall stone, gold frame, glow per round) -> `content/models/platform/`, materials, light-up fx, prefab (`docs/platforms.md`).
-- `tools/coin_layout.py`: places the coins in the scene (layer `coins`, prefab instances, 169 along the curves, odd = no draw); the game hides taken ones (`docs/coins.md`).
+- `tools/coin_layout.py`: places the coins in the scene (layer `coins`, prefab instances, 147 along the rails, odd = no draw); the game hides taken ones (`docs/coins.md`).
 - `tools/robot_sounds.py`, `tools/music.py`, `tools/ui_sounds.py`: robot sounds, music + stingers, the UI tick (`docs/feel.md`).
 - `tools/moment_fx.py`: the bump (`tag_hit`), lost-race and win effects (`docs/feel.md` "Moments"); `content/ui/audio.tsx` plays music and stingers (final stretch, lead changes, win, lose) from the run model.
 - `tools/menu_bot_model.py`: the no-shadow robot model for hidden robots (a triangle 3 m under the floor) -> `content/robots/menu_bot.gltf` (`docs/run-flow.md`).
